@@ -20,13 +20,13 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
 #inf{text-align:center;font-size:12px;color:#555;font-weight:600}
 .go{width:100%;padding:13px;border:none;border-radius:14px;background:#ffcc00;color:#000;font-size:16px;font-weight:800;cursor:pointer}
 .canc{width:100%;padding:13px;border:none;border-radius:14px;background:#ff3b30;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
-#cabBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:none;justify-content:flex-end}
-#cabPane{width:86%;max-width:350px;height:100%;background:#fff;border-radius:20px 0 0 20px;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+#cabBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:none;justify-content:flex-start}
+#cabPane{width:86%;max-width:350px;height:100%;background:#fff;border-radius:0 20px 20px 0;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 .card-item{background:#f6f7f9;border-radius:14px;padding:11px;font-size:13px;display:flex;flex-direction:column;gap:5px}
 </style></head><body><div class=c>
   <div class=top-bar>
-    <div class=pill>🚕 Север-Юг <span id=fcnt style="color:#1e8e3e;font-size:12px">• На линии: ...</span></div>
     <button class=pill onclick="openCab()">👤 Кабинет</button>
+    <div class=pill>🚕 Север-Юг <span id=fcnt style="color:#1e8e3e;font-size:12px">• На линии: ...</span></div>
   </div>
   <div id=w>
     <div id=ly style="position:absolute;inset:0"></div><div id=pins></div>
@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.50 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.52 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -58,7 +58,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
 <script>
 const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",TG_BASE="https://"+"api.telegram.org/bot8202523047:"+"AAHHpOewNLvmPzz8DyRXWAbEqpdMKQIWafo/",SYNC_CH="-1005956653266",TT_KEY='';
 
-let cLat=56.4435,cLon=60.1865,z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null;
+let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null;
 const w=document.getElementById('w'),ly=document.getElementById('ly'),pins=document.getElementById('pins'),st=document.getElementById('st');
 try{const sv=JSON.parse(localStorage.getItem('ns_ord')||'null');if(sv&&sv.id&&sv.ts&&(Date.now()-sv.ts<3600000)){actId=String(sv.id);if(Array.isArray(sv.pts)&&sv.pts.length>=2)pts=sv.pts;}else localStorage.removeItem('ns_ord');}catch{localStorage.removeItem('ns_ord');}
 function l2t(la,lo,zm){const n=1<<zm,r=la*Math.PI/180;return{x:(lo+180)/360*n,y:(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};}
@@ -70,7 +70,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚕',carPt.lb||'Такси');else freeCars.forEach(fc=>{if(fc.lat&&fc.lon)addM(fc.lat,fc.lon,'🚖',fc.car||'');});
-  document.getElementById('st2').textContent='v0.50 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.52 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
@@ -102,7 +102,7 @@ function pickCenterPin(){
   pts.splice(idx,1,{lat:cLat,lon:cLon,txt:'Определяем адрес...'});
   const el=document.getElementById('in'+idx);if(el)el.value='Определяем адрес...';draw();
   fetch(`${NOM}reverse?format=json&lat=${cLat}&lon=${cLon}&accept-language=ru`).then(r=>r.json()).then(d=>{
-    const a=d.address||{},stN=a.road||a.pedestrian||a.suburb||a.city_district||'',hN=a.house_number?(', '+a.house_number):'';
+    const a=d.address||{};if(a.city||a.town||a.village)curCity=a.city||a.town||a.village;const stN=a.road||a.pedestrian||a.suburb||a.city_district||'',hN=a.house_number?(', '+a.house_number):'';
     const full=(stN+hN)||(d.display_name?d.display_name.split(',').slice(0,2).join(','):'Точка на карте');
     pts.splice(idx,1,{lat:cLat,lon:cLon,txt:full});
     const el2=document.getElementById('in'+idx);if(el2)el2.value=full;draw();calc();
@@ -114,7 +114,7 @@ function getGps(manual){
 }
 async function findAdr(i){
   const el=document.getElementById('in'+i),q=el?el.value.trim():'';if(!q)return;cur=i;updatePinMode();
-  try{const r=await fetch(`${NOM}search?format=json&q=${encodeURIComponent(q)}&limit=1&accept-language=ru`),d=await r.json();if(d&&d.length){const it=d.at(0),la=parseFloat(it.lat),lo=parseFloat(it.lon);pts.splice(i,1,{lat:la,lon:lo,txt:q});cLat=la;cLon=lo;draw();calc();}else alert('Адрес не найден');}catch{}
+  try{const qFull=/[а-яё]+,/i.test(q)&&q.split(',').length>2?q:(q+', '+curCity);const vb=`&viewbox=${cLon-0.45},${cLat+0.35},${cLon+0.45},${cLat-0.35}`;const r=await fetch(`${NOM}search?format=json&q=${encodeURIComponent(qFull)}&limit=1&accept-language=ru${vb}`),d=await r.json();if(d&&d.length){const it=d.at(0),la=parseFloat(it.lat),lo=parseFloat(it.lon);pts.splice(i,1,{lat:la,lon:lo,txt:q});cLat=la;cLon=lo;draw();calc();}else alert('Адрес не найден');}catch{}
 }
 function setT(t){tr=t;document.getElementById('t1').className='b'+(t===1?' on':'');document.getElementById('t2').className='b'+(t===2?' on':'');}
 async function calc(){
@@ -194,6 +194,6 @@ window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,
 window.addEventListener('pointerup',()=>{if(drag){drag=false;if(moved)pickCenterPin();}});
 const cabPane=document.getElementById('cabPane');let csx=0;
 cabPane.addEventListener('touchstart',e=>{csx=e.touches.item(0).clientX;},{passive:true});
-cabPane.addEventListener('touchend',e=>{if(e.changedTouches.item(0).clientX-csx>55)closeCab();});
+cabPane.addEventListener('touchend',e=>{if(e.changedTouches.item(0).csx-e.changedTouches.item(0).clientX>55)closeCab();});
 renderPts();syncAuthPhone();draw();getGps(false);syncChannel();setInterval(syncChannel,2500);
 </script></body></html>
