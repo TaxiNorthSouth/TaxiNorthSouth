@@ -77,10 +77,10 @@ function attachPtHandles(){
     hnd.style.cssText='width:28px;font-size:15px;color:#777;touch-action:none';
     hnd.textContent='⋮⋮';
     let sy=0,ci=i;
-    hnd.addEventListener('touchstart',e=>{sy=e.touches.clientY;row.style.opacity='.7';},{passive:true});
+    hnd.addEventListener('touchstart',e=>{sy=e.touches.item(0).clientY;row.style.opacity='.7';},{passive:true});
     hnd.addEventListener('touchmove',e=>{
-      const dy=e.touches.clientY-sy;
-      if(Math.abs(dy)>34){const tg=dy>0?ci+1:ci-1,all=[...box.querySelectorAll('.ir')];if(tg>=0&&tg<all.length){swapPts(ci,tg);ci=tg;sy=e.touches.clientY;}}
+      const dy=e.touches.item(0).clientY-sy;
+      if(Math.abs(dy)>34){const tg=dy>0?ci+1:ci-1,all=[...box.querySelectorAll('.ir')];if(tg>=0&&tg<all.length){swapPts(ci,tg);ci=tg;sy=e.touches.item(0).clientY;}}
     },{passive:true});
     hnd.addEventListener('touchend',()=>{row.style.opacity='1';});
     row.insertBefore(hnd,row.firstChild);
@@ -125,7 +125,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
     <div id=ly style="position:absolute;inset:0"></div>
     <div id=pins></div>
     <div id=cPin style="position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);z-index:12;pointer-events:none;display:flex;flex-direction:column;align-items:center">
-  <div style="background:#ffcc00;color:#000;font-weight:900;font-size:11px;padding:3px 8px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.28);border:2px solid #111;white-space:nowrap" id=cPinLbl>🟢 Подача сюда</div>
+  <div id=cPinLbl style="background:#ffcc00;color:#000;font-weight:900;font-size:11px;padding:3px 8px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.28);border:2px solid #111;white-space:nowrap" id=cPinLbl>🟢 Подача сюда</div>
   <div style="width:3px;height:14px;background:#111"></div>
   <div style="width:8px;height:4px;background:rgba(0,0,0,.35);border-radius:50%"></div>
 </div>
@@ -140,8 +140,8 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
     <div class=grab></div>
     <div id=st>Укажите адреса маршрута</div>
     <div id=ptsBox>
-      <div class=ir><input id=in0 class=inp placeholder="🟢 Откуда (улица, дом)" onfocus="cur=0"><button class=sbtn onclick="findAdr(0)">🔍</button></div>
-      <div class=ir><input id=in1 class=inp placeholder="🔴 Куда (улица, дом)" onfocus="cur=1"><button class=sbtn onclick="findAdr(1)">🔍</button></div>
+      <div class=ir><input id=in0 class=inp placeholder="🟢 Откуда (улица, дом)" onfocus="cur=0;updatePinMode()"><button class=sbtn onclick="findAdr(0)">🔍</button></div>
+      <div class=ir><input id=in1 class=inp placeholder="🔴 Куда (улица, дом)" onfocus="cur=1;updatePinMode()"><button class=sbtn onclick="findAdr(1)">🔍</button></div>
     </div>
     <div class=r>
       <button class=b onclick="addPt()">➕ Остановка</button>
@@ -178,7 +178,7 @@ function draw(){
   if(carPt){const cp=l2t(carPt.lat,carPt.lon,z),cd=document.createElement('div');cd.className='p';cd.textContent='🚕';cd.style.left=(W/2+(cp.x-c.x)*256)+'px';cd.style.top=(H/2+(cp.y-c.y)*256)+'px';pins.appendChild(cd);}
   pts.forEach((p,i)=>{if(!p)return;const tp=l2t(p.lat,p.lon,z),d=document.createElement('div');d.className='p';d.textContent=i===0?'🟢':(i===pts.length-1?'🔴':'🟡');d.style.left=(W/2+(tp.x-c.x)*256)+'px';d.style.top=(H/2+(tp.y-c.y)*256)+'px';pins.appendChild(d);});
   if(!carPt)freeCars.forEach(c=>{const tp=l2t(c.la,c.lo,z),d=document.createElement('div');d.className='p';d.style.zIndex='400';d.innerHTML='🚕<div style="font-size:9px;background:#fff;padding:1px 3px;border-radius:3px;white-space:nowrap">'+c.c+'</div>';d.style.left=(W/2+(tp.x-c.x)*256)+'px';d.style.top=(H/2+(tp.y-c.y)*256)+'px';pins.appendChild(d);});
-document.getElementById('st2').textContent='v38 z'+z;calc();
+document.getElementById('st2').textContent='v39 z'+z;calc();
 }
 function setT(v){tr=v;document.getElementById('t1').classList.toggle('on',v===1);document.getElementById('t2').classList.toggle('on',v===2);}
 function zm(d){z=Math.max(11,Math.min(18,z+d));draw();}
@@ -279,7 +279,7 @@ function resetOrderUI(msg){setTimeout(syncAuthPhone,80);
   pts=[null,null];carPt=null;
   if(typeof routePts!=='undefined')routePts=[];
   const _pb=document.getElementById('ptsBox');
-  if(_pb)_pb.innerHTML='<div class=ir><input id=in0 class=inp placeholder="🟢 Откуда (улица, дом)" onfocus="cur=0"><button class=sbtn onclick="findAdr(0)">🔍</button></div><div class=ir><input id=in1 class=inp placeholder="🔴 Куда (улица, дом)" onfocus="cur=1"><button class=sbtn onclick="findAdr(1)">🔍</button></div>';
+  if(_pb)_pb.innerHTML='<div class=ir><input id=in0 class=inp placeholder="🟢 Откуда (улица, дом)" onfocus="cur=0;updatePinMode()"><button class=sbtn onclick="findAdr(0)">🔍</button></div><div class=ir><input id=in1 class=inp placeholder="🔴 Куда (улица, дом)" onfocus="cur=1;updatePinMode()"><button class=sbtn onclick="findAdr(1)">🔍</button></div>';
   setTimeout(()=>{document.querySelectorAll('#ptsBox input').forEach(el=>el.value='');if(typeof draw==='function')draw();},50);const _rc=document.getElementById('rideChgBox');if(_rc)_rc.style.display='none';const _ob=document.getElementById('obtn');if(_ob){_ob.style.display='';_ob.disabled=false;}
   lockOrderUI(false);
   pts=[null,null];carPt=null;
