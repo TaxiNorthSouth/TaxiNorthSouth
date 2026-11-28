@@ -14,29 +14,66 @@ function syncAuthPhone(){
 setInterval(syncAuthPhone,1500);
 document.addEventListener('DOMContentLoaded',syncAuthPhone);
 </script>
-<style>body{font-family:sans-serif;margin:0;padding:8px;background:#f0f2f5}.c{background:#fff;padding:10px;border-radius:14px;max-width:460px;margin:0 auto}.r{display:flex;gap:6px;margin-bottom:8px}.b{flex:1;padding:9px 4px;border:2px solid #ddd;border-radius:9px;background:#fff;font-weight:700;font-size:13px}.on{border-color:#fc0;background:#fff9db}#w{height:240px;background:#e5e9ec;border-radius:10px;margin-bottom:8px;border:2px solid #b0c4de;position:relative;overflow:hidden;touch-action:none}.p{position:absolute;font-size:24px;transform:translate(-50%,-85%);pointer-events:none;z-index:5}#st2{position:absolute;left:6px;bottom:6px;z-index:9;background:#fff;padding:2px 6px;border-radius:5px;font-size:11px}.ir{display:flex;gap:4px;margin-bottom:6px}.inp{flex:1;padding:10px;border:2px solid #ddd;border-radius:9px;font-size:14px}.sbtn{padding:0 12px;border:2px solid #ddd;border-radius:9px;background:#f8f9fa}.go{width:100%;background:#fc0;border:none;padding:14px;font-size:16px;font-weight:700;border-radius:10px}.canc{width:100%;background:#ff4d4f;color:#fff;border:none;padding:14px;font-size:16px;font-weight:700;border-radius:10px}
-#w{height:140px!important;min-height:140px!important}
-.card{padding:8px 10px!important}
-input,button{padding-top:8px!important;padding-bottom:8px!important}
-#ptsBox>div,.row{margin-bottom:5px!important}
-
-#w{height:135px!important;min-height:135px!important;max-height:135px!important;aspect-ratio:auto!important}
-body{padding-top:4px!important}
-h3,.hdr{margin:2px 0!important;padding:2px 0!important}
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#e9ecef;color:#1a1a1a}
+.c{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto;position:relative;background:#fff}
+.top-bar{position:absolute;top:10px;left:10px;right:10px;z-index:20;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.pill{pointer-events:auto;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);padding:7px 12px;border-radius:20px;box-shadow:0 3px 12px rgba(0,0,0,.14);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;border:none;color:#1a1a1a}
+#w{position:relative;flex:1 1 52%;min-height:44vh;width:100%;background:#e5e3df;overflow:hidden;touch-action:none}
+.gps-fab{position:absolute;right:12px;bottom:26px;z-index:15;width:42px;height:42px;border-radius:50%;background:#fff;border:none;box-shadow:0 3px 12px rgba(0,0,0,.22);font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sheet{position:relative;z-index:18;margin-top:-18px;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.12);padding:8px 14px 12px;display:flex;flex-direction:column;gap:7px;max-height:58vh;overflow-y:auto}
+.grab{width:36px;height:4px;background:#dcdcdc;border-radius:2px;margin:0 auto 2px}
+#st{text-align:center;font-weight:700;font-size:13px;color:#222;min-height:18px}
+#ptsBox{display:flex;flex-direction:column;gap:6px}
+.ir{display:flex;gap:6px;align-items:center}
+.inp{flex:1;padding:10px 12px;border:none;border-radius:12px;font-size:14px;background:#f3f4f6;color:#111;outline:none}
+.inp:focus{background:#eceef1;box-shadow:inset 0 0 0 1.5px #ffcc00}
+.sbtn{width:40px;height:40px;border:none;border-radius:12px;background:#f3f4f6;font-size:16px;cursor:pointer;flex-shrink:0}
+.r{display:flex;gap:7px;align-items:center}
+.b{flex:1;padding:9px 8px;border:1.5px solid #ececec;border-radius:12px;background:#f7f7f8;font-size:13px;font-weight:700;cursor:pointer;color:#222;text-align:center}
+.b.on{background:#fff8d6;border-color:#ffcc00;color:#000}
+#inf{text-align:center;font-size:12px;color:#666;font-weight:600}
+.go{width:100%;padding:13px;border:none;border-radius:14px;background:#ffcc00;color:#000;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(255,204,0,.35)}
+.go:disabled{opacity:.5;cursor:not-allowed}
+.canc{width:100%;padding:13px;border:none;border-radius:14px;background:#ff3b30;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
 </style><style>
 #w{height:clamp(310px,46vh,520px)!important}
 @media(min-width:768px){.c{max-width:960px!important;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}#w{height:72vh!important;grid-column:2;grid-row:1/span 8}}
 </style>
 </head>
-<body><div class=c><div style="text-align:center;font-weight:800;font-size:16px;margin-bottom:6px">🚕 Такси «Север-Юг» <span id='fcnt' style='font-size:12px;color:#2e7d32;font-weight:600'>• 🟢 Машин на линии: ...</span> <button onclick='openCab()' style='padding:3px 8px;border-radius:8px;border:1px solid #ccc;background:#fff;font-size:12px;font-weight:700;cursor:pointer'>👤 Кабинет</button></div>
-<div id=st style="text-align:center;font-weight:700;margin-bottom:6px;font-size:13px">Укажите адреса маршрута</div>
-<div id=w><div id=ly style="position:absolute;inset:0"></div><div id=pins></div><div style="position:absolute;right:6px;top:6px;z-index:9"><button onclick="zm(1)">+</button><button onclick="zm(-1)">-</button></div><div id=st2>v34</div></div>
-<div id=ptsBox><div class=ir><input id=in0 class=inp placeholder="🟢 Откуда (улица, дом)"><button class=sbtn onclick="findAdr(0)">🔍</button></div><div class=ir><input id=in1 class=inp placeholder="🔴 Куда (улица, дом)"><button class=sbtn onclick="findAdr(1)">🔍</button></div></div>
-<div class=r><button class=b onclick="addPt()">➕ Добавить точку</button><button class=b onclick="getGps()">📍 Мой GPS</button></div>
-<div class=ir><input id=phInp class=inp type=tel placeholder="📱 Ваш телефон"></div>
-<div class=r><button class="b on" id=t1 onclick="setT(1)">Эконом <span id=p1>150 ₽</span></button><button class=b id=t2 onclick="setT(2)">Комфорт <span id=p2>225 ₽</span></button></div>
-<button class=go id=obtn onclick="sendOrd()">Заказать такси</button></div>
-<script>
+<body><div class=c>
+  <div class=top-bar>
+    <div class=pill>🚕 Север-Юг <span id=fcnt style="color:#1e8e3e;font-size:12px">• На линии: ...</span></div>
+    <button class=pill onclick="openCab()">👤 Кабинет</button>
+  </div>
+  <div id=w>
+    <div id=ly style="position:absolute;inset:0"></div>
+    <div id=pins></div>
+    <div style="position:absolute;right:10px;top:54px;z-index:9;display:flex;flex-direction:column;gap:4px">
+      <button onclick="zm(1)" style="width:34px;height:34px;border-radius:10px;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:800;font-size:17px">+</button>
+      <button onclick="zm(-1)" style="width:34px;height:34px;border-radius:10px;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:800;font-size:17px">-</button>
+    </div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;font-size:11px;color:#555">v35 z15</div>
+    <button class=gps-fab onclick="getGps()" title="Моё местоположение">📍</button>
+  </div>
+  <div class=sheet>
+    <div class=grab></div>
+    <div id=st>Укажите адреса маршрута</div>
+    <div id=ptsBox>
+      <div class=ir><input id=in0 class=inp placeholder="🟢 Откуда (улица, дом)" onfocus="cur=0"><button class=sbtn onclick="findAdr(0)">🔍</button></div>
+      <div class=ir><input id=in1 class=inp placeholder="🔴 Куда (улица, дом)" onfocus="cur=1"><button class=sbtn onclick="findAdr(1)">🔍</button></div>
+    </div>
+    <div class=r>
+      <button class=b onclick="addPt()">➕ Остановка</button>
+      <button class=b id=t1 onclick="setT(1)">Эконом <span id=p1>150 ₽</span></button>
+      <button class=b id=t2 onclick="setT(2)">Комфорт <span id=p2>225 ₽</span></button>
+    </div>
+    <div class=ir><input id=phInp class=inp type=tel placeholder="📱 Ваш телефон"></div>
+    <div id=inf></div>
+    <button id=obtn class=go onclick="sendOrd()">Заказать такси</button>
+  </div>
+</div><script>
 const U1="https://"+"tile.openstreetmap.org/";
 const NOM="https://"+"nominatim.openstreetmap.org/";
 const API="https://"+"api.telegram.org/bot8202523047:"+"AAHHpOewNLvmPzz8DyRXWAbEqpdMKQIWafo/sendMessage";
@@ -62,7 +99,7 @@ function draw(){
   if(carPt){const cp=l2t(carPt.lat,carPt.lon,z),cd=document.createElement('div');cd.className='p';cd.textContent='🚕';cd.style.left=(W/2+(cp.x-c.x)*256)+'px';cd.style.top=(H/2+(cp.y-c.y)*256)+'px';pins.appendChild(cd);}
   pts.forEach((p,i)=>{if(!p)return;const tp=l2t(p.lat,p.lon,z),d=document.createElement('div');d.className='p';d.textContent=i===0?'🟢':(i===pts.length-1?'🔴':'🟡');d.style.left=(W/2+(tp.x-c.x)*256)+'px';d.style.top=(H/2+(tp.y-c.y)*256)+'px';pins.appendChild(d);});
   if(!carPt)freeCars.forEach(c=>{const tp=l2t(c.la,c.lo,z),d=document.createElement('div');d.className='p';d.style.zIndex='400';d.innerHTML='🚕<div style="font-size:9px;background:#fff;padding:1px 3px;border-radius:3px;white-space:nowrap">'+c.c+'</div>';d.style.left=(W/2+(tp.x-c.x)*256)+'px';d.style.top=(H/2+(tp.y-c.y)*256)+'px';pins.appendChild(d);});
-document.getElementById('st2').textContent='v34 z'+z;calc();
+document.getElementById('st2').textContent='v35 z'+z;calc();
 }
 function setT(v){tr=v;document.getElementById('t1').classList.toggle('on',v===1);document.getElementById('t2').classList.toggle('on',v===2);}
 function zm(d){z=Math.max(11,Math.min(18,z+d));draw();}
@@ -131,7 +168,7 @@ async function sendCh(obj){
   const j=await r.json();
   if(!j.ok)throw new Error(j.description||'TG error');
 }
-async function syncChannel(){try{const r=await fetch(TG_BASE+'getChat?chat_id='+SYNC_CH+'&t='+Date.now());const j=await r.json();if(!j.ok||!j.result||!j.result.description)return;const cur=JSON.parse(j.result.description);if(cur.fleet){document.getElementById('fcnt').textContent='• 🟢 На линии: '+cur.fleet.cnt;freeCars=cur.fleet.cars||[];if(!carPt)draw();}if(!actId)return;const d=cur['taxi_ns_out_'+actId];if(!d)return;if(d.lat&&d.lon){carPt={lat:d.lat,lon:d.lon};draw();}if(d.text){st.textContent=d.text;const curS=JSON.parse(localStorage.getItem('ns_ord')||'{}');curS.status=d.text;saveState(curS);}if(d.st==='arr'&&d.arr_ts){startWebWait(d.arr_ts,d.free_m||2,d.rate||5);}if(d.st==='riding'){if(waitTmr){clearInterval(waitTmr);waitTmr=null;}unlockRideEdit();}if(d.st==='canc'||d.st==='done'){resetOrderUI(d.text||'Заказ завершён');}}catch{}}
+async function syncChannel(){try{const r=await fetch(TG_BASE+'getChat?chat_id='+SYNC_CH+'&t='+Date.now());const j=await r.json();if(!j.ok||!j.result||!j.result.description)return;const cur=JSON.parse(j.result.description);if(cur.fleet){document.getElementById('fcnt').textContent='• 🟢 На линии: '+cur.fleet.cnt;freeCars=cur.fleet.cars||[];if(!carPt)draw();}if(!actId)return;const d=cur['o'+actId]||cur['taxi_ns_out_'+actId];if(!d)return;if(d.lat&&d.lon){carPt={lat:d.lat,lon:d.lon};draw();}if(d.text){st.textContent=d.text;const curS=JSON.parse(localStorage.getItem('ns_ord')||'{}');curS.status=d.text;saveState(curS);}if(d.st==='arr'&&d.arr_ts){startWebWait(d.arr_ts,d.free_m||2,d.rate||5);}if(d.st==='riding'){if(waitTmr){clearInterval(waitTmr);waitTmr=null;}unlockRideEdit();}if(d.st==='canc'||d.st==='done'){resetOrderUI(d.text||'Заказ завершён');}}catch{}}
 function startPoll(id){lockOrderUI(true);if(pts&&pts[0]){cLat=pts[0].lat;cLon=pts[0].lon;z=16;draw();}if(pollTmr)clearInterval(pollTmr);syncChannel();pollTmr=setInterval(syncChannel,2500);}
 setInterval(syncChannel,3000);syncChannel();
 function lockOrderUI(lk){setTimeout(()=>{const _b=document.getElementById('obtn');if(_b&&actId&&_b.style.display!=='none')_b.disabled=false;},30);document.querySelectorAll('#ptsBox input,#ptsBox button,.add-pt,button[onclick="getGps()"],#t1,#t2,#t3,#phInp').forEach(el=>{el.disabled=lk;el.style.opacity=lk?'0.5':'1';});}
