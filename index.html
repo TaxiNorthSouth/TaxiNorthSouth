@@ -60,7 +60,11 @@ async function findAdr(i){
     else st.textContent='Не найдено';
   }catch(e){st.textContent='Ошибка: '+e.message;}
 }
-function addPt(){if(pts.length>=5)return alert('Максимум 5 точек');const i=pts.length;pts.push(null);const d=document.createElement('div');d.className='ir';d.innerHTML='<input id=in'+i+' class=inp placeholder="🟡 Точка '+i+'" onfocus="cur='+i+'"><button class=sbtn onclick="findAdr('+i+')">🔍</button>';document.getElementById('ptsBox').appendChild(d);cur=i;}
+function markChgIfRide(){
+  const b=document.getElementById('obtn');
+  if(actId&&b&&b.dataset.mode==='chg'){b.disabled=false;b.textContent='✏️ Отправить новый маршрут водителю';}
+}
+function addPt(){markChgIfRide();if(pts.length>=5)return alert('Максимум 5 точек');const i=pts.length;pts.push(null);const d=document.createElement('div');d.className='ir';d.innerHTML='<input id=in'+i+' class=inp placeholder="🟡 Точка '+i+'" onfocus="cur='+i+'"><button class=sbtn onclick="findAdr('+i+')">🔍</button>';document.getElementById('ptsBox').appendChild(d);cur=i;}
 function getGps(){if(!navigator.geolocation)return alert('Нет GPS');st.textContent='Ищем GPS...';navigator.geolocation.getCurrentPosition(p=>{cLat=p.coords.latitude;cLon=p.coords.longitude;setPt(0,cLat,cLon,true);},()=>{st.textContent='Ошибка GPS';},{enableHighAccuracy:true,timeout:8000});}
 let ttSeq=0;
 function applyPrices(km,mins,del){
@@ -113,7 +117,11 @@ function unlockRideEdit(){
   const btn=document.getElementById('obtn');
   if(btn){btn.style.display='';btn.disabled=false;btn.dataset.mode='chg';btn.className='go';btn.textContent='✏️ Изменить маршрут';}
 }
-function resetOrderUI(msg){lockOrderUI(false);const _b=document.getElementById('obtn');if(_b){delete _b.dataset.mode;_b.disabled=false;}const b=document.getElementById('obtn');if(b)b.style.display='';
+function resetOrderUI(msg){
+  lockOrderUI(false);
+  pts=[null,null];carPt=null;
+  if(typeof renderPts==='function')renderPts();
+  document.querySelectorAll('#ptsBox input').forEach(el=>el.value='');const _b=document.getElementById('obtn');if(_b){delete _b.dataset.mode;_b.disabled=false;}const b=document.getElementById('obtn');if(b)b.style.display='';
   if(pollTmr){clearInterval(pollTmr);pollTmr=null;}
   actId=null;carPt=null;saveState(null);draw();
   const btn=document.getElementById('obtn');btn.className='go';btn.textContent='Заказать такси';
