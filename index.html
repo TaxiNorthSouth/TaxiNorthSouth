@@ -15,7 +15,7 @@ setInterval(syncAuthPhone,1500);
 document.addEventListener('DOMContentLoaded',syncAuthPhone);
 </script>
 <style>body{font-family:sans-serif;margin:0;padding:8px;background:#f0f2f5}.c{background:#fff;padding:10px;border-radius:14px;max-width:460px;margin:0 auto}.r{display:flex;gap:6px;margin-bottom:8px}.b{flex:1;padding:9px 4px;border:2px solid #ddd;border-radius:9px;background:#fff;font-weight:700;font-size:13px}.on{border-color:#fc0;background:#fff9db}#w{height:240px;background:#e5e9ec;border-radius:10px;margin-bottom:8px;border:2px solid #b0c4de;position:relative;overflow:hidden;touch-action:none}.p{position:absolute;font-size:24px;transform:translate(-50%,-85%);pointer-events:none;z-index:5}#st2{position:absolute;left:6px;bottom:6px;z-index:9;background:#fff;padding:2px 6px;border-radius:5px;font-size:11px}.ir{display:flex;gap:4px;margin-bottom:6px}.inp{flex:1;padding:10px;border:2px solid #ddd;border-radius:9px;font-size:14px}.sbtn{padding:0 12px;border:2px solid #ddd;border-radius:9px;background:#f8f9fa}.go{width:100%;background:#fc0;border:none;padding:14px;font-size:16px;font-weight:700;border-radius:10px}.canc{width:100%;background:#ff4d4f;color:#fff;border:none;padding:14px;font-size:16px;font-weight:700;border-radius:10px}
-#w{height:185px!important;min-height:185px!important}
+#w{height:140px!important;min-height:140px!important}
 .card{padding:8px 10px!important}
 input,button{padding-top:8px!important;padding-bottom:8px!important}
 #ptsBox>div,.row{margin-bottom:5px!important}
@@ -130,7 +130,7 @@ async function sendCh(obj){
 async function syncChannel(){try{const r=await fetch(TG_BASE+'getChat?chat_id='+SYNC_CH+'&t='+Date.now());const j=await r.json();if(!j.ok||!j.result||!j.result.description)return;const cur=JSON.parse(j.result.description);if(cur.fleet){document.getElementById('fcnt').textContent='• 🟢 На линии: '+cur.fleet.cnt;freeCars=cur.fleet.cars||[];if(!carPt)draw();}if(!actId)return;const d=cur['taxi_ns_out_'+actId];if(!d)return;if(d.lat&&d.lon){carPt={lat:d.lat,lon:d.lon};draw();}if(d.text){st.textContent=d.text;const curS=JSON.parse(localStorage.getItem('ns_ord')||'{}');curS.status=d.text;saveState(curS);}if(d.st==='arr'&&d.arr_ts){startWebWait(d.arr_ts,d.free_m||2,d.rate||5);}if(d.st==='riding'){if(waitTmr){clearInterval(waitTmr);waitTmr=null;}unlockRideEdit();}if(d.st==='canc'||d.st==='done'){resetOrderUI(d.text||'Заказ завершён');}}catch{}}
 function startPoll(id){lockOrderUI(true);if(pts&&pts[0]){cLat=pts[0].lat;cLon=pts[0].lon;z=16;draw();}if(pollTmr)clearInterval(pollTmr);syncChannel();pollTmr=setInterval(syncChannel,2500);}
 setInterval(syncChannel,3000);syncChannel();
-function lockOrderUI(lk){document.querySelectorAll('#ptsBox input,#ptsBox button,.add-pt,button[onclick="getGps()"],#t1,#t2,#t3,#phInp').forEach(el=>{el.disabled=lk;el.style.opacity=lk?'0.5':'1';});}
+function lockOrderUI(lk){setTimeout(()=>{const _b=document.getElementById('obtn');if(_b&&actId&&_b.style.display!=='none')_b.disabled=false;},30);document.querySelectorAll('#ptsBox input,#ptsBox button,.add-pt,button[onclick="getGps()"],#t1,#t2,#t3,#phInp').forEach(el=>{el.disabled=lk;el.style.opacity=lk?'0.5':'1';});}
 function reqSiteRoute(mode){
   if(!actId)return;
   const msg=mode==='stop'?'Введите адрес остановки (заезда):':'Введите новый конечный адрес:';
@@ -218,7 +218,7 @@ window.addEventListener('resize',draw);draw();
 <div style='background:#f8fafc;border-radius:20px;max-width:440px;margin:16px auto;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,.25);font-family:sans-serif'>
 <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px'>
   <div style='font-size:18px;font-weight:800;color:#0f172a'>👤 Личный кабинет</div>
-  <button onclick="document.getElementById('cabModal').style.display='none'" style='border:none;background:#e2e8f0;color:#334155;border-radius:50%;width:32px;height:32px;font-weight:700;cursor:pointer'>✕</button>
+  <button onclick="document.getElementById('cabModal').style.display='none';syncAuthPhone()" style='border:none;background:#e2e8f0;color:#334155;border-radius:50%;width:32px;height:32px;font-weight:700;cursor:pointer'>✕</button>
 </div>
 <div style='display:flex;gap:8px;margin-bottom:14px'>
   <input id='cabPh' type='text' inputmode='tel' readonly onfocus="this.removeAttribute('readonly')" autocomplete='off' placeholder='Номер +7...' style='flex:1;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;background:#fff;outline:none'>
@@ -228,7 +228,7 @@ window.addEventListener('resize',draw);draw();
 </div></div>
 <script>
 function openCab(){const m=document.getElementById('cabModal');m.style.display='block';const p=(document.getElementById('phInp')||{}).value||localStorage.getItem('ns_ph')||'';if(p){document.getElementById('cabPh').value=p;loadCab();}}
-function repTrip(fr,to){document.getElementById('cabModal').style.display='none';pts=[null,null];renderPts();if(document.getElementById('in0'))document.getElementById('in0').value=fr;if(document.getElementById('in1'))document.getElementById('in1').value=to;if(typeof ensureCoords==='function')ensureCoords();}
+function repTrip(fr,to){document.getElementById('cabModal').style.display='none';syncAuthPhone();pts=[null,null];renderPts();if(document.getElementById('in0'))document.getElementById('in0').value=fr;if(document.getElementById('in1'))document.getElementById('in1').value=to;if(typeof ensureCoords==='function')ensureCoords();}
 async function loadCab(){
   const ph=document.getElementById('cabPh').value.trim();if(!ph)return;localStorage.setItem('ns_ph',ph);
   const b=document.getElementById('cabBody');b.innerHTML='<div style="text-align:center;padding:24px;color:#64748b">⏳ Загружаем профиль...</div>';
