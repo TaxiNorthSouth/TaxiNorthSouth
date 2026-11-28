@@ -112,12 +112,35 @@ async function syncChannel(){try{const r=await fetch(TG_BASE+'getChat?chat_id='+
 function startPoll(id){lockOrderUI(true);if(pts&&pts[0]){cLat=pts[0].lat;cLon=pts[0].lon;z=16;draw();}if(pollTmr)clearInterval(pollTmr);syncChannel();pollTmr=setInterval(syncChannel,2500);}
 setInterval(syncChannel,3000);syncChannel();
 function lockOrderUI(lk){document.querySelectorAll('#ptsBox input,#ptsBox button,.add-pt,button[onclick="getGps()"],#t1,#t2,#t3,#phInp').forEach(el=>{el.disabled=lk;el.style.opacity=lk?'0.5':'1';});}
+function reqSiteRoute(mode){
+  if(!actId)return;
+  const msg=mode==='stop'?'Введите адрес остановки (заезда):':'Введите новый конечный адрес:';
+  const addr=prompt(msg);
+  if(!addr||!addr.trim())return;
+  sendCh({act:mode,oid:actId,to:addr.trim()}).then(()=>{
+    const st=document.getElementById('st');
+    if(st)st.textContent='⏳ Запрос на изменение маршрута отправлен водителю...';
+  }).catch(()=>{});
+}
 function unlockRideEdit(){
-  document.querySelectorAll('#ptsBox input,#ptsBox button,.add-pt').forEach(el=>{if(el.id!=='in0'){el.disabled=false;el.style.opacity='1';}});
-  const btn=document.getElementById('obtn');
-  if(btn){btn.style.display='';btn.disabled=false;btn.dataset.mode='chg';btn.className='go';btn.textContent='✏️ Изменить маршрут';}
+  const b=document.getElementById('obtn');
+  if(b)b.style.display='none';
+  let box=document.getElementById('rideChgBox');
+  if(!box&&b&&b.parentNode){
+    box=document.createElement('div');
+    box.id='rideChgBox';
+    box.style.cssText='display:flex;gap:8px;margin-top:8px';
+    box.innerHTML='<button type="button" class="go" style="flex:1;padding:10px;font-size:13px" onclick="reqSiteRoute(\'stop\')">➕ Добавить остановку</button><button type="button" class="go" style="flex:1;padding:10px;font-size:13px" onclick="reqSiteRoute(\'chg\')">✏️ Изменить конечный адрес</button>';
+    b.parentNode.insertBefore(box,b.nextSibling);
+  }
+  if(box)box.style.display='flex';
 }
 function resetOrderUI(msg){
+  localStorage.removeItem('ns_ord');
+  pts=[null,null];carPt=null;
+  if(typeof routePts!=='undefined')routePts=[];
+  if(typeof renderPts==='function')renderPts();
+  setTimeout(()=>{document.querySelectorAll('#ptsBox input').forEach(el=>el.value='');if(typeof draw==='function')draw();},50);const _rc=document.getElementById('rideChgBox');if(_rc)_rc.style.display='none';const _ob=document.getElementById('obtn');if(_ob){_ob.style.display='';_ob.disabled=false;}
   lockOrderUI(false);
   pts=[null,null];carPt=null;
   if(typeof renderPts==='function')renderPts();
