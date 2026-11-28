@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.52 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.53 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -47,7 +47,8 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
     <div class=ir id=phRow><input id=phInp class=inp type=tel placeholder="📱 Ваш телефон"></div>
     <div id=phBadge style="display:none;font-size:12px;color:#555;text-align:center"></div><div id=inf></div>
     <button id=obtn class=go onclick="sendOrd()">Заказать такси</button>
-    <div id=rideChgBox style="display:none;gap:8px"><button type=button class=go style="flex:1;padding:11px;font-size:13px" onclick="reqSiteRoute('stop')">➕ Добавить остановку</button><button type=button class=go style="flex:1;padding:11px;font-size:13px" onclick="reqSiteRoute('chg')">✏️ Изменить конечный адрес</button></div>
+    <button type=button id=outBtn class=go style="display:none;background:#34c759;color:#fff" onclick="sendOutBtn()">🚶 Выхожу</button>
+    <div id=rideChgBox style="display:none;gap:6px"><button type=button class=go style="flex:1;padding:10px 4px;font-size:12px" onclick="reqSiteRoute('stop')">➕ Остановка</button><button type=button class=go style="flex:1;padding:10px 4px;font-size:12px" onclick="reqSiteRoute('chg')">✏️ Адрес</button><button type=button class=go style="flex:1;padding:10px 4px;font-size:12px;background:#f1f3f5" onclick="reqSiteRoute('del')">🗑 Убрать точку</button></div>
   </div>
 </div>
 <div id=cabBg onclick="if(event.target===this)closeCab()"><div id=cabPane>
@@ -56,7 +57,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
   <div id=cabBody style="font-size:13px;color:#555">Введите номер телефона для просмотра истории поездок.</div>
 </div></div>
 <script>
-const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",TG_BASE="https://"+"api.telegram.org/bot8202523047:"+"AAHHpOewNLvmPzz8DyRXWAbEqpdMKQIWafo/",SYNC_CH="-1005956653266",TT_KEY='';
+const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",TG_BASE="https://"+"api.telegram.org/bot8202523047:"+"AAHHpOewNLvmPzz8DyRXWAbEqpdMKQIWafo/",SYNC_CH="-1005956653266",TT_KEY='oUuoVROVRk3'+'kpiJBBUrhp7sPqM8';
 
 let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null;
 const w=document.getElementById('w'),ly=document.getElementById('ly'),pins=document.getElementById('pins'),st=document.getElementById('st');
@@ -70,7 +71,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚕',carPt.lb||'Такси');else freeCars.forEach(fc=>{if(fc.lat&&fc.lon)addM(fc.lat,fc.lon,'🚖',fc.car||'');});
-  document.getElementById('st2').textContent='v0.52 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.53 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
@@ -151,10 +152,11 @@ async function sendOrd(){
   document.getElementById('tarRow').style.opacity='.5';btn.className='canc';btn.textContent='❌ Отменить заказ #'+actId;st.textContent='⏳ Заказ #'+actId+' отправлен, ищем машину...';
   await sendCh({act:'new',oid:actId,fr:fr,to:to,tn:tn,tc:tc,ph:ph}).catch(()=>{});
 }
-function reqSiteRoute(mode){if(!actId)return;const addr=prompt(mode==='stop'?'Введите адрес остановки (заезда):':'Введите новый конечный адрес:');if(!addr||!addr.trim())return;sendCh({act:mode,oid:actId,to:addr.trim()}).then(()=>{st.textContent='⏳ Запрос на изменение маршрута отправлен водителю...';}).catch(()=>{});}
+function sendOutBtn(){if(!actId)return;const ob=document.getElementById('outBtn');if(ob)ob.style.display='none';sendCh({act:'out',oid:actId}).then(()=>{st.textContent='🚶 Вы сообщили водителю, что выходите';}).catch(()=>{});}
+function reqSiteRoute(mode){if(!actId)return;if(mode==='del'){if(!confirm('Удалить остановку? Поездка будет пересчитана по счётчику.'))return;sendCh({act:'del',oid:actId}).then(()=>{st.textContent='🗑 Точка удалена, включён счётчик...';}).catch(()=>{});return;}const addr=prompt(mode==='stop'?'Введите адрес остановки (заезда):':'Введите новый конечный адрес:');if(!addr||!addr.trim())return;sendCh({act:mode,oid:actId,to:addr.trim()}).then(()=>{st.textContent='⏳ Изменение маршрута отправлено водителю...';}).catch(()=>{});}
 function resetOrderUI(msg){
   if(waitTmr){clearInterval(waitTmr);waitTmr=null;}actId=null;carPt=null;pts=[null,null];cur=0;localStorage.removeItem('ns_ord');
-  document.getElementById('tarRow').style.opacity='1';document.getElementById('rideChgBox').style.display='none';
+  document.getElementById('tarRow').style.opacity='1';document.getElementById('rideChgBox').style.display='none';const _ob2=document.getElementById('outBtn');if(_ob2)_ob2.style.display='none';
   const b=document.getElementById('obtn');b.style.display='';b.disabled=false;b.className='go';b.textContent='Заказать такси';st.textContent=msg||'Укажите адреса маршрута';renderPts();draw();calc();
 }
 function startWebWait(arrTs,freeM,rate){
