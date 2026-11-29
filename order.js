@@ -1,4 +1,4 @@
-var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
+var pts=new Array({lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''});
 var actId=null,tar='eco',lastKm=0,lastMin=0,lastP=80,waitTmr=null;
 var YG_KEY='e0c62c89-9513-49f3-b431-44a2f25755bd';
 var TT_KEY='5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8';
@@ -20,7 +20,7 @@ function addPt(){if(pts.length<5){pts.splice(pts.length-1,0,{lat:null,lon:null,t
 function delPt(i){if(pts.length>2){pts.splice(i,1);renderPts();calc();}}
 function selTar(t){
   tar=t;
-  ['eco','comf','biz','min'].forEach(k=>{
+  'eco,comf,biz,min'.split(',').forEach(k=>{
     var el=document.getElementById('t_'+k);if(el)el.classList.toggle('act',k===t);
   });
   updPrices();
@@ -29,7 +29,7 @@ function updPrices(){
   var base={eco:80,comf:90,biz:160,min:105};
   var pk={eco:24,comf:28,biz:45,min:32},pm={eco:4,comf:5,biz:8,min:6};
   var stop=(pts.length-2)*40;
-  ['eco','comf','biz','min'].forEach(k=>{
+  'eco,comf,biz,min'.split(',').forEach(k=>{
     var v=Math.max(base[k],Math.round(base[k]+lastKm*pk[k]+lastMin*pm[k]+stop));
     var el=document.getElementById('p_'+k);if(el)el.textContent=v+' ₽';
     if(k===tar)lastP=v;
@@ -48,8 +48,8 @@ async function findAdr(i){
       var j1=await r1.json();
       var fm=j1.response.GeoObjectCollection.featureMember;
       if(fm&&fm.length){
-        var ps=fm.GeoObject.Point.pos.split(' ');
-        lon=parseFloat(ps);lat=parseFloat(ps);nm=fm.GeoObject.name;
+        var ps=fm.at(0).GeoObject.Point.pos.split(' ');
+        lon=parseFloat(ps.at(0));lat=parseFloat(ps.at(1));nm=fm.at(0).GeoObject.name;
       }
     }
   }catch(e){}
@@ -58,7 +58,7 @@ async function findAdr(i){
       var u2='https://'+'nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q);
       var r2=await fetch(u2,{signal:AbortSignal.timeout(3000)});
       var j2=await r2.json();
-      if(j2&&j2.length){lat=parseFloat(j2.lat);lon=parseFloat(j2.lon);nm=j2.display_name.split(',').slice(0,2).join(',');}
+      if(j2&&j2.length){lat=parseFloat(j2.at(0).lat);lon=parseFloat(j2.at(0).lon);nm=j2.at(0).display_name.split(',').slice(0,2).join(',');}
     }catch(e){}
   }
   if(lat&&lon){
@@ -87,11 +87,11 @@ async function calc(){
     var u='https://'+'://tomtom.com;
     var r=await fetch(u,{signal:AbortSignal.timeout(3000)});
     var j=await r.json();
-    var sm=j.routes.summary;
+    var sm=j.routes.at(0).summary;
     lastKm=Math.round(sm.lengthInMeters/100)/10;
     lastMin=Math.max(1,Math.round(sm.travelTimeInSeconds/60));
   }catch(e){
-    var d=Math.hypot(ok.lat-ok.lat,ok.lon-ok.lon)*111;
+    var d=Math.hypot(ok.at(0).lat-ok.at(-1).lat,ok.at(0).lon-ok.at(-1).lon)*111;
     lastKm=Math.max(1,Math.round(d*13)/10);lastMin=Math.max(2,Math.round(lastKm*2));
   }
   updPrices();
