@@ -74,7 +74,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.14 z'+z;
+  if(s2)s2.textContent='v1.15 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
@@ -116,16 +116,23 @@ w.addEventListener('touchmove',function(e){
     else if(nd/pDist<0.8){zm(-1);pDist=nd;}
   }
 },{passive:true});
+var gpsWid=null;
 function getGps(move){
   if(!navigator.geolocation)return;
-  navigator.geolocation.getCurrentPosition(function(p){
-    cLat=p.coords.latitude;cLon=p.coords.longitude;
-    if(move&&typeof pts!=='undefined'&&pts.at(0)){
-      pts.at(0).lat=cLat;pts.at(0).lon=cLon;pts.at(0).txt='';
-      if(typeof setPinIdx==='function')setPinIdx(0);
-      if(typeof revGeo==='function')revGeo(0);
-    }draw();
-  },function(){draw();},{enableHighAccuracy:true,timeout:5000});
+  if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
+  var best=99999,t0=Date.now();
+  gpsWid=navigator.geolocation.watchPosition(function(p){
+    var acc=p.coords.accuracy||999;
+    if(acc<=best||Date.now()-t0<2000){
+      best=acc;cLat=p.coords.latitude;cLon=p.coords.longitude;
+      if(move&&typeof pts!=='undefined'&&pts.at(0)){
+        pts.at(0).lat=cLat;pts.at(0).lon=cLon;pts.at(0).txt='';
+        if(typeof setPinIdx==='function')setPinIdx(0);
+        if(typeof revGeo==='function')revGeo(0);
+      }draw();
+    }
+    if(acc<60||Date.now()-t0>6000){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
+  },function(){draw();},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
 }
 window.addEventListener('resize',draw);
 setTimeout(draw,100);setTimeout(draw,500);
