@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.84 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.85 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -102,7 +102,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.84 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.85 z'+z;updatePinMode();
 }
 function zm(d){const nz=Math.max(10,Math.min(18,z+d));if(nz===z)return;z=nz;draw();}
 function updatePinMode(){
@@ -307,9 +307,15 @@ async function tgFetch(p){
 }
 async function syncChannel(){
   try{
-    var d=await tgFetch('getChat?chat_id='+SYNC_CH+'&t='+Date.now());
-    if(!d||!d.ok||!d.result||!d.result.description)return;
-    var curObj=JSON.parse(d.result.description);
+    var curObj=null;
+    try{
+      var r0=await fetch('./state.json?t='+Date.now(),{signal:AbortSignal.timeout(2000)});
+      if(r0.ok)curObj=await r0.json();
+    }catch(e){}
+    if(!curObj){
+      var d=await tgFetch('getChat?chat_id='+SYNC_CH+'&t='+Date.now());
+      if(d&&d.ok&&d.result&&d.result.description)curObj=JSON.parse(d.result.description);
+    }
     if(!curObj)return;
     if(curObj.fleet){document.getElementById('fcnt').textContent='• 🟢 На линии: '+(curObj.fleet.cnt??0);freeCars=curObj.fleet.cars||[];if(!actId)draw();}
     if(actId){
