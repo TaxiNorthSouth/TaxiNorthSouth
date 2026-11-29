@@ -76,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.31 z'+z;
+  if(s2)s2.textContent='v1.32 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
@@ -129,7 +129,7 @@ function getGps(move){if(typeof actId!=='undefined'&&actId)move=false;
       if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){
         pts.at(0).lat=cLat;pts.at(0).lon=cLon;
         if(!done){pts.at(0).txt='';if(typeof setPinIdx==='function')setPinIdx(1);}
-        if(typeof revGeo==='function')revGeo(0);
+        if(typeof updPrices==='function')updPrices();if(typeof revGeo==='function')revGeo(0);
       }done=true;draw();
     }
     if(acc<50||Date.now()-t0>5000){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
