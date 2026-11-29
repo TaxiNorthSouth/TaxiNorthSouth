@@ -24,7 +24,7 @@ async function syncChannel(){
         var sc=od.s||od.st,tx=od.t||od.text||'',la=od.la||od.lat,lo=od.lo||od.lon;
         setRideUI(['acc','arr','riding'].includes(sc),od);
         var ob=document.getElementById('outBtn');if(ob)ob.style.display=(sc==='acc'||sc==='arr')?'block':'none';
-        if(la&&lo){carPt={lat:la,lon:lo};var tp=(sc==='riding'&&pts.length>1)?pts[pts.length-1]:pts;if(tp&&tp.lat)fitPair(la,lo,tp.lat,tp.lon);else{cLat=la;cLon=lo;}draw();}
+        if(la&&lo){carPt={lat:la,lon:lo};var tp=(sc==='riding'&&pts.length>1)?pts.at(-1):pts.at(0);if(tp&&tp.lat)fitPair(la,lo,tp.lat,tp.lon);else{cLat=la;cLon=lo;}draw();}
         if(tx&&st)st.textContent=tx;
         if(sc==='done'||sc==='canc')setTimeout(()=>resetOrderUI(tx||'Поездка завершена'),1800);
       }
