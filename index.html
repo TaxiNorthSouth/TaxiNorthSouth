@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.87 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.88 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -46,6 +46,13 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
 <div id="ptsBox"></div>
 <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
 <button type="button" class="b" style="padding:6px 12px;font-size:12px;border-radius:12px" onclick="addPt()">➕ Остановка</button>
+</div>
+<div id="drvCard" style="display:none;background:#f4f6f8;border-radius:14px;padding:10px 12px;margin:6px 0">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <div><b id="drvCar" style="font-size:15px">Назначен автомобиль</b><div id="drvInfo" style="font-size:12px;color:#555;margin-top:2px">Ожидаем подачу</div></div>
+    <a id="drvTel" href="#" style="display:none;background:#16a34a;color:#fff;text-decoration:none;padding:8px 12px;border-radius:12px;font-weight:700;font-size:13px">📞 Позвонить</a>
+  </div>
+  <button id="outBtn" type="button" onclick="sendOut()" style="display:none;width:100%;margin-top:8px;padding:10px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-weight:700;font-size:14px">👋 Я выхожу</button>
 </div>
 <div id="tarRow" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch">
   <button class="b on" id="t1" onclick="setT(1)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;height:auto;min-height:52px;overflow:visible;white-space:nowrap;padding:8px 14px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Эконом</span><b id="p1" style="font-size:16px">80 ₽</b></button>
@@ -102,237 +109,60 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.87 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.88 z'+z;updatePinMode();
 }
 function zm(d){const nz=Math.max(10,Math.min(18,z+d));if(nz===z)return;z=nz;draw();}
 function updatePinMode(){
   const cp=document.getElementById('cPin'),lbl=document.getElementById('cPinLbl');if(!cp||!lbl)return;
-  if(actId){cp.style.display='none';return;}cp.style.display='flex';
-  const prTxt=(pts[0]&&pts[0].lat&&pts[pts.length-1]&&pts[pts.length-1].lat)?` · ${tr===4?lastP4:(tr===3?lastP3:(tr===2?lastP2:lastP1))} ₽`:'';
-  if(cur===0){lbl.style.background='#ffcc00';lbl.style.color='#000';lbl.textContent='🟢 Подача сюда';}
-  else if(cur===pts.length-1){lbl.style.background='#ff3b30';lbl.style.color='#fff';lbl.textContent='🔴 Куда едем'+prTxt;}
-  else{lbl.style.background='#ff9500';lbl.style.color='#fff';lbl.textContent='🟡 Остановка'+prTxt;}
+  function sendOut(){
+  if(!actId)return;
+  var b=document.getElementById('outBtn');
+  if(b){b.textContent='✅ Водитель уведомлён';b.disabled=true;}
+  if(typeof sendTg==='function')sendTg(JSON.stringify({t:'out',id:actId}));
 }
-function renderPts(){
-  const box=document.getElementById('ptsBox');
-  if(!box)return;box.innerHTML='';
-  pts.forEach((p,i)=>{
-    const r=document.createElement('div');r.className='ir';
-    const ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Заезд');
-    const v=(p&&p.txt?p.txt:'').split('"').join('');
-    const d=actId?'disabled':'';
-    r.innerHTML='<input id="in'+i+'" class="inp" placeholder="'+ph+'" value="'+v+'" '+d+'>'+
-      '<button type="button" class="sbtn" onclick="findAdr('+i+')" '+d+'>🔍</button>';
-    box.appendChild(r);
-  });
-}
-function addPt(){if(actId||pts.length>=5)return;pts.splice(pts.length-1,0,null);cur=pts.length-2;renderPts();updatePinMode();}
-function delPt(i){if(actId||pts.length<=2)return;pts.splice(i,1);cur=0;renderPts();draw();calc();}
-
-async function yGeo(q){
-  try{
-    const r=await fetch(`${YG_URL}?apikey=${YG_KEY}&geocode=${encodeURIComponent(q)}&format=json&results=1&lang=ru_RU`);
-    const d=await r.json();
-    const fm=d&&d.response&&d.response.GeoObjectCollection&&d.response.GeoObjectCollection.featureMember;
-    const m=fm&&fm.length?fm.at(0).GeoObject:null;
-    if(!m)return null;
-    const pos=(m.Point&&m.Point.pos?m.Point.pos:'').split(' ');
-    const lon=parseFloat(pos.at(0)),lat=parseFloat(pos.at(1));
-    const comps=(m.metaDataProperty&&m.metaDataProperty.GeocoderMetaData&&m.metaDataProperty.GeocoderMetaData.Address&&m.metaDataProperty.GeocoderMetaData.Address.Components)||[];
-    const city=(comps.find(c=>c.kind==='locality')||{}).name||'';
-    const street=(comps.find(c=>c.kind==='street')||{}).name||'';
-    const house=(comps.find(c=>c.kind==='house')||{}).name||'';
-    const txt=(street?(street+(house?', '+house:'')):(m.name||m.description||'Точка на карте'));
-    return {lat,lon,txt,city};
-  }catch{return null;}
-}
-async function pickCenterPin(autoNext){
-  if(actId)return;
-  const idx=(cur>=0&&cur<pts.length)?cur:0;
-  pts.splice(idx,1,{lat:cLat,lon:cLon,txt:'Определяем адрес...'});
-  const el=document.getElementById('in'+idx);if(el)el.value='Определяем адрес...';
-  draw();calc();
-  let res=await yGeo(`${cLon},${cLat}`);
-  if(!res){
-    try{
-      const r=await fetch(`${NOM}reverse?format=json&lat=${cLat}&lon=${cLon}&accept-language=ru`);
-      const d=await r.json(),a=d.address||{};
-      const ct=a.city||a.town||a.village||'';
-      const stN=a.road||a.pedestrian||a.suburb||'',hN=a.house_number?(', '+a.house_number):'';
-      res={lat:cLat,lon:cLon,city:ct,txt:(stN+hN)||(d.display_name?d.display_name.split(',').slice(0,2).join(','):'Точка на карте')};
-    }catch{}
+function setRideUI(on,d){
+  var tr=document.getElementById('tarRow');if(tr)tr.style.display=on?'none':'flex';
+  var pr=document.getElementById('phRow');if(pr)pr.style.display=on?'none':'flex';
+  var ob=document.getElementById('obtn');if(ob)ob.style.display=on?'none':'block';
+  var dc=document.getElementById('drvCard');if(dc)dc.style.display=on?'block':'none';
+  var ab=document.querySelector('button[onclick="addPt()"]');if(ab)ab.style.display=on?'none':'inline-block';
+  if(on&&d){
+    var car=d.car||d.c||'Автомобиль назначен';
+    var dn=d.dn||d.drv||'Водитель в пути';
+    var dp=d.dp||d.tel||'';
+    document.getElementById('drvCar').textContent=car;
+    document.getElementById('drvInfo').textContent=dn;
+    var tl=document.getElementById('drvTel');
+    if(tl){if(dp){tl.href='tel:'+dp;tl.style.display='inline-block';}else tl.style.display='none';}
   }
-  const full=(res&&res.txt)?res.txt:'Точка на карте';
-  if(res&&res.city)curCity=res.city;
-  pts.splice(idx,1,{lat:cLat,lon:cLon,txt:full});
-  if(typeof saveHistAdr==='function')saveHistAdr(full,cLat,cLon);
-  const el2=document.getElementById('in'+idx);if(el2)el2.value=full;
-  if(autoNext&&idx===0&&(!pts.at(1)||!pts.at(1).lat)){cur=1;const i1=document.getElementById('in1');if(i1)i1.focus();}
-  draw();calc();
 }
-function getGps(manual){
-  if(!navigator.geolocation){if(manual)alert('Геолокация не поддерживается');return;}
-  navigator.geolocation.getCurrentPosition(p=>{
-    if(actId)return;cLat=p.coords.latitude;cLon=p.coords.longitude;z=16;
-    const goNext=(!manual&&initAutoNext&&(!pts.at(1)||!pts.at(1).lat));
-    if(goNext){initAutoNext=false;cur=0;}
-    draw();pickCenterPin(goNext);
-  },()=>{if(manual)alert('Включите геолокацию в настройках телефона и браузера');},{enableHighAccuracy:true,timeout:8000,maximumAge:15000});
+function fitPair(la1,lo1,la2,lo2){
+  cLat=(la1+la2)/2;cLon=(lo1+lo2)/2;
+  var df=Math.max(Math.abs(la1-la2),Math.abs(lo1-lo2));
+  z=df>0.08?11:(df>0.04?12:(df>0.02?13:(df>0.009?14:15)));
 }
-async function findAdr(i){
-  const el=document.getElementById('in'+i),q=el?el.value.trim():'';if(!q)return;cur=i;updatePinMode();
-  const qFull=/[а-яё]+,/i.test(q)&&q.split(',').length>2?q:(curCity+', '+q);
-  let res=await yGeo(qFull);
-  if(!res){
-    try{
-      const vb=`&viewbox=${cLon-0.45},${cLat+0.35},${cLon+0.45},${cLat-0.35}`;
-      const r=await fetch(`${NOM}search?format=json&q=${encodeURIComponent(qFull)}&limit=1&accept-language=ru${vb}`);
-      const d=await r.json();
-      if(d&&d.length)res={lat:parseFloat(d.at(0).lat),lon:parseFloat(d.at(0).lon),txt:q,city:''};
-    }catch{}
+if(actId){
+  const d=curObj['o'+actId]||curObj['taxi_ns_out_'+actId];
+  if(d){
+    const stCode=d.s||d.st,txt=d.t||d.text||'',la=d.la||d.lat,lo=d.lo||d.lon;
+    const active=['acc','arr','riding'].includes(stCode);
+    setRideUI(active,d);
+    var ob2=document.getElementById('outBtn');
+    if(ob2)ob2.style.display=(stCode==='acc'||stCode==='arr')?'block':'none';
+    if(la&&lo){
+      carPt={lat:la,lon:lo,lb:d.car||'Такси'};
+      var tp=(stCode==='riding'&&pts.length>1)?pts[pts.length-1]:pts[0];
+      if(tp&&tp.lat)fitPair(la,lo,tp.lat,tp.lon);
+      else{cLat=la;cLon=lo;}
+      draw();
+    }
+    if(stCode==='arr'&&(d.a||d.arr_ts))startWebWait(d.a||d.arr_ts,d.f||d.free_m||2,d.r||d.rate||5);
+    else if(waitTmr){clearInterval(waitTmr);waitTmr=null;}
+    if(txt)st.textContent=txt;
+    if(stCode==='riding'){document.getElementById('rideChgBox').style.display='flex';}
+    if(stCode==='done'||stCode==='canc'){setRideUI(false,null);setTimeout(()=>resetOrderUI(txt||'Поездка завершена'),1800);}
   }
-  if(res&&res.lat&&res.lon){
-    const label=(res.txt&&res.txt!=='Точка на карте'&&/[а-яё]/i.test(q))?q:(res.txt||q);
-    pts.splice(i,1,{lat:res.lat,lon:res.lon,txt:label});
-    if(el)el.value=label;
-    cLat=res.lat;cLon=res.lon;
-    if(i===0&&(!pts.at(1)||!pts.at(1).lat))cur=1;
-    draw();calc();
-  }else alert('Адрес не найден');
-}
-function setT(t){tr=t;document.getElementById('t1').className='b'+(t===1?' on':'');document.getElementById('t2').className='b'+(t===2?' on':'');const t3=document.getElementById('t3');if(t3)t3.className='b'+(t===3?' on':'');const t4=document.getElementById('t4');if(t4)t4.className='b'+(t===4?' on':'');updatePinMode();}
-function applyPrice(km,mn,dl){
-  const isPol=/полевск/i.test(curCity||'');
-  const t3=document.getElementById('t3'),t4=document.getElementById('t4');
-  if(t3){t3.style.display=isPol?'none':'flex';if(isPol&&tr===3)setT(2);}
-  if(t4){t4.style.display=isPol?'flex':'none';if(!isPol&&tr===4)setT(1);}
-  const stops=Math.max(0,pts.filter(p=>p&&p.lat).length-2);
-  const totM=Math.max(0,(mn||0)+(dl||0));
-  if(isPol){
-    const exK=Math.max(0,km-1),exM1=Math.max(0,totM-2.5),exM2=Math.max(0,totM-2);
-    lastP1=Math.max(100,Math.round((100+exK*13.9+exM1*3.6+stops*15)/5)*5);
-    lastP2=Math.max(115,Math.round((115+exK*15.0+exM2*3.5+stops*18)/5)*5);
-    lastP3=lastP2;
-    lastP4=Math.max(105,Math.round((105+km*13.0+totM*1.0+stops*10)/5)*5);
-  }else{
-    const exK=Math.max(0,km-0.5),exM=Math.max(0,totM-1.5);
-    lastP1=Math.max(80,Math.round((80+exK*11.5+exM*5.7+stops*10)/5)*5);
-    lastP2=Math.max(90,Math.round((90+exK*13.0+exM*6.4+stops*15)/5)*5);
-    lastP3=Math.max(160,Math.round((160+exK*14.1+exM*7.0+stops*20)/5)*5);
-    lastP4=lastP1;
-  }
-  document.getElementById('p1').textContent=lastP1+' ₽';
-  document.getElementById('p2').textContent=lastP2+' ₽';
-  const p3=document.getElementById('p3');if(p3)p3.textContent=lastP3+' ₽';
-  const p4=document.getElementById('p4');if(p4)p4.textContent=lastP4+' ₽';
-  const wHint=stops>0?' • заезд: ожид. с 1-й мин':'';
-  document.getElementById('inf').textContent=`📍 ${km.toFixed(1)} км • ⏱ ${mn} мин (${dl>0?'пробки +'+dl+' мин':'без пробок'})${wHint}`;
-  updatePinMode();
-}
-function haversineKm(a,b){
-  const R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lon-a.lon)*Math.PI/180;
-  const x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
-  return 2*R*Math.asin(Math.sqrt(x));
-}
-async function calc(){
-  const valid=pts.filter(p=>p&&p.lat&&p.lon),inf=document.getElementById('inf');
-  if(valid.length<2){applyPrice(0,0,0);inf.textContent='';return;updatePinMode();return;}
-  let airKm=0;for(let k=1;k<valid.length;k++)airKm+=haversineKm(valid[k-1],valid[k]);
-  const estKm=Math.max(0.5,airKm*1.28);
-  applyPrice(estKm,Math.max(2,Math.round(estKm*2.2)),0);
-  const seq=++ttSeq,loc=valid.map(p=>p.lat+','+p.lon).join(':');
-  try{
-    const r=await fetch(`https://`+`://tomtom.com{loc}/json?traffic=true&travelMode=car&key=5hyOFoUuoVROVRk3${TT_KEY}`),d=await r.json();
-    if(seq!==ttSeq)return;
-    if(d&&d.routes&&d.routes.length){
-      const sm=d.routes.at(0).summary,km=Math.max(0.5,sm.lengthInMeters/1000),mn=Math.max(1,Math.round(sm.travelTimeInSeconds/60)),dl=Math.max(0,Math.round((sm.trafficDelayInSeconds||0)/60));
-      applyPrice(km,mn,dl);return;
-    }
-  }catch{}
-  try{
-    const osrmLoc=valid.map(p=>p.lon+','+p.lat).join(';');
-    const r2=await fetch(`https://`+`router.project-osrm.org/route/v1/driving/${osrmLoc}?overview=false`),d2=await r2.json();
-    if(seq!==ttSeq)return;
-    if(d2&&d2.routes&&d2.routes.length){
-      const rt=d2.routes.at(0);
-      applyPrice(Math.max(0.5,rt.distance/1000),Math.max(1,Math.round(rt.duration/60)),0);
-    }
-  }catch{}
-}
-function syncAuthPhone(){
-  const ph=(localStorage.getItem('ns_ph')||'').trim(),row=document.getElementById('phRow'),bdg=document.getElementById('phBadge'),inp=document.getElementById('phInp');
-  if(ph.replace(/\D/g,'').length>=10){if(inp)inp.value=ph;if(row)row.style.display='none';if(bdg){bdg.style.display='block';bdg.innerHTML=`📱 Телефон: <b>${ph}</b> <a href="#" onclick="resetPh();return false" style="color:#007aff">изменить</a>`;}}
-  else{if(row)row.style.display='flex';if(bdg)bdg.style.display='none';}
-}
-function resetPh(){localStorage.removeItem('ns_ph');const inp=document.getElementById('phInp');if(inp)inp.value='';syncAuthPhone();}
-
-async function sendCh(obj){await fetch(TG_BASE+'sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:SYNC_CH,text:JSON.stringify(obj)})});}
-async function sendOrd(){
-  const btn=document.getElementById('obtn');
-  if(actId){const old=actId;sendCh({act:'canc',oid:old}).catch(()=>{});resetOrderUI('Заказ #'+old+' отменён');return;}
-  const vals=pts.map((p,i)=>((document.getElementById('in'+i)?.value)||(p?.txt)||'').trim());
-  if(!vals.at(0)||!vals.at(-1))return alert('Укажите адреса Откуда и Куда!');
-  const ph=((document.getElementById('phInp')?.value)||localStorage.getItem('ns_ph')||'').trim();
-  if(ph.replace(/\D/g,'').length<10)return alert('Укажите корректный номер телефона!');
-  localStorage.setItem('ns_ph',ph);syncAuthPhone();actId=String(Date.now()%9000+1000);
-  const fr=vals.at(0),to=vals.slice(1).join(' -> '),tc=tr===2?'comfort':'econom',pr=document.getElementById(tr===2?'p2':'p1').textContent,tn=(tr===2?'Комфорт':'Эконом')+' ('+pr+')';
-  localStorage.setItem('ns_ord',JSON.stringify({id:actId,ts:Date.now(),pts:pts}));renderPts();updatePinMode();
-  document.getElementById('tarRow').style.opacity='.5';btn.className='canc';btn.textContent='❌ Отменить заказ #'+actId;st.textContent='⏳ Заказ #'+actId+' отправлен, ищем машину...';
-  await sendCh({act:'new',oid:actId,fr:fr,to:to,tn:tn,tc:tc,ph:ph}).catch(()=>{});
-}
-function sendOutBtn(){if(!actId)return;const ob=document.getElementById('outBtn');if(ob)ob.style.display='none';sendCh({act:'out',oid:actId}).then(()=>{st.textContent='🚶 Вы сообщили водителю, что выходите';}).catch(()=>{});}
-function reqSiteRoute(mode){if(!actId)return;if(mode==='del'){if(!confirm('Удалить остановку? Поездка будет пересчитана по счётчику.'))return;sendCh({act:'del',oid:actId}).then(()=>{st.textContent='🗑 Точка удалена, включён счётчик...';}).catch(()=>{});return;}const addr=prompt(mode==='stop'?'Введите адрес остановки (заезда):':'Введите новый конечный адрес:');if(!addr||!addr.trim())return;sendCh({act:mode,oid:actId,to:addr.trim()}).then(()=>{st.textContent='⏳ Изменение маршрута отправлено водителю...';}).catch(()=>{});}
-function resetOrderUI(msg){
-  if(waitTmr){clearInterval(waitTmr);waitTmr=null;}actId=null;carPt=null;pts=[null,null];cur=0;localStorage.removeItem('ns_ord');
-  document.getElementById('tarRow').style.opacity='1';document.getElementById('rideChgBox').style.display='none';const _ob2=document.getElementById('outBtn');if(_ob2)_ob2.style.display='none';
-  const b=document.getElementById('obtn');b.style.display='';b.disabled=false;b.className='go';b.textContent='Заказать такси';st.textContent=msg||'Укажите адреса маршрута';renderPts();draw();calc();
-}
-function startWebWait(arrTs,freeM,rate){
-  if(waitTmr)clearInterval(waitTmr);
-  const upd=()=>{const el=Math.floor(Date.now()/1000)-arrTs,frSec=freeM*60;if(el<=frSec){const r=frSec-el;st.textContent=`📍 Водитель на месте! Бесплатно: ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}else{const pm=Math.ceil((el-frSec)/60);st.textContent=`⏳ Платное ожидание: ${pm} мин (+${pm*rate} ₽)`;}};
-  upd();waitTmr=setInterval(upd,1000);
-}
-async function tgFetch(p){
-  var u=TG_BASE+p;
-  try{
-    var r=await fetch(u,{signal:AbortSignal.timeout(1500)});
-    if(r.ok)return await r.json();
-  }catch(e){}
-  var g=[
-    'https://'+'://codetabs.com',
-    'https://'+'api.allorigins.win/raw?url='
-  ];
-  for(var i=0;i<g.length;i++){
-    try{
-      var r2=await fetch(g[i]+encodeURIComponent(u),{signal:AbortSignal.timeout(2500)});
-      if(r2.ok)return await r2.json();
-    }catch(e){}
-  }
-  return null;
-}
-async function syncChannel(){
-  try{
-    var curObj=null;
-    try{
-      var r0=await fetch('./state.json?t='+Date.now(),{signal:AbortSignal.timeout(2000)});
-      if(r0.ok)curObj=await r0.json();
-    }catch(e){}
-    if(!curObj){
-      var d=await tgFetch('getChat?chat_id='+SYNC_CH+'&t='+Date.now());
-      if(d&&d.ok&&d.result&&d.result.description)curObj=JSON.parse(d.result.description);
-    }
-    if(!curObj)return;
-    if(curObj.fleet){document.getElementById('fcnt').textContent='• 🟢 На линии: '+(curObj.fleet.cnt??0);freeCars=curObj.fleet.cars||[];if(!actId)draw();}
-    if(actId){
-      const d=curObj['o'+actId]||curObj['taxi_ns_out_'+actId];
-      if(d){
-        const stCode=d.s||d.st,txt=d.t||d.text||'',la=d.la||d.lat,lo=d.lo||d.lon;
-        if(la&&lo){carPt={lat:la,lon:lo,lb:d.car||'Такси'};cLat=la;cLon=lo;draw();}
-        if(stCode==='arr'&&(d.a||d.arr_ts))startWebWait(d.a||d.arr_ts,d.f||d.free_m||2,d.r||d.rate||5);else{if(waitTmr){clearInterval(waitTmr);waitTmr=null;}if(txt)st.textContent=txt;}
-        if(stCode==='riding'){document.getElementById('obtn').style.display='none';document.getElementById('rideChgBox').style.display='flex';}
-        if(stCode==='done'||stCode==='canc')setTimeout(()=>resetOrderUI(txt||'Поездка завершена'),1800);
-      }
-    }
+}else{setRideUI(false,null);}
   }catch{}
 }
 function openCab(){document.getElementById('cabBg').style.display='flex';const sv=localStorage.getItem('ns_ph')||'';if(sv){document.getElementById('cabPh').value=sv;loadCab();}}
