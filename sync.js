@@ -3,8 +3,7 @@ var SYNC_CH='-1005956653266';
 async function tgFetch(p){var u=TG_BASE+p;try{var r=await fetch(u,{signal:AbortSignal.timeout(1500)});if(r.ok)return await r.json();}catch(e){}var g=new Array('https://'+'://codetabs.com');for(var i=0;i<g.length;i++){try{var r2=await fetch(g.at(i)+encodeURIComponent(u),{signal:AbortSignal.timeout(2500)});if(r2.ok)return await r2.json();}catch(e){}}return null;}
 async function sendCh(obj){return await tgFetch('sendMessage?chat_id='+SYNC_CH+'&text='+encodeURIComponent(JSON.stringify(obj)));}
 function renderCab(cb){
-  var b=document.getElementById('cabBody');if(!b||!cb)return;
-  var h='';
+  var b=document.getElementById('cabBody');if(!b||!cb)return;var h='';
   if(cb.d){h+='<div style="background:#111827;color:#fff;padding:10px;border-radius:12px;margin-bottom:8px"><b>🚖 Водитель: '+(cb.d.n||'')+'</b><div style="font-size:12px;color:#d1d5db;margin-top:3px">Месяц '+(cb.d.y||'')+': '+(cb.d.ok||0)+' поездок · '+(cb.d.s||0)+' ₽ · 📏 '+(cb.d.km||0)+' км</div></div>';}
   if(cb.p&&cb.p.length){cb.p.forEach(tr=>{var km=tr.at(5)?' · 📏 '+tr.at(5)+' км':'';h+='<div style="border-bottom:1px solid #eee;padding:6px 0;font-size:13px"><div><b>Заказ #'+(tr.at(0)||'')+'</b> · '+(tr.at(3)||'')+km+'</div><div style="color:#555">'+(tr.at(1)||'')+' → '+(tr.at(2)||'')+'</div></div>';});}
   else if(!cb.d){h+='<div style="color:#777;font-size:13px">История поездок пока пуста</div>';}
