@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.80 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.81 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -95,7 +95,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.80 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.81 z'+z;updatePinMode();
 }
 function zm(d){const nz=Math.max(10,Math.min(18,z+d));if(nz===z)return;z=nz;draw();}
 function updatePinMode(){
@@ -107,14 +107,16 @@ function updatePinMode(){
   else{lbl.style.background='#ff9500';lbl.style.color='#fff';lbl.textContent='🟡 Остановка'+prTxt;}
 }
 function renderPts(){
-  const box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';
+  const box=document.getElementById('ptsBox');
+  if(!box)return;box.innerHTML='';
   pts.forEach((p,i)=>{
-    const row=document.createElement('div');row.className='ir';
-    const ph=i===0?'🟢 Откуда (улица, дом)':(i===pts.length-1?'🔴 Куда (улица, дом)':'🟡 Остановка (улица, дом)');
-    const val=(p&&p.txt?p.txt:'').split('"').join('');
-    const dis=actId?'disabled':'';
-    row.innerHTML=`<button type="button" class="sbtn" style="width:28px;color:#888;touch-action:none" ${dis}>☰</button><input id="in${i}" class="inp" placeholder="${ph}" value="${val}" ${dis}><button type="button" class="sbtn" onclick="findAdr(${i})" ${dis}>🔍</button>`+(pts.length>2?`<button type="button" class="sbtn" onclick="delPt(${i})" ${dis}>✕</button>`:'');
-    box.appendChild(row);
+    const r=document.createElement('div');r.className='ir';
+    const ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Заезд');
+    const v=(p&&p.txt?p.txt:'').split('"').join('');
+    const d=actId?'disabled':'';
+    r.innerHTML='<input id="in'+i+'" class="inp" placeholder="'+ph+'" value="'+v+'" '+d+'>'+
+      '<button type="button" class="sbtn" onclick="findAdr('+i+')" '+d+'>🔍</button>';
+    box.appendChild(r);
   });
 }
 function addPt(){if(actId||pts.length>=5)return;pts.splice(pts.length-1,0,null);cur=pts.length-2;renderPts();updatePinMode();}
