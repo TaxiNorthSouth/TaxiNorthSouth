@@ -76,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.29 z'+z;
+  if(s2)s2.textContent='v1.30 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
@@ -118,7 +118,7 @@ w.addEventListener('touchmove',function(e){
     else if(nd/pDist<0.8){zm(-1);pDist=nd;}
   }
 },{passive:true});
-function getGps(move){
+function getGps(move){if(typeof actId!=='undefined'&&actId)move=false;
   if(!navigator.geolocation)return;
   if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
   userDragged=false;var done=false,best=99999,t0=Date.now();
