@@ -1,3 +1,4 @@
+var rideSt='',paxGreeted=false;
 var pts=new Array({lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''});
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=80,pinIdx=0,curCabRid='';
 var YG_KEY='e0c62c89-9513-49f3-b431-44a2f25755bd',TT_KEY='5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8';
@@ -105,7 +106,7 @@ function repeatTrip(fr,to){
   }catch(e){}
 })();
 
-var rideSt='',paxGreeted=false;
+
 async function confirmPt(i){
   await findAdr(i);
   if(actId&&i>0&&pts.at(i)&&pts.at(i).lat)await sendReroute();
