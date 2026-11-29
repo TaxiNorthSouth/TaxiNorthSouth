@@ -48,9 +48,12 @@ function applyGpsPos(la,lo,move,first){
 function getGps(move){
   if(typeof actId!=='undefined'&&actId)move=false;
   if(!navigator.geolocation)return;
-  userDragged=false;
+  userDragged=false;var got=false;
   navigator.geolocation.getCurrentPosition(function(p){
-    if(!userDragged)applyGpsPos(p.coords.latitude,p.coords.longitude,move,true);
-  },function(){draw();},{enableHighAccuracy:true,maximumAge:5000,timeout:6000});
+    got=true;if(!userDragged)applyGpsPos(p.coords.latitude,p.coords.longitude,move,true);
+  },function(){},{enableHighAccuracy:false,maximumAge:600000,timeout:3000});
+  navigator.geolocation.getCurrentPosition(function(p){
+    if(!userDragged)applyGpsPos(p.coords.latitude,p.coords.longitude,move,!got);
+  },function(){draw();},{enableHighAccuracy:true,maximumAge:10000,timeout:12000});
 }
 window.addEventListener('resize',draw);draw();
