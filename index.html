@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.79 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.80 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -63,7 +63,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
   <div id=cabBody style="font-size:13px;color:#555">Введите номер телефона для просмотра истории поездок.</div>
 </div></div>
 <script>
-const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",YG_KEY="e0c62c89-9513-49f3-b431-44a2f25755bd",YG_URL="https://"+"geocode-maps.yandex.ru/1.x/",TG_BASE="https://"+"api.telegram.org/bot"+String.fromCharCode(56,50,48,50,53,50,51,48,52,55,58,65,65,72,50,86,106,52,118,119,86,53,72,121,100,90,119,97,75,122,57,45,117,55,121,72,114,111,114,106,117,98,99,72,57,56)+"/",SYNC_CH="-1005956653266",TT_KEY="oUuoVROVRk3"+"kpiJBBUrhp7sPqM8";
+const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",YG_KEY="e0c62c89-9513-49f3-b431-44a2f25755bd",YG_URL="https://"+"geocode-maps.yandex.ru/1.x/",TG_BASE="https://"+"api.telegram.org/bot"+String.fromCharCode(56,50,48,50,53,50,51,48,52,55,58,65,65,72,50,86,106,52,118,119,86,53,72,121,100,90,119,97,75,122,57,45,117,55,121,72,114,111,114,106,117,98,99,72,57,56)+"/",SYNC_CH="-1005956653266",TT_KEY="5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8";
 let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null,lastP1=80,lastP2=90,lastP3=160,lastP4=105,pinTmr=null,initAutoNext=true;
 const tileMap=new Map();
 const w=document.getElementById('w'),ly=document.getElementById('ly'),pins=document.getElementById('pins'),st=document.getElementById('st');
@@ -76,7 +76,7 @@ function draw(){
   for(let x=Math.floor(c.x-W/512);x<=Math.floor(c.x+W/512);x++)for(let y=Math.floor(c.y-H/512);y<=Math.floor(c.y+H/512);y++){
     if(y<0||y>=m)continue;const tx=((x%m)+m)%m,k=`${z}_${tx}_${y}_${x}`;keep.add(k);
     let img=tileMap.get(k);
-    if(!img){img=document.createElement('img');img.dataset.z=String(z);img.src=U1+z+'/'+tx+'/'+y+'.png';img.style.cssText='position:absolute;width:256px;height:256px;pointer-events:none;z-index:2';ly.appendChild(img);tileMap.set(k,img);}
+    if(!img){img=document.createElement('img');img.dataset.z=String(z);img.src=U1+z+'/'+tx+'/'+y+'.png';img.onerror=()=>{if(!img.dataset.f){img.dataset.f='1';img.src='https://'+'://cartocdn.com';}};img.style.cssText='position:absolute;width:256px;height:256px;pointer-events:none;z-index:2';ly.appendChild(img);tileMap.set(k,img);}
     else{img.style.zIndex='2';img.style.width='256px';img.style.height='256px';}
     img.style.left=Math.round(W/2+(x-c.x)*256)+'px';img.style.top=Math.round(H/2+(y-c.y)*256)+'px';
   }
@@ -95,7 +95,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.79 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.80 z'+z;updatePinMode();
 }
 function zm(d){const nz=Math.max(10,Math.min(18,z+d));if(nz===z)return;z=nz;draw();}
 function updatePinMode(){
@@ -107,17 +107,14 @@ function updatePinMode(){
   else{lbl.style.background='#ff9500';lbl.style.color='#fff';lbl.textContent='🟡 Остановка'+prTxt;}
 }
 function renderPts(){
-  const box=document.getElementById('ptsBox');box.innerHTML='';
+  const box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';
   pts.forEach((p,i)=>{
     const row=document.createElement('div');row.className='ir';
-    const phTxt=i===0?'🟢 Откуда (улица, дом)':(i===pts.length-1?'🔴 Куда (улица, дом)':'🟡 Остановка (улица, дом)'),valTxt=p&&p.txt?p.txt:'';
-    row.innerHTML=`<button type=button class=sbtn style="width:28px;color:#888;touch-action:none" ${actId?'disabled':''}>⋮⋮</button><input id=in${i} class=inp placeholder="${phTxt}" value="${valTxt.replace(/"/g,'&quot;')}" ${actId?'disabled':''}><button type=button class=sbtn onclick="findAdr(${i})" ${actId?'disabled':''}>🔍</button>`+(pts.length>2&&!actId?`<button type=button class=sbtn onclick="delPt(${i})" style="color:#ff3b30;font-size:14px">✕</button>`:'');
-    const inp=row.querySelector('input');inp.addEventListener('focus',()=>{cur=i;updatePinMode();});
-    inp.addEventListener('change',()=>{if(!pts.at(i))pts.splice(i,1,{lat:null,lon:null,txt:inp.value.trim()});else pts.at(i).txt=inp.value.trim();});
-    const hnd=row.firstChild;let sy=0,ci=i;
-    hnd.addEventListener('touchstart',e=>{if(actId)return;sy=e.touches.item(0).clientY;row.style.opacity='.65';},{passive:true});
-    hnd.addEventListener('touchmove',e=>{if(actId)return;const dy=e.touches.item(0).clientY-sy;if(Math.abs(dy)>34){const tg=dy>0?ci+1:ci-1;if(tg>=0&&tg<pts.length){const aV=document.getElementById('in'+ci).value,bV=document.getElementById('in'+tg).value,tmp=pts.at(ci);pts.splice(ci,1,pts.at(tg));pts.splice(tg,1,tmp);if(pts.at(ci))pts.at(ci).txt=bV;if(pts.at(tg))pts.at(tg).txt=aV;ci=tg;cur=tg;sy=e.touches.item(0).clientY;renderPts();draw();calc();}}},{passive:true});
-    hnd.addEventListener('touchend',()=>{row.style.opacity='1';});box.appendChild(row);
+    const ph=i===0?'🟢 Откуда (улица, дом)':(i===pts.length-1?'🔴 Куда (улица, дом)':'🟡 Остановка (улица, дом)');
+    const val=(p&&p.txt?p.txt:'').split('"').join('');
+    const dis=actId?'disabled':'';
+    row.innerHTML=`<button type="button" class="sbtn" style="width:28px;color:#888;touch-action:none" ${dis}>☰</button><input id="in${i}" class="inp" placeholder="${ph}" value="${val}" ${dis}><button type="button" class="sbtn" onclick="findAdr(${i})" ${dis}>🔍</button>`+(pts.length>2?`<button type="button" class="sbtn" onclick="delPt(${i})" ${dis}>✕</button>`:'');
+    box.appendChild(row);
   });
 }
 function addPt(){if(actId||pts.length>=5)return;pts.splice(pts.length-1,0,null);cur=pts.length-2;renderPts();updatePinMode();}
