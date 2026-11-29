@@ -109,23 +109,45 @@ window.addEventListener('pointerup',function(){
   if(drag){drag=false;
     if(moved&&typeof onPinMove==='function')onPinMove();}
 });
+var pDist=0;
+w.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){drag=false;
+    pDist=Math.hypot(
+      e.touches.item(0).clientX-e.touches.item(1).clientX,
+      e.touches.item(0).clientY-e.touches.item(1).clientY);
+  }
+},{passive:true});
+w.addEventListener('touchmove',function(e){
+  if(e.touches.length===2&&pDist>0){
+    var nd=Math.hypot(
+      e.touches.item(0).clientX-e.touches.item(1).clientX,
+      e.touches.item(0).clientY-e.touches.item(1).clientY);
+    if(nd/pDist>1.2){zm(1);pDist=nd;}
+    else if(nd/pDist<0.82){zm(-1);pDist=nd;}
+  }
+},{passive:true});
+function applyGpsPos(la,lo,move,first){
+  cLat=la;cLon=lo;
+  if(move&&typeof pts!=='undefined'&&pts.at(0)){
+    pts.at(0).lat=la;pts.at(0).lon=lo;
+    if(first){pts.at(0).txt='';
+      if(typeof setPinIdx==='function')setPinIdx(1);}
+    if(typeof updPrices==='function')updPrices();
+    if(typeof revGeo==='function')revGeo(0);
+  }
+  draw();
+}
 function getGps(move){
   if(typeof actId!=='undefined'&&actId)move=false;
   if(!navigator.geolocation)return;
-  if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
-  userDragged=false;var done=false,best=99999,t0=Date.now();
-  gpsWid=navigator.geolocation.watchPosition(function(p){
-    var acc=p.coords.accuracy||999;
-    if(!done||(acc<best&&!userDragged)){
-      best=acc;cLat=p.coords.latitude;cLon=p.coords.longitude;
-      if(move&&typeof pts!=='undefined'&&pts.at(0)){
-        pts.at(0).lat=cLat;pts.at(0).lon=cLon;
-        if(!done){pts.at(0).txt='';if(typeof setPinIdx==='function')setPinIdx(1);}
-        if(typeof updPrices==='function')updPrices();
-        if(typeof revGeo==='function')revGeo(0);
-      }done=true;draw();
-    }
-    if(acc<50||Date.now()-t0>5000){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
-  },function(){draw();},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+  userDragged=false;var fastDone=false;
+  navigator.geolocation.getCurrentPosition(function(p){
+    fastDone=true;
+    applyGpsPos(p.coords.latitude,p.coords.longitude,move,true);
+  },function(){},{enableHighAccuracy:false,maximumAge:60000,timeout:2500});
+  navigator.geolocation.getCurrentPosition(function(p){
+    if(!userDragged)
+      applyGpsPos(p.coords.latitude,p.coords.longitude,move,!fastDone);
+  },function(){draw();},{enableHighAccuracy:true,maximumAge:0,timeout:8000});
 }
 window.addEventListener('resize',draw);draw();
