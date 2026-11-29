@@ -83,7 +83,7 @@ function startWaitTimer(t0){if(t0)waitT0=Number(t0);if(waitIv)return;if(!waitT0)
 function stopWaitTimer(){if(waitIv){clearInterval(waitIv);waitIv=null;}waitT0=0;var wb=document.getElementById('waitBox');if(wb)wb.style.display='none';}
 function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!txt)return;cb.style.display='block';var d=document.createElement('div');d.style.marginBottom='4px';d.innerHTML='<b>'+who+':</b> '+txt.replace(/</g,'&lt;');cb.appendChild(d);cb.scrollTop=cb.scrollHeight;}
 async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!actId)return;var txt=inp.value.trim();if(!txt)return;inp.value='';if(!paxGreeted&&!txt.toLowerCase().startsWith('здравствуй')){txt='Здравствуйте, '+txt;paxGreeted=true;}addChatMsg('Вы',txt);await sendCh({act:'chat',oid:Number(actId),txt:txt});}
-async function sendReroute(){if(!actId)return;await calc();var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2)return;await sendCh({act:'reroute',oid:Number(actId),fr_full:ok.map(x=>x.txt).join(' -> '),to:ok.slice(1).map(x=>x.txt).join(' -> '),km:lastKm,min:lastMin,pkm:lastP});if(st)st.textContent='📨 Новый маршрут отправлен водителю ('+lastP+' ₽)';}
+async function sendReroute(){if(!actId)return;await calc();var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2){lastKm=0;lastMin=0;updPrices();return;}await sendCh({act:'reroute',oid:Number(actId),fr_full:ok.map(x=>x.txt).join(' -> '),to:ok.slice(1).map(x=>x.txt).join(' -> '),km:lastKm,min:lastMin,pkm:lastP});if(st)st.textContent='📨 Новый маршрут отправлен водителю ('+lastP+' ₽)';}
 
 var lastNotifTxt='';
 function notifyPax(txt){
@@ -116,7 +116,7 @@ async function findAdr(i){
   var q=(el?el.value:(pts.at(i)?pts.at(i).txt:'')).trim();
   if(!q)return;
   var p0=pts.at(0)||{},f0=(p0.txt||'').toLowerCase();
-  var city=(f0.includes('полевск')||(p0.lat&&p0.lat<56.55))?'Полевской':'Екатеринбург';
+  var city=(f0.includes('полевск')||(p0.lat>1&&p0.lat<56.55))?'Полевской':'Екатеринбург';
   var ql=q.toLowerCase(),qq=(ql.includes('полевск')||ql.includes('екатеринбург'))?q:(city+', '+q);
   try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YK+'&format=json&results=1&geocode='+encodeURIComponent(qq)),j=await r.json(),fm=j.response.GeoObjectCollection.featureMember.at(0);if(fm){var ps=fm.GeoObject.Point.pos.split(' ');pts.at(i).lon=parseFloat(ps.at(0));pts.at(i).lat=parseFloat(ps.at(1));pts.at(i).txt=fm.GeoObject.name;pts.at(i).ok=!actId;if(el)el.value=pts.at(i).txt;cLat=pts.at(i).lat;cLon=pts.at(i).lon;if(!actId&&i===0&&pts.length>1)setPinIdx(1);renderPts();draw();await calc();}}catch(e){}
 }
