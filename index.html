@@ -38,13 +38,19 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.72 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.73 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
     <div class=grab></div><div id=st>Укажите адреса маршрута</div><div id=ptsBox></div>
-    <div class=r id=tarRow><button class=b onclick="addPt()">➕ Остановка</button><button class="b on" id=t1 onclick="setT(1)">Эконом <span id=p1>150 ₽</span></button><button class=b id=t2 onclick="setT(2)">Комфорт <span id=p2>225 ₽</span></button></div><div class="b" id="t3" onclick="setT(3)">Комфорт+ <span id="p3">160 ₽</span></div><div class="b" id="t4" onclick="setT(4)" style="display:none">📦 Доставка <span id="p4">105 ₽</span></div>
-    <div class=ir id=phRow><input id=phInp class=inp type=tel placeholder="📱 Ваш телефон"></div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="b" style="padding:6px 12px;font-size:12px;border-radius:12px" onclick="addPt()">➕ Остановка</button></div>
+<div id="tarRow" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch">
+  <button class="b on" id="t1" onclick="setT(1)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Эконом</span><b id="p1" style="font-size:16px">80 ₽</b></button>
+  <button class="b" id="t2" onclick="setT(2)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Комфорт</span><b id="p2" style="font-size:16px">90 ₽</b></button>
+  <button class="b" id="t3" onclick="setT(3)" style="flex:0 0 auto;min-width:108px;display:flex;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Комфорт+</span><b id="p3" style="font-size:16px">160 ₽</b></button>
+  <button class="b" id="t4" onclick="setT(4)" style="flex:0 0 auto;min-width:108px;display:none;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">📦 Доставка</span><b id="p4" style="font-size:16px">105 ₽</b></button>
+</div>
+<div class=ir id=phRow><input id=phInp class=inp type=tel placeholder="📱 Ваш телефон"></div>
     <div id=phBadge style="display:none;font-size:12px;color:#555;text-align:center"></div><div id=inf></div>
     <button id=obtn class=go onclick="sendOrd()">Заказать такси</button>
     <button type=button id=outBtn class=go style="display:none;background:#34c759;color:#fff" onclick="sendOutBtn()">🚶 Выхожу</button>
@@ -64,20 +70,32 @@ const w=document.getElementById('w'),ly=document.getElementById('ly'),pins=docum
 try{const sv=JSON.parse(localStorage.getItem('ns_ord')||'null');if(sv&&sv.id&&sv.ts&&(Date.now()-sv.ts<3600000)){actId=String(sv.id);if(Array.isArray(sv.pts)&&sv.pts.length>=2)pts=sv.pts;}else localStorage.removeItem('ns_ord');}catch{localStorage.removeItem('ns_ord');}
 function l2t(la,lo,zm){const n=1<<zm,r=la*Math.PI/180;return{x:(lo+180)/360*n,y:(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};}
 function t2l(x,y,zm){const n=1<<zm,r=Math.atan(Math.sinh(Math.PI*(1-2*y/n)));return{lat:r*180/Math.PI,lon:x/n*360-180};}
+let cleanTmr=null;
 function draw(){
   const W=w.clientWidth||320,H=w.clientHeight||260,c=l2t(cLat,cLon,z),m=1<<z,keep=new Set();
   for(let x=Math.floor(c.x-W/512);x<=Math.floor(c.x+W/512);x++)for(let y=Math.floor(c.y-H/512);y<=Math.floor(c.y+H/512);y++){
     if(y<0||y>=m)continue;const tx=((x%m)+m)%m,k=`${z}_${tx}_${y}_${x}`;keep.add(k);
     let img=tileMap.get(k);
-    if(!img){img=document.createElement('img');img.src=U1+z+'/'+tx+'/'+y+'.png';img.style.cssText='position:absolute;width:256px;height:256px;pointer-events:none;transition:none';ly.appendChild(img);tileMap.set(k,img);}
+    if(!img){img=document.createElement('img');img.dataset.z=String(z);img.src=U1+z+'/'+tx+'/'+y+'.png';img.style.cssText='position:absolute;width:256px;height:256px;pointer-events:none;z-index:2';ly.appendChild(img);tileMap.set(k,img);}
+    else{img.style.zIndex='2';img.style.width='256px';img.style.height='256px';}
     img.style.left=Math.round(W/2+(x-c.x)*256)+'px';img.style.top=Math.round(H/2+(y-c.y)*256)+'px';
   }
-  for(const [k,img] of tileMap){if(!keep.has(k)){img.remove();tileMap.delete(k);}}
+  let hasOldZ=false;
+  for(const [k,img] of tileMap){
+    if(keep.has(k))continue;
+    const oz=parseInt(img.dataset.z||z,10);
+    if(oz!==z){
+      hasOldZ=true;const sc=Math.pow(2,z-oz),ox=parseInt(k.split('_').at(3),10),oy=parseInt(k.split('_').at(2),10);
+      img.style.zIndex='1';img.style.width=Math.round(256*sc)+'px';img.style.height=Math.round(256*sc)+'px';
+      img.style.left=Math.round(W/2+(ox*sc-c.x)*256)+'px';img.style.top=Math.round(H/2+(oy*sc-c.y)*256)+'px';
+    }else{img.remove();tileMap.delete(k);}
+  }
+  if(hasOldZ){clearTimeout(cleanTmr);cleanTmr=setTimeout(()=>{for(const [k,img] of tileMap){if(parseInt(img.dataset.z||z,10)!==z){img.remove();tileMap.delete(k);}}},550);}
   pins.innerHTML='';
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.72 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.73 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
@@ -180,8 +198,8 @@ function setT(t){tr=t;document.getElementById('t1').className='b'+(t===1?' on':'
 function applyPrice(km,mn,dl){
   const isPol=/полевск/i.test(curCity||'');
   const t3=document.getElementById('t3'),t4=document.getElementById('t4');
-  if(t3){t3.style.display=isPol?'none':'';if(isPol&&tr===3)setT(2);}
-  if(t4){t4.style.display=isPol?'':'none';if(!isPol&&tr===4)setT(1);}
+  if(t3){t3.style.display=isPol?'none':'flex';if(isPol&&tr===3)setT(2);}
+  if(t4){t4.style.display=isPol?'flex':'none';if(!isPol&&tr===4)setT(1);}
   const stops=Math.max(0,pts.filter(p=>p&&p.lat).length-2);
   const totM=Math.max(0,(mn||0)+(dl||0));
   if(isPol){
