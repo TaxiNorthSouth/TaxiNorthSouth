@@ -41,8 +41,9 @@ function setRideUI(on,d){var cb=document.getElementById('cancBtn');if(cb)cb.styl
 function sendOut(){if(!actId)return;var b=document.getElementById('outBtn');if(b){b.textContent='✅ Водитель уведомлён';b.disabled=true;}if(typeof sendCh==='function')sendCh({act:'out',oid:Number(actId)});}
 function resetOrderUI(msg){actId=null;carPt=null;localStorage.removeItem('ns_ord');stopWaitTimer();setSearchUI(false);setRideUI(false,null);var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}renderPts();draw();if(st)st.textContent=msg||'Укажите адреса маршрута';}
 async function sendOrder(){var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}var ph=(localStorage.getItem('ns_ph')||'').trim();if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}localStorage.setItem('ns_ph',ph);syncAuthPhone();actId=String(Date.now()%90000+10000);localStorage.setItem('ns_ord',JSON.stringify({id:actId,ts:Date.now(),pts:pts}));renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';var tn=tar===2?'Комфорт':(tar===3?'Комфорт+':(tar===4?'Доставка':'Эконом'));var tc=tar===2?'comfort':(tar===3?'business':(tar===4?'courier':'econom'));await sendCh({act:'new',oid:Number(actId),ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(x=>x.txt).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon});}
-function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
-function openCab(){
+function updCabBtns(){var sv=localStorage.getItem('ns_ph')||'';var lr=document.getElementById('cabLoginRow'),lo=document.getElementById('cabLogoutBtn');if(lr)lr.style.display=sv?'none':'flex';if(lo)lo.style.display=sv?'block':'none';}
+function syncAuthPhone(){updCabBtns();var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
+function openCab(){updCabBtns();
   var bg=document.getElementById('cabBg');
   var pn=document.getElementById('cabPane');
   if(bg)bg.style.display='block';
@@ -55,7 +56,7 @@ function closeCab(){
   var pn=document.getElementById('cabPane');
   if(pn)pn.style.transform='translateX(-105%)';
   setTimeout(()=>{if(bg)bg.style.display='none';},220);
-  syncAuthPhone();
+  syncAuthPhone();var ci2=document.getElementById('cabPh');if(ci2)ci2.focus();
 }
 async function loadCab(){
   var ph=document.getElementById('cabPh').value.trim();
@@ -78,7 +79,7 @@ function logoutCab(){
   var pi=document.getElementById('phInp');if(pi)pi.value='';
   var pr=document.getElementById('phRow');if(pr)pr.style.display='flex';
   var b=document.getElementById('cabBody');if(b)b.textContent='Введите номер телефона для входа';
-  syncAuthPhone();
+  syncAuthPhone();var ci2=document.getElementById('cabPh');if(ci2)ci2.focus();
 }
 
 var waitT0=0,waitIv=null;
