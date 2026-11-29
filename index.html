@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.81 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.82 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -63,6 +63,10 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
   <div id=cabBody style="font-size:13px;color:#555">Введите номер телефона для просмотра истории поездок.</div>
 </div></div>
 <script>
+window.onerror=function(m,u,l){
+  var d=document.getElementById('fcnt');
+  if(d)d.textContent='ОШИБКА стр.'+l+': '+m;
+};
 const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",YG_KEY="e0c62c89-9513-49f3-b431-44a2f25755bd",YG_URL="https://"+"geocode-maps.yandex.ru/1.x/",TG_BASE="https://"+"api.telegram.org/bot"+String.fromCharCode(56,50,48,50,53,50,51,48,52,55,58,65,65,72,50,86,106,52,118,119,86,53,72,121,100,90,119,97,75,122,57,45,117,55,121,72,114,111,114,106,117,98,99,72,57,56)+"/",SYNC_CH="-1005956653266",TT_KEY="5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8";
 let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null,lastP1=80,lastP2=90,lastP3=160,lastP4=105,pinTmr=null,initAutoNext=true;
 const tileMap=new Map();
@@ -95,7 +99,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.81 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.82 z'+z;updatePinMode();
 }
 function zm(d){const nz=Math.max(10,Math.min(18,z+d));if(nz===z)return;z=nz;draw();}
 function updatePinMode(){
