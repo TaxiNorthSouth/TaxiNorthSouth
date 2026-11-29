@@ -233,7 +233,7 @@ function startWaitTimer(t0){
       var rem=180-sec,mm=Math.floor(rem/60),ss=String(rem%60).padStart(2,'0');
       wb2.textContent='⏱ Бесплатное ожидание: '+mm+':'+ss;
     }else{
-      var pay=Math.ceil((sec-180)/60)*5;
+      var pay=Math.ceil((sec-fSec)/60)*5;
       wb2.textContent='💰 Платное ожидание: +'+pay+' ₽';
     }
   },1000);
