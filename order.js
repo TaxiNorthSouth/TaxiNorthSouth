@@ -120,3 +120,21 @@ async function findAdr(i){
   var ql=q.toLowerCase(),qq=(ql.includes('полевск')||ql.includes('екатеринбург'))?q:(city+', '+q);
   try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YK+'&format=json&results=1&geocode='+encodeURIComponent(qq)),j=await r.json(),fm=j.response.GeoObjectCollection.featureMember.at(0);if(fm){var ps=fm.GeoObject.Point.pos.split(' ');pts.at(i).lon=parseFloat(ps.at(0));pts.at(i).lat=parseFloat(ps.at(1));pts.at(i).txt=fm.GeoObject.name;pts.at(i).ok=!actId;if(el)el.value=pts.at(i).txt;cLat=pts.at(i).lat;cLon=pts.at(i).lon;if(!actId&&i===0&&pts.length>1)setPinIdx(1);renderPts();draw();await calc();}}catch(e){}
 }
+
+async function revGeo(idx){
+  var p=pts.at(idx);if(!p||!p.lat||!p.lon)return;
+  try{
+    var u='https://'+'geocode-maps.yandex.ru/1.x/'+
+      '?apikey='+YK+'&format=json&results=1&geocode='+
+      p.lon+','+p.lat;
+    var r=await fetch(u),j=await r.json();
+    var fm=j.response.GeoObjectCollection.featureMember.at(0);
+    if(fm){
+      p.txt=fm.GeoObject.name;p.ok=true;
+      var el=document.getElementById('in'+idx);
+      if(el)el.value=p.txt;
+      if(!actId&&idx===0&&pts.length>1)setPinIdx(1);
+      renderPts();updPrices();
+    }
+  }catch(e){}
+}
