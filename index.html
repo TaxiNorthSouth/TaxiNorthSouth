@@ -38,17 +38,17 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.73 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.74 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
     <div class=grab></div><div id=st>Укажите адреса маршрута</div><div id=ptsBox></div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="b" style="padding:6px 12px;font-size:12px;border-radius:12px" onclick="addPt()">➕ Остановка</button></div>
 <div id="tarRow" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch">
-  <button class="b on" id="t1" onclick="setT(1)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Эконом</span><b id="p1" style="font-size:16px">80 ₽</b></button>
-  <button class="b" id="t2" onclick="setT(2)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Комфорт</span><b id="p2" style="font-size:16px">90 ₽</b></button>
-  <button class="b" id="t3" onclick="setT(3)" style="flex:0 0 auto;min-width:108px;display:flex;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Комфорт+</span><b id="p3" style="font-size:16px">160 ₽</b></button>
-  <button class="b" id="t4" onclick="setT(4)" style="flex:0 0 auto;min-width:108px;display:none;flex-direction:column;align-items:flex-start;padding:9px 13px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">📦 Доставка</span><b id="p4" style="font-size:16px">105 ₽</b></button>
+  <button class="b on" id="t1" onclick="setT(1)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;height:auto;min-height:52px;overflow:visible;white-space:nowrap;padding:8px 14px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Эконом</span><b id="p1" style="font-size:16px">80 ₽</b></button>
+  <button class="b" id="t2" onclick="setT(2)" style="flex:0 0 auto;min-width:102px;display:flex;flex-direction:column;align-items:flex-start;height:auto;min-height:52px;overflow:visible;white-space:nowrap;padding:8px 14px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Комфорт</span><b id="p2" style="font-size:16px">90 ₽</b></button>
+  <button class="b" id="t3" onclick="setT(3)" style="flex:0 0 auto;min-width:108px;display:flex;flex-direction:column;align-items:flex-start;height:auto;min-height:52px;overflow:visible;white-space:nowrap;padding:8px 14px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">Комфорт+</span><b id="p3" style="font-size:16px">160 ₽</b></button>
+  <button class="b" id="t4" onclick="setT(4)" style="flex:0 0 auto;min-width:108px;display:none;flex-direction:column;align-items:flex-start;height:auto;min-height:52px;overflow:visible;white-space:nowrap;padding:8px 14px;border-radius:14px;line-height:1.25"><span style="font-size:12px;opacity:.85">📦 Доставка</span><b id="p4" style="font-size:16px">105 ₽</b></button>
 </div>
 <div class=ir id=phRow><input id=phInp class=inp type=tel placeholder="📱 Ваш телефон"></div>
     <div id=phBadge style="display:none;font-size:12px;color:#555;text-align:center"></div><div id=inf></div>
@@ -95,7 +95,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{const la=fc.lat||fc.la,lo=fc.lon||fc.lo;if(la&&lo)addM(la,lo,'🚖',fc.car||fc.c||'');});
-  document.getElementById('st2').textContent='v0.73 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.74 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
@@ -319,7 +319,7 @@ window.addEventListener('pointerup',()=>{if(drag){drag=false;if(moved){clearTime
 const cabPane=document.getElementById('cabPane');let csx=0;
 cabPane.addEventListener('touchstart',e=>{csx=e.touches.item(0).clientX;},{passive:true});
 cabPane.addEventListener('touchend',e=>{if(e.changedTouches.item(0).csx-e.changedTouches.item(0).clientX>55)closeCab();});
-renderPts();syncAuthPhone();draw();getGps(false);syncChannel();setInterval(syncChannel,2500);
+renderPts();syncAuthPhone();draw();getGps(false);syncChannel();syncChannel();setInterval(syncChannel,2500);
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id&&e.target.id.startsWith('in')){e.preventDefault();const idx=parseInt(e.target.id.slice(2),10);e.target.blur();findAdr(idx);}});
 let pDist=0;
 w.addEventListener('touchstart',e=>{if(e.touches.length===2){pDist=Math.hypot(e.touches.at(0).clientX-e.touches.at(1).clientX,e.touches.at(0).clientY-e.touches.at(1).clientY);}},{passive:true});
