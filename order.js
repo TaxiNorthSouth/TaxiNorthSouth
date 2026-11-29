@@ -53,12 +53,12 @@ async function loadCab(){
   var body=document.getElementById('cabBody');
   body.textContent='⏳ Загружаем данные...';
   try{
-    var r=await fetch('./cabs.json?t='+Date.now(),{signal:AbortSignal.timeout(2500)});
+    var r=await fetch('./cabs.json?t='+Date.now());
     if(r.ok){var all=await r.json(),hit=Reflect.get(all,d10);if(hit){renderCab(hit);return;}}
   }catch(e){}
   curCabRid=String(Date.now()%9000+1000);
   await sendCh({act:'cab',rid:curCabRid,ph:ph});
-  setTimeout(()=>{if(curCabRid){body.textContent='Поездок по этому номеру пока не найдено';curCabRid='';}},6000);
+  setTimeout(()=>{if(curCabRid){body.textContent='Поездок по номеру не найдено';curCabRid='';}},6000);
 }
 function logoutCab(){
   localStorage.removeItem('ns_ph');curCabRid='';
