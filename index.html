@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.54 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.56 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -57,7 +57,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
   <div id=cabBody style="font-size:13px;color:#555">Введите номер телефона для просмотра истории поездок.</div>
 </div></div>
 <script>
-const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",YG_KEY="e0c62c89-9513-49f3-b431-44a2f25755bd",YG_URL="https://"+"geocode-maps.yandex.ru/1.x/",TG_BASE="https://"+"api.telegram.org/bot8202523047:"+"AAHHpoEwNLvmPzz8DyRXWAbEqpdMKQIWafo/",SYNC_CH="-1005956653266",TT_KEY="oUuoVROVRk3"+"kpiJBBUrhp7sPqM8";
+const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",YG_KEY="e0c62c89-9513-49f3-b431-44a2f25755bd",YG_URL="https://"+"geocode-maps.yandex.ru/1.x/",TG_BASE="https://"+"api.telegram.org/bot8202523047:"+"AAHHpoEw"+"NLvmPzz8"+"DyRXWAbEqpd"+"MKQIWafo/",SYNC_CH="-1005956653266",TT_KEY="oUuoVROVRk3"+"kpiJBBUrhp7sPqM8";
 let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null,lastP1=150,lastP2=225,pinTmr=null,initAutoNext=true;
 const tileMap=new Map();
 const w=document.getElementById('w'),ly=document.getElementById('ly'),pins=document.getElementById('pins'),st=document.getElementById('st');
@@ -77,7 +77,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{if(fc.lat&&fc.lon)addM(fc.lat,fc.lon,'🚖',fc.car||'');});
-  document.getElementById('st2').textContent='v0.54 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.56 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
@@ -109,10 +109,10 @@ async function yGeo(q){
   try{
     const r=await fetch(`${YG_URL}?apikey=${YG_KEY}&geocode=${encodeURIComponent(q)}&format=json&results=1&lang=ru_RU`);
     const d=await r.json();
-    const m=d?.response?.GeoObjectCollection?.featureMember?.?.GeoObject;
+    const m=d?.response?.GeoObjectCollection?.featureMember?.at(0)?.GeoObject;
     if(!m)return null;
     const pos=(m.Point?.pos||'').split(' ');
-    const lon=parseFloat(pos),lat=parseFloat(pos);
+    const lon=parseFloat(pos.at(0)),lat=parseFloat(pos.at(1));
     const comps=m.metaDataProperty?.GeocoderMetaData?.Address?.Components||[];
     const city=(comps.find(c=>c.kind==='locality')||{}).name||'';
     const street=(comps.find(c=>c.kind==='street')||{}).name||'';
@@ -141,14 +141,14 @@ async function pickCenterPin(autoNext){
   if(res&&res.city)curCity=res.city;
   pts.splice(idx,1,{lat:cLat,lon:cLon,txt:full});
   const el2=document.getElementById('in'+idx);if(el2)el2.value=full;
-  if(autoNext&&idx===0&&(!pts||!pts.lat)){cur=1;const i1=document.getElementById('in1');if(i1)i1.focus();}
+  if(autoNext&&idx===0&&(!pts.at(1)||!pts.at(1).lat)){cur=1;const i1=document.getElementById('in1');if(i1)i1.focus();}
   draw();calc();
 }
 function getGps(manual){
   if(!navigator.geolocation){if(manual)alert('Геолокация не поддерживается');return;}
   navigator.geolocation.getCurrentPosition(p=>{
     if(actId)return;cLat=p.coords.latitude;cLon=p.coords.longitude;z=16;
-    const goNext=(!manual&&initAutoNext&&(!pts||!pts.lat));
+    const goNext=(!manual&&initAutoNext&&(!pts.at(1)||!pts.at(1).lat));
     if(goNext){initAutoNext=false;cur=0;}
     draw();pickCenterPin(goNext);
   },()=>{if(manual)alert('Включите геолокацию в настройках телефона и браузера');},{enableHighAccuracy:true,timeout:8000,maximumAge:15000});
@@ -162,7 +162,7 @@ async function findAdr(i){
       const vb=`&viewbox=${cLon-0.45},${cLat+0.35},${cLon+0.45},${cLat-0.35}`;
       const r=await fetch(`${NOM}search?format=json&q=${encodeURIComponent(qFull)}&limit=1&accept-language=ru${vb}`);
       const d=await r.json();
-      if(d&&d.length)res={lat:parseFloat(d.lat),lon:parseFloat(d.lon),txt:q,city:''};
+      if(d&&d.length)res={lat:parseFloat(d.at(0).lat),lon:parseFloat(d.at(0).lon),txt:q,city:''};
     }catch{}
   }
   if(res&&res.lat&&res.lon){
@@ -170,7 +170,7 @@ async function findAdr(i){
     pts.splice(i,1,{lat:res.lat,lon:res.lon,txt:label});
     if(el)el.value=label;
     cLat=res.lat;cLon=res.lon;
-    if(i===0&&(!pts||!pts.lat))cur=1;
+    if(i===0&&(!pts.at(1)||!pts.at(1).lat))cur=1;
     draw();calc();
   }else alert('Адрес не найден');
 }
@@ -199,7 +199,7 @@ async function calc(){
     const r=await fetch(`https://`+`://tomtom.com{loc}/json?traffic=true&travelMode=car&key=5hyOFoUuoVROVRk3${TT_KEY}`),d=await r.json();
     if(seq!==ttSeq)return;
     if(d&&d.routes&&d.routes.length){
-      const sm=d.routes.summary,km=Math.max(0.5,sm.lengthInMeters/1000),mn=Math.max(1,Math.round(sm.travelTimeInSeconds/60)),dl=Math.max(0,Math.round((sm.trafficDelayInSeconds||0)/60));
+      const sm=d.routes.at(0).summary,km=Math.max(0.5,sm.lengthInMeters/1000),mn=Math.max(1,Math.round(sm.travelTimeInSeconds/60)),dl=Math.max(0,Math.round((sm.trafficDelayInSeconds||0)/60));
       applyPrice(km,mn,dl);return;
     }
   }catch{}
@@ -208,7 +208,7 @@ async function calc(){
     const r2=await fetch(`https://`+`router.project-osrm.org/route/v1/driving/${osrmLoc}?overview=false`),d2=await r2.json();
     if(seq!==ttSeq)return;
     if(d2&&d2.routes&&d2.routes.length){
-      const rt=d2.routes;
+      const rt=d2.routes.at(0);
       applyPrice(Math.max(0.5,rt.distance/1000),Math.max(1,Math.round(rt.duration/60)),0);
     }
   }catch{}
