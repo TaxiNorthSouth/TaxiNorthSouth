@@ -96,7 +96,7 @@ function notifyPax(txt){
   try{if('Notification' in window&&Notification.permission==='granted')new Notification('Такси Север-Юг',{body:txt});}catch(e){}
 }
 function repeatTrip(fr,to){
-  if(actId){if(st)st.textContent='Сначала завершите текущую поездку';return;}
+  if(actId){if(st)st.textContent='Сначала завершите поездку';return;}
   closeCab();
   pts=new Array({lat:0,lon:0,txt:fr},{lat:0,lon:0,txt:to});
   renderPts();findAdr(0);setTimeout(()=>findAdr(1),450);
@@ -105,7 +105,7 @@ function repeatTrip(fr,to){
   try{var raw=localStorage.getItem('ns_ord');if(!raw)return;var sv=JSON.parse(raw);
     if(sv&&sv.id&&Date.now()-(sv.ts||0)<7200000){
       actId=String(sv.id);if(Array.isArray(sv.pts)&&sv.pts.length>=2)pts=sv.pts;
-      renderPts();setSearchUI(true);if(st)st.textContent='⏳ Восстанавливаем статус заказа #'+actId+'...';
+      renderPts();setSearchUI(true);if(st)st.textContent='⏳ Заказ #'+actId;
     }else{localStorage.removeItem('ns_ord');}
   }catch(e){}
 })();
