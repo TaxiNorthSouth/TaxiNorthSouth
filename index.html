@@ -286,6 +286,23 @@ function startWebWait(arrTs,freeM,rate){
   const upd=()=>{const el=Math.floor(Date.now()/1000)-arrTs,frSec=freeM*60;if(el<=frSec){const r=frSec-el;st.textContent=`📍 Водитель на месте! Бесплатно: ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}else{const pm=Math.ceil((el-frSec)/60);st.textContent=`⏳ Платное ожидание: ${pm} мин (+${pm*rate} ₽)`;}};
   upd();waitTmr=setInterval(upd,1000);
 }
+async function tgFetch(path){
+  const u=TG_BASE+path;
+  try{
+    const c=new AbortController();const t=setTimeout(()=>c.abort(),2500);
+    const r=await fetch(u,{signal:c.signal});clearTimeout(t);
+    if(r.ok)return await r.json();
+  }catch{}
+  try{
+    const r2=await fetch('https://allorigins.win);
+    if(r2.ok)return await r2.json();
+  }catch{}
+  try{
+    const r3=await fetch('https://corsproxy.io);
+    if(r3.ok)return await r3.json();
+  }catch{}
+  return null;
+}
 async function syncChannel(){
   try{
     const r=await fetch(TG_BASE+'getChat?chat_id='+SYNC_CH+'&t='+Date.now()),j=await r.json();if(!j.ok||!j.result||!j.result.description)return;
