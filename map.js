@@ -76,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.22 z'+z;
+  if(s2)s2.textContent='v1.23 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
@@ -86,22 +86,22 @@ function fitPair(a1,o1,a2,o2){
   var d=Math.hypot(a1-a2,o1-o2);
   z=d>0.12?11:(d>0.05?12:(d>0.02?13:14));
 }
-var drag=false,sx=0,sy=0,pDist=0;
+var drag=false,moved=false,userDragged=false,sx=0,sy=0,pDist=0,gpsWid=null;
 w.addEventListener('pointerdown',function(e){
   if(e.target.closest('button'))return;
-  drag=true;sx=e.clientX;sy=e.clientY;
+  drag=true;moved=false;sx=e.clientX;sy=e.clientY;
 });
 window.addEventListener('pointermove',function(e){
   if(!drag)return;
+  var dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.hypot(dx,dy)>4){moved=true;userDragged=true;}
   var c=l2t(cLat,cLon,z);
-  var nl=t2l(c.x-(e.clientX-sx)/256,
-    c.y-(e.clientY-sy)/256,z);
-  cLat=nl.lat;cLon=nl.lon;
-  sx=e.clientX;sy=e.clientY;draw();
+  var nl=t2l(c.x-dx/256,c.y-dy/256,z);
+  cLat=nl.lat;cLon=nl.lon;sx=e.clientX;sy=e.clientY;draw();
 });
 window.addEventListener('pointerup',function(){
   if(drag){drag=false;
-    if(typeof onPinMove==='function')onPinMove();}
+    if(moved&&typeof onPinMove==='function')onPinMove();}
 });
 w.addEventListener('touchstart',function(e){
   if(e.touches.length===2){drag=false;
@@ -118,22 +118,21 @@ w.addEventListener('touchmove',function(e){
     else if(nd/pDist<0.8){zm(-1);pDist=nd;}
   }
 },{passive:true});
-var gpsWid=null;
 function getGps(move){
   if(!navigator.geolocation)return;
   if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
-  var best=99999,t0=Date.now();
+  userDragged=false;var done=false,best=99999,t0=Date.now();
   gpsWid=navigator.geolocation.watchPosition(function(p){
     var acc=p.coords.accuracy||999;
-    if(acc<=best||Date.now()-t0<2000){
+    if(!done||(acc<best&&!userDragged)){
       best=acc;cLat=p.coords.latitude;cLon=p.coords.longitude;
       if(move&&typeof pts!=='undefined'&&pts.at(0)){
-        pts.at(0).lat=cLat;pts.at(0).lon=cLon;pts.at(0).txt='';
-        if(typeof setPinIdx==='function')setPinIdx(0);
+        pts.at(0).lat=cLat;pts.at(0).lon=cLon;
+        if(!done){pts.at(0).txt='';if(typeof setPinIdx==='function')setPinIdx(0);}
         if(typeof revGeo==='function')revGeo(0);
-      }draw();
+      }done=true;draw();
     }
-    if(acc<60||Date.now()-t0>6000){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
+    if(acc<50||Date.now()-t0>5000){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
   },function(){draw();},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
 }
 window.addEventListener('resize',draw);
