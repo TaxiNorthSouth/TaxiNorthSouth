@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.69 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.70 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -58,7 +58,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
 </div></div>
 <script>
 const U1="https://"+"tile.openstreetmap.org/",NOM="https://"+"nominatim.openstreetmap.org/",YG_KEY="e0c62c89-9513-49f3-b431-44a2f25755bd",YG_URL="https://"+"geocode-maps.yandex.ru/1.x/",TG_BASE="https://"+"api.telegram.org/bot"+String.fromCharCode(56,50,48,50,53,50,51,48,52,55,58,65,65,72,50,86,106,52,118,119,86,53,72,121,100,90,119,97,75,122,57,45,117,55,121,72,114,111,114,106,117,98,99,72,57,56)+"/",SYNC_CH="-1005956653266",TT_KEY="oUuoVROVRk3"+"kpiJBBUrhp7sPqM8";
-let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null,lastP1=80,lastP2=90,lastP3=160,pinTmr=null,initAutoNext=true;
+let cLat=56.8389,cLon=60.6057,curCity='Екатеринбург',z=15,tr=1,pts=[null,null],cur=0,actId=null,carPt=null,freeCars=[],ttSeq=0,waitTmr=null,lastP1=80,lastP2=90,lastP3=160,lastP4=105,pinTmr=null,initAutoNext=true;
 const tileMap=new Map();
 const w=document.getElementById('w'),ly=document.getElementById('ly'),pins=document.getElementById('pins'),st=document.getElementById('st');
 try{const sv=JSON.parse(localStorage.getItem('ns_ord')||'null');if(sv&&sv.id&&sv.ts&&(Date.now()-sv.ts<3600000)){actId=String(sv.id);if(Array.isArray(sv.pts)&&sv.pts.length>=2)pts=sv.pts;}else localStorage.removeItem('ns_ord');}catch{localStorage.removeItem('ns_ord');}
@@ -77,13 +77,13 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{if(fc.lat&&fc.lon)addM(fc.lat,fc.lon,'🚖',fc.car||'');});
-  document.getElementById('st2').textContent='v0.69 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.70 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
   const cp=document.getElementById('cPin'),lbl=document.getElementById('cPinLbl');if(!cp||!lbl)return;
   if(actId){cp.style.display='none';return;}cp.style.display='flex';
-  const prTxt=(pts[0]&&pts[0].lat&&pts[pts.length-1]&&pts[pts.length-1].lat)?` · ${tr===3?lastP3:(tr===2?lastP2:lastP1)} ₽`:'';
+  const prTxt=(pts[0]&&pts[0].lat&&pts[pts.length-1]&&pts[pts.length-1].lat)?` · ${tr===4?lastP4:(tr===3?lastP3:(tr===2?lastP2:lastP1))} ₽`:'';
   if(cur===0){lbl.style.background='#ffcc00';lbl.style.color='#000';lbl.textContent='🟢 Подача сюда';}
   else if(cur===pts.length-1){lbl.style.background='#ff3b30';lbl.style.color='#fff';lbl.textContent='🔴 Куда едем'+prTxt;}
   else{lbl.style.background='#ff9500';lbl.style.color='#fff';lbl.textContent='🟡 Остановка'+prTxt;}
@@ -176,11 +176,12 @@ async function findAdr(i){
     draw();calc();
   }else alert('Адрес не найден');
 }
-function setT(t){tr=t;document.getElementById('t1').className='b'+(t===1?' on':'');document.getElementById('t2').className='b'+(t===2?' on':'');const t3=document.getElementById('t3');if(t3)t3.className='b'+(t===3?' on':'');updatePinMode();}
+function setT(t){tr=t;document.getElementById('t1').className='b'+(t===1?' on':'');document.getElementById('t2').className='b'+(t===2?' on':'');const t3=document.getElementById('t3');if(t3)t3.className='b'+(t===3?' on':'');const t4=document.getElementById('t4');if(t4)t4.className='b'+(t===4?' on':'');updatePinMode();}
 function applyPrice(km,mn,dl){
   const isPol=/полевск/i.test(curCity||'');
-  const t3=document.getElementById('t3');
+  const t3=document.getElementById('t3'),t4=document.getElementById('t4');
   if(t3){t3.style.display=isPol?'none':'';if(isPol&&tr===3)setT(2);}
+  if(t4){t4.style.display=isPol?'':'none';if(!isPol&&tr===4)setT(1);}
   const stops=Math.max(0,pts.filter(p=>p&&p.lat).length-2);
   const totM=Math.max(0,(mn||0)+(dl||0));
   if(isPol){
@@ -188,15 +189,18 @@ function applyPrice(km,mn,dl){
     lastP1=Math.max(100,Math.round((100+exK*13.9+exM1*3.6+stops*15)/5)*5);
     lastP2=Math.max(115,Math.round((115+exK*15.0+exM2*3.5+stops*18)/5)*5);
     lastP3=lastP2;
+    lastP4=Math.max(105,Math.round((105+km*13.0+totM*1.0+stops*10)/5)*5);
   }else{
     const exK=Math.max(0,km-0.5),exM=Math.max(0,totM-1.5);
     lastP1=Math.max(80,Math.round((80+exK*11.5+exM*5.7+stops*10)/5)*5);
     lastP2=Math.max(90,Math.round((90+exK*13.0+exM*6.4+stops*15)/5)*5);
     lastP3=Math.max(160,Math.round((160+exK*14.1+exM*7.0+stops*20)/5)*5);
+    lastP4=lastP1;
   }
   document.getElementById('p1').textContent=lastP1+' ₽';
   document.getElementById('p2').textContent=lastP2+' ₽';
   const p3=document.getElementById('p3');if(p3)p3.textContent=lastP3+' ₽';
+  const p4=document.getElementById('p4');if(p4)p4.textContent=lastP4+' ₽';
   const wHint=stops>0?' • заезд: ожид. с 1-й мин':'';
   document.getElementById('inf').textContent=`📍 ${km.toFixed(1)} км • ⏱ ${mn} мин (${dl>0?'пробки +'+dl+' мин':'без пробок'})${wHint}`;
   updatePinMode();
@@ -303,4 +307,8 @@ let pDist=0;
 w.addEventListener('touchstart',e=>{if(e.touches.length===2){pDist=Math.hypot(e.touches.at(0).clientX-e.touches.at(1).clientX,e.touches.at(0).clientY-e.touches.at(1).clientY);}},{passive:true});
 w.addEventListener('touchmove',e=>{if(e.touches.length===2&&pDist>0){const d=Math.hypot(e.touches.at(0).clientX-e.touches.at(1).clientX,e.touches.at(0).clientY-e.touches.at(1).clientY);if(d/pDist>1.28){zm(1);pDist=d;}else if(d/pDist<0.78){zm(-1);pDist=d;}}},{passive:true});
 w.addEventListener('touchend',e=>{if(e.touches.length<2)pDist=0;},{passive:true});
+w.style.touchAction='none';let pD0=0;
+w.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();pD0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:false});
+w.addEventListener('touchmove',e=>{if(e.touches.length===2&&pD0>0){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(d/pD0>1.25){zm(1);pD0=d;}else if(d/pD0<0.8){zm(-1);pD0=d;}}},{passive:false});
+w.addEventListener('touchend',e=>{if(e.touches.length<2)pD0=0;});
 </script></body></html>
