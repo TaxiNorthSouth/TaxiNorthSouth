@@ -9,16 +9,26 @@ function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=docume
 function updPrices(){
   var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase();
   var pol=fr.includes('полевск')||(p0.lat&&p0.lat<56.55);
-  var t4=document.getElementById('t4');if(t4)t4.style.display=pol?'flex':'none';
-  if(!pol&&tar===4){setT(1);return;}
-  var stp=(pts.length-2),r5=x=>Math.round(x/5)*5;
-  var v1=!pol?Math.max(100,r5(100+Math.max(0,lastKm-1)*13.9+Math.max(0,lastMin-2.5)*3.6+stp*15)):Math.max(80,r5(80+Math.max(0,lastKm-0.5)*11.5+Math.max(0,lastMin-1.5)*5.7+stp*10));
-  var v2=!pol?Math.max(115,r5(115+Math.max(0,lastKm-1)*15+Math.max(0,lastMin-2)*3.5+stp*18)):Math.max(90,r5(90+Math.max(0,lastKm-0.5)*13+Math.max(0,lastMin-1.5)*6.4+stp*15));
+  var t3=document.getElementById('t3'),t4=document.getElementById('t4');
+  if(t3)t3.style.display=pol?'none':'flex';
+  if(t4)t4.style.display=pol?'flex':'none';
+  if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
+  var ok=pts.filter(p=>p&&p.lat&&p.lon),icKm=0;
+  if(pol&&ok.length>=2&&lastKm>4){
+    var hasN=ok.some(p=>p.lat>=56.475),hasS=ok.some(p=>p.lat<=56.455);
+    var outP=ok.some(p=>p.lat>56.53||p.lat<56.39||p.lon<60.12||p.lon>60.26);
+    if(outP)icKm=Math.max(0,lastKm-4);
+    else if(hasN&&hasS)icKm=4;
+  }
+  var cKm=Math.max(0,lastKm-icKm),stp=(pts.length-2),r5=x=>Math.round(x/5)*5;
+  var v1=!pol?Math.max(100,r5(100+Math.max(0,lastKm-1)*13.9+Math.max(0,lastMin-2.5)*3.6+stp*15)):Math.max(80,r5(80+Math.max(0,cKm-0.5)*11.5+icKm*25+Math.max(0,lastMin-1.5)*5.7+stp*10));
+  var v2=!pol?Math.max(115,r5(115+Math.max(0,lastKm-1)*15+Math.max(0,lastMin-2)*3.5+stp*18)):Math.max(90,r5(90+Math.max(0,cKm-0.5)*13+icKm*25+Math.max(0,lastMin-1.5)*6.4+stp*15));
   var v3=Math.max(160,r5(160+Math.max(0,lastKm-1)*18+Math.max(0,lastMin-2)*8+stp*20));
-  var v4=Math.max(105,r5(105+lastKm*13+lastMin+stp*10));
+  var v4=Math.max(105,r5(105+cKm*13+icKm*25+lastMin+stp*10));
   var arr=new Array(v1,v2,v3,v4);
   '1,2,3,4'.split(',').forEach((k,idx)=>{var v=arr.at(idx),el=document.getElementById('p'+k);if(el)el.textContent=v+' ₽';if(Number(k)===tar)lastP=v;});
-  if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';
+  var icTag=icKm>0?' (межгород '+Math.round(icKm*10)/10+' км)':'';
+  if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км'+icTag+' (~'+lastMin+' мин) · '+lastP+' ₽';
 }
 async function findAdr(i){var inp=document.getElementById('in'+i);if(!inp)return;var q=inp.value.trim();if(!q)return;if(!/полевск|екатеринбург|свердлов/i.test(q))q=(cLat<56.55?'Полевской, ':'Екатеринбург, ')+q;if(st)st.textContent='🔍 Ищем адрес...';var lat=null,lon=null,nm='';try{var r1=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+encodeURIComponent(q),{signal:AbortSignal.timeout(1500)});if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var ps=fm.at(0).GeoObject.Point.pos.split(' ');lon=parseFloat(ps.at(0));lat=parseFloat(ps.at(1));nm=fm.at(0).GeoObject.name;}}}catch(e){}if(!lat){try{var r2=await fetch('https://'+'nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(3000)});var j2=await r2.json();if(j2&&j2.length){lat=parseFloat(j2.at(0).lat);lon=parseFloat(j2.at(0).lon);nm=j2.at(0).display_name.split(',').slice(0,2).join(',');}}catch(e){}}if(lat&&lon){pts.splice(i,1,{lat:lat,lon:lon,txt:nm||inp.value.trim()});cLat=lat;cLon=lon;renderPts();draw();calc();if(i===0)setPinIdx(1);}else if(st)st.textContent='Адрес не найден';}
 async function revGeo(i){var p=pts.at(i);if(!p||!p.lat)return;var nm='';try{var r1=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(1500)});if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length)nm=fm.at(0).GeoObject.name;}}catch(e){}if(!nm){try{var r2=await fetch('https://'+'nominatim.openstreetmap.org/reverse?format=json&lat='+p.lat+'&lon='+p.lon,{signal:AbortSignal.timeout(2500)});var j2=await r2.json();if(j2&&j2.address){var rd=j2.address.road||'',hn=j2.address.house_number||'';nm=(rd+(hn?', '+hn:''))||'Точка на карте';}}catch(e){}}if(nm){p.txt=nm;renderPts();draw();calc();if(i===0)setPinIdx(1);}}
