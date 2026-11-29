@@ -79,7 +79,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.17 z'+z;
+  if(s2)s2.textContent='v1.18 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
