@@ -32,14 +32,24 @@ function draw(){
   tileMap.forEach((im,k)=>{if(!keep.has(k)){im.remove();tileMap.delete(k);}});
   pins.innerHTML='';
   var addPin=(la,lo,htm)=>{
-    var p=l2t(la,lo,z),px=Math.round((p.x-x0)*256),py=Math.round((p.y-y0)*256);
+    var p=l2t(la,lo,z);
+    var px=Math.round((p.x-x0)*256);
+    var py=Math.round((p.y-y0)*256);
     var el=document.createElement('div');
-    if(htm==='🟢'||htm==='🔴'||htm==='🟡'){var bg=htm==='🟢'?'#22c55e':(htm==='🔴'?'#ef4444':'#f59e0b');el.style.cssText='position:absolute;left:'+px+'px;top:'+py+'px;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:'+bg+';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)';}else{el.style.cssText='position:absolute;left:'+px+'px;top:'+py+'px;transform:translate(-50%,-50%);font-size:20px';el.innerHTML=htm;}pins.appendChild(el);
+    var dot='🟢🔴🟡'.includes(htm);
+    if(dot){
+      var c=htm==='🟢'?'#22c55e':(htm==='🔴'?'#ef4444':'#f59e0b');
+      el.style.cssText='position:absolute;left:'+px+'px;top:'+py+'px;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:'+c+';border:3px solid #fff';
+    }else{
+      el.style.cssText='position:absolute;left:'+px+'px;top:'+py+'px;transform:translate(-50%,-50%);font-size:20px';
+      el.innerHTML=htm;
+    }
+    pins.appendChild(el);
   };
   pts.forEach((p,i)=>{if(p&&p.lat)addPin(p.lat,p.lon,i===0?'🟢':'🔴');});
   freeCars.forEach(fc=>{if(fc.lat)addPin(fc.lat,fc.lon,'🚕');});
   if(carPt&&carPt.lat)addPin(carPt.lat,carPt.lon,'🚖');
-  var s2=document.getElementById('st2');if(s2)s2.textContent='v1.02 z'+z;
+  var s2=document.getElementById('st2');if(s2)s2.textContent='v1.03 z'+z;
 }
 function getGps(move){
   if(!navigator.geolocation)return;
