@@ -4,7 +4,7 @@ var w=document.getElementById('w');
 var ly=document.getElementById('ly');
 var pins=document.getElementById('pins');
 var U1='https://'+'core-renderer-tiles.'+
-  'maps.yandex.net/tiles?l=map&scale=1';
+  'maps.yandex.net/tiles?l=map&v=23.07.12-0&lang=ru_RU&scale=1';
 var U2='https://'+'tile.openstreetmap.org/';
 var E_Y=0.0818191908426;
 function l2t(la,lo,zm){
@@ -79,7 +79,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.16 z'+z;
+  if(s2)s2.textContent='v1.17 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
