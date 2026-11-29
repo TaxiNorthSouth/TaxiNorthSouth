@@ -140,14 +140,9 @@ function applyGpsPos(la,lo,move,first){
 function getGps(move){
   if(typeof actId!=='undefined'&&actId)move=false;
   if(!navigator.geolocation)return;
-  userDragged=false;var fastDone=false;
+  userDragged=false;
   navigator.geolocation.getCurrentPosition(function(p){
-    fastDone=true;
-    applyGpsPos(p.coords.latitude,p.coords.longitude,move,true);
-  },function(){},{enableHighAccuracy:false,maximumAge:60000,timeout:2500});
-  navigator.geolocation.getCurrentPosition(function(p){
-    if(!userDragged)
-      applyGpsPos(p.coords.latitude,p.coords.longitude,move,!fastDone);
-  },function(){draw();},{enableHighAccuracy:true,maximumAge:0,timeout:8000});
+    if(!userDragged)applyGpsPos(p.coords.latitude,p.coords.longitude,move,true);
+  },function(){draw();},{enableHighAccuracy:true,maximumAge:5000,timeout:6000});
 }
 window.addEventListener('resize',draw);draw();
