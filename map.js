@@ -49,7 +49,7 @@ function draw(){
   pts.forEach((p,i)=>{if(p&&p.lat)addPin(p.lat,p.lon,i===0?'🟢':'🔴');});
   freeCars.forEach(fc=>{if(fc.lat)addPin(fc.lat,fc.lon,'🚕');});
   if(carPt&&carPt.lat)addPin(carPt.lat,carPt.lon,'🚖');
-  var s2=document.getElementById('st2');if(s2)s2.textContent='v1.03 z'+z;
+  var s2=document.getElementById('st2');if(s2)s2.textContent='v1.08 z'+z;
 }
 function getGps(move){
   if(!navigator.geolocation)return;
