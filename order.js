@@ -21,10 +21,10 @@ function updPrices(){
     else if(hasN&&hasS)icKm=4;
   }
   var cKm=Math.max(0,lastKm-icKm),stp=(pts.length-2),r5=x=>Math.round(x/5)*5;
-  var v1=!pol?Math.max(100,r5(100+Math.max(0,lastKm-1)*13.9+Math.max(0,lastMin-2.5)*3.6+stp*15)):Math.max(80,r5(80+Math.max(0,cKm-0.5)*11.5+icKm*25+Math.max(0,lastMin-1.5)*5.7+stp*10));
-  var v2=!pol?Math.max(115,r5(115+Math.max(0,lastKm-1)*15+Math.max(0,lastMin-2)*3.5+stp*18)):Math.max(90,r5(90+Math.max(0,cKm-0.5)*13+icKm*25+Math.max(0,lastMin-1.5)*6.4+stp*15));
+  var v1=!pol?Math.max(100,r5(100+Math.max(0,lastKm-1)*13.9+Math.max(0,lastMin-2.5)*3.6+stp*15)):Math.max(80,r5(80+Math.max(0,cKm-0.5)*11.5+icKm*37+Math.max(0,lastMin-1.5)*5.7+stp*10));
+  var v2=!pol?Math.max(115,r5(115+Math.max(0,lastKm-1)*15+Math.max(0,lastMin-2)*3.5+stp*18)):Math.max(90,r5(90+Math.max(0,cKm-0.5)*13+icKm*43+Math.max(0,lastMin-1.5)*6.4+stp*15));
   var v3=Math.max(160,r5(160+Math.max(0,lastKm-1)*18+Math.max(0,lastMin-2)*8+stp*20));
-  var v4=Math.max(105,r5(105+cKm*13+icKm*25+lastMin+stp*10));
+  var v4=Math.max(105,r5(105+cKm*13+icKm*37+lastMin+stp*10));
   var arr=new Array(v1,v2,v3,v4);
   '1,2,3,4'.split(',').forEach((k,idx)=>{var v=arr.at(idx),el=document.getElementById('p'+k);if(el)el.textContent=v+' ₽';if(Number(k)===tar)lastP=v;});
   var icTag=icKm>0?' (межгород '+Math.round(icKm*10)/10+' км)':'';
