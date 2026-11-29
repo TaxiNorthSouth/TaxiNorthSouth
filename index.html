@@ -38,7 +38,7 @@ html,body{height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystem
       <button onclick="zm(1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">+</button>
       <button onclick="zm(-1)" style="width:36px;height:36px;border-radius:10px;border:none;background:#fff;font-weight:800;font-size:18px">-</button>
     </div>
-    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.61 z15</div>
+    <div id=st2 style="position:absolute;left:10px;bottom:24px;z-index:9;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">v0.62 z15</div>
     <button class=gps-fab onclick="getGps(true)">📍</button>
   </div>
   <div class=sheet>
@@ -77,7 +77,7 @@ function draw(){
   const addM=(la,lo,ic,lb)=>{const p=l2t(la,lo,z),px=W/2+(p.x-c.x)*256,py=H/2+(p.y-c.y)*256;if(px<-30||px>W+30||py<-30||py>H+30)return;const d=document.createElement('div');d.style.cssText=`position:absolute;left:${px}px;top:${py}px;transform:translate(-50%,-100%);z-index:8;font-size:20px;pointer-events:none;text-align:center`;d.innerHTML=ic+(lb?`<div style="font-size:10px;background:#fff;padding:1px 5px;border-radius:6px;font-weight:700">${lb}</div>`:'');pins.appendChild(d);};
   pts.forEach((p,i)=>{if(p&&p.lat)addM(p.lat,p.lon,i===0?'🟢':(i===pts.length-1?'🔴':'🟡'),'');});
   if(carPt&&carPt.lat)addM(carPt.lat,carPt.lon,'🚖',carPt.lb||'Такси');else freeCars.forEach(fc=>{if(fc.lat&&fc.lon)addM(fc.lat,fc.lon,'🚖',fc.car||'');});
-  document.getElementById('st2').textContent='v0.61 z'+z;updatePinMode();
+  document.getElementById('st2').textContent='v0.62 z'+z;updatePinMode();
 }
 function zm(d){z=Math.max(10,Math.min(18,z+d));draw();}
 function updatePinMode(){
@@ -281,4 +281,8 @@ cabPane.addEventListener('touchstart',e=>{csx=e.touches.item(0).clientX;},{passi
 cabPane.addEventListener('touchend',e=>{if(e.changedTouches.item(0).csx-e.changedTouches.item(0).clientX>55)closeCab();});
 renderPts();syncAuthPhone();draw();getGps(false);syncChannel();setInterval(syncChannel,2500);
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id&&e.target.id.startsWith('in')){e.preventDefault();const idx=parseInt(e.target.id.slice(2),10);e.target.blur();findAdr(idx);}});
+let pDist=0;
+w.addEventListener('touchstart',e=>{if(e.touches.length===2){pDist=Math.hypot(e.touches.at(0).clientX-e.touches.at(1).clientX,e.touches.at(0).clientY-e.touches.at(1).clientY);}},{passive:true});
+w.addEventListener('touchmove',e=>{if(e.touches.length===2&&pDist>0){const d=Math.hypot(e.touches.at(0).clientX-e.touches.at(1).clientX,e.touches.at(0).clientY-e.touches.at(1).clientY);if(d/pDist>1.28){zm(1);pDist=d;}else if(d/pDist<0.78){zm(-1);pDist=d;}}},{passive:true});
+w.addEventListener('touchend',e=>{if(e.touches.length<2)pDist=0;},{passive:true});
 </script></body></html>
