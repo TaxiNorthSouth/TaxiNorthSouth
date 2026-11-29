@@ -1,3 +1,4 @@
+var yxBlocked=false;
 var cLat=56.8389,cLon=60.6057,z=15;
 var freeCars=new Array(),carPt=null;
 var w=document.getElementById('w');
@@ -6,11 +7,11 @@ var pins=document.getElementById('pins');
 var U1='https://'+'core-renderer-tiles.'+
   'maps.yandex.net/tiles?l=map&v=23.07.12-0&lang=ru_RU&scale=1';
 var U2='https://'+'tile.openstreetmap.org/';
-var E_Y=0.0818191908426;
+function getEY(){return yxBlocked?0:0.0818191908426;}
 function l2t(la,lo,zm){
   var n=Math.pow(2,zm),x=(lo+180)/360*n;
-  var r=la*Math.PI/180,es=E_Y*Math.sin(r);
-  var t=Math.tan(Math.PI/4+r/2)*Math.pow((1-es)/(1+es),E_Y/2);
+  var r=la*Math.PI/180,es=getEY()*Math.sin(r);
+  var t=Math.tan(Math.PI/4+r/2)*Math.pow((1-es)/(1+es),getEY()/2);
   var y=(1-Math.log(t)/Math.PI)/2*n;
   return{x:x,y:y};
 }
@@ -19,8 +20,8 @@ function t2l(x,y,zm){
   var ts=Math.exp((1-2*y/n)*Math.PI);
   var r=2*Math.atan(ts)-Math.PI/2;
   for(var k=0;k<6;k++){
-    var es=E_Y*Math.sin(r);
-    r=2*Math.atan(ts*Math.pow((1+es)/(1-es),E_Y/2))-Math.PI/2;
+    var es=getEY()*Math.sin(r);
+    r=2*Math.atan(ts*Math.pow((1+es)/(1-es),getEY()/2))-Math.PI/2;
   }
   return{lat:r*180/Math.PI,lon:lo};
 }
@@ -44,11 +45,7 @@ function draw(){
       im.style.height='256px';
       im.style.left=px+'px';
       im.style.top=py+'px';
-      im.src=U1+'&x='+wx+'&y='+ty+'&z='+z;
-      im.onerror=function(){
-        this.onerror=null;
-        this.src=U2+z+'/'+wx+'/'+ty+'.png';
-      };
+      if(yxBlocked){im.src=U2+z+'/'+wx+'/'+ty+'.png';}else{im.src=U1+'&x='+wx+'&y='+ty+'&z='+z;im.onerror=function(){yxBlocked=true;this.onerror=null;this.src=U2+z+'/'+wx+'/'+ty+'.png';};}
       ly.appendChild(im);
     }
   }
@@ -79,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.19 z'+z;
+  if(s2)s2.textContent='v1.20 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
