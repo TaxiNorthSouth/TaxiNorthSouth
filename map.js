@@ -40,7 +40,7 @@ function draw(){
   pts.forEach((p,i)=>{if(p&&p.lat)addPin(p.lat,p.lon,i===0?'🟢':'🔴');});
   freeCars.forEach(fc=>{if(fc.lat)addPin(fc.lat,fc.lon,'🚕');});
   if(carPt&&carPt.lat)addPin(carPt.lat,carPt.lon,'🚖');
-  var s2=document.getElementById('st2');if(s2)s2.textContent='v0.93 z'+z;
+  var s2=document.getElementById('st2');if(s2)s2.textContent='v0.96 z'+z;
 }
 function getGps(move){
   if(!navigator.geolocation)return;
@@ -55,7 +55,7 @@ if(w){
   w.style.touchAction='none';
   w.addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON'&&e.target.tagName!=='INPUT'){drag=true;sx=e.clientX;sy=e.clientY;}});
   window.addEventListener('pointermove',e=>{if(!drag)return;var c=l2t(cLat,cLon,z);var nl=t2l(c.x-(e.clientX-sx)/256,c.y-(e.clientY-sy)/256,z);cLat=nl.lat;cLon=nl.lon;sx=e.clientX;sy=e.clientY;draw();});
-  window.addEventListener('pointerup',()=>{drag=false;});
+  window.addEventListener('pointerup',()=>{if(drag){drag=false;if(typeof onPinMove==='function')onPinMove();}});
   w.addEventListener('touchstart',e=>{if(e.touches.length===2){drag=false;pD0=Math.hypot(e.touches.item(0).clientX-e.touches.item(1).clientX,e.touches.item(0).clientY-e.touches.item(1).clientY);}});
   w.addEventListener('touchmove',e=>{if(e.touches.length===2&&pD0>0){var d2=Math.hypot(e.touches.item(0).clientX-e.touches.item(1).clientX,e.touches.item(0).clientY-e.touches.item(1).clientY);if(d2/pD0>1.25){zm(1);pD0=d2;}else if(d2/pD0<0.8){zm(-1);pD0=d2;}}});
 }
