@@ -3,7 +3,14 @@ var actId=null,tar=1,lastKm=0,lastMin=0,lastP=80,pinIdx=0,curCabRid='';
 var YG_KEY='e0c62c89-9513-49f3-b431-44a2f25755bd',TT_KEY='5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8';
 var st=document.getElementById('st');
 var dragIdx=-1;
-function onInp(i,el){if(pts.at(i)){pts.at(i).ok=false;pts.at(i).man=true;pts.at(i).txt=el.value;}if(i===pts.length-1){var pb=document.getElementById('pl'+i);if(pb)pb.style.display=el.value.trim()?'inline-flex':'none';}}
+var typTmr=null;
+function onInp(i,el){
+  if(pts.at(i)){pts.at(i).ok=false;pts.at(i).man=true;pts.at(i).txt=el.value;}
+  if(i===pts.length-1){var pb=document.getElementById('pl'+i);if(pb)pb.style.display=el.value.trim()?'inline-flex':'none';}
+  clearTimeout(typTmr);
+  if(el.value.trim().length>=4){typTmr=setTimeout(function(){if(pts.at(i)&&!pts.at(i).ok)findAdr(i,true);},1100);}
+}
+function onBlurPt(i){clearTimeout(typTmr);if(pts.at(i)&&pts.at(i).txt&&pts.at(i).txt.trim().length>=4&&!pts.at(i).ok)findAdr(i,false);}
 function stDrag(e,i){if(actId)return;dragIdx=i;var box=document.getElementById('ptsBox');
   function onMv(ev){if(dragIdx<0)return;var cy=(ev.touches&&ev.touches.item(0))?ev.touches.item(0).clientY:ev.clientY,bx=document.getElementById('ptsBox');if(!bx)return;for(var j=0;j<bx.children.length;j++){if(j===dragIdx)continue;var rc=bx.children.item(j).getBoundingClientRect();if(cy>=rc.top&&cy<=rc.bottom){var t=pts.at(dragIdx);pts.splice(dragIdx,1,pts.at(j));pts.splice(j,1,t);dragIdx=j;renderPts();break;}}}
   function onUp(){document.removeEventListener('touchmove',onMv);document.removeEventListener('touchend',onUp);document.removeEventListener('mousemove',onMv);document.removeEventListener('mouseup',onUp);dragIdx=-1;renderPts();if(pts.at(0)&&pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}draw();calc();}
@@ -19,7 +26,7 @@ function renderPts(){
     var noDel=(actId&&i===pts.length-1&&pts.length<=2);
     var del=(i>0&&pts.length>2&&!noDel)?'<button type="button" class="sbtn" style="'+stB+'font-size:15px;" onclick="delPt('+i+')">✕</button>':'';
     var grip=(!actId)?'<span class="sbtn" style="'+stB+'cursor:grab;touch-action:none;user-select:none;font-size:24px;line-height:1;" ontouchstart="stDrag(event,'+i+')" onmousedown="stDrag(event,'+i+')">≡</span>':'';
-    r.innerHTML='<input id="in'+i+'" oninput="onInp('+i+',this)" onfocus="setPinIdx('+i+')" class="inp" style="flex:1;min-width:0;" placeholder="'+ph+'" value="'+v+'" '+dis+'>'+plus+'<button type="button" class="sbtn" style="'+stB+'color:'+cc+';font-size:16px;" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+del+grip;
+    r.innerHTML='<input id="in'+i+'" oninput="onInp('+i+',this)" onblur="onBlurPt('+i+')" onfocus="setPinIdx('+i+')" class="inp" style="flex:1;min-width:0;" placeholder="'+ph+'" value="'+v+'" '+dis+'>'+plus+'<button type="button" class="sbtn" style="'+stB+'color:'+cc+';font-size:16px;" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+del+grip;
     box.appendChild(r);
   });
 }
@@ -40,12 +47,12 @@ function updPrices(){
   var pl=document.getElementById('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 
-async function findAdr(i){
+async function findAdr(i,keepTxt){
   var el=document.getElementById('in'+i),q=(el?el.value:(pts.at(i)?pts.at(i).txt:'')).trim();if(!q)return;
   if(st&&!actId)st.textContent='🔎 Ищем: '+q;
   var p0=pts.at(0)||{},f0=(p0.txt||'').toLowerCase(),pol=f0.includes('полевск')||(p0.lat>1&&p0.lat<56.55),ct=pol?'Полевской':'Екатеринбург',alt=pol?'Екатеринбург':'Полевской',ql=q.toLowerCase(),hasC=ql.includes('полевск')||ql.includes('екатеринбург');
   async function gq(s){try{var r=await fetch('https://'+'nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q='+encodeURIComponent(s)),j=await r.json();return j.at(0)||null;}catch(e){return null;}}
-  var it=await gq(hasC?q:(ct+', '+q));if(!hasC&&(!it||!it.address||!it.address.road))it=await gq(alt+', '+q);if(it){var ad=it.address||{},nm=(ad.road||it.name||q)+(ad.house_number?', '+ad.house_number:'');pts.at(i).lon=parseFloat(it.lon);pts.at(i).lat=parseFloat(it.lat);pts.at(i).txt=nm;pts.at(i).ok=!actId;pts.at(i).man=true;cLat=pts.at(i).lat;cLon=pts.at(i).lon;if(!actId)setPinIdx(i===0&&pts.length>1?1:i);renderPts();if(typeof map!=='undefined'&&map.setCenter)map.setCenter(new Array(cLat,cLon),16);draw();await calc();}else if(st)st.textContent='Адрес не найден';
+  var it=await gq(hasC?q:(ct+', '+q));if(!hasC&&(!it||!it.address||!it.address.road))it=await gq(alt+', '+q);if(it){var ad=it.address||{},nm=(ad.road||it.name||q)+(ad.house_number?', '+ad.house_number:'');pts.at(i).lon=parseFloat(it.lon);pts.at(i).lat=parseFloat(it.lat);if(!keepTxt||document.activeElement!==document.getElementById('in'+i))pts.at(i).txt=nm;pts.at(i).ok=!actId;pts.at(i).man=true;cLat=pts.at(i).lat;cLon=pts.at(i).lon;if(!actId)setPinIdx(i===0&&pts.length>1?1:i);renderPts();if(typeof map!=='undefined'&&map.setCenter)map.setCenter(new Array(cLat,cLon),16);draw();await calc();}else if(st)st.textContent='Адрес не найден';
 }
 
 
