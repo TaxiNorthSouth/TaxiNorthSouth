@@ -3,13 +3,13 @@ var actId=null,tar=1,lastKm=0,lastMin=0,lastP=80,pinIdx=0,curCabRid='';
 var YG_KEY='e0c62c89-9513-49f3-b431-44a2f25755bd',TT_KEY='5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8';
 var st=document.getElementById('st');
 function renderPts(){var box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';pts.forEach((p,i)=>{var r=document.createElement('div');r.className='ir';var ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Остановка');var v=(p&&p.txt?p.txt:'').split('"').join('');var dis=(actId&&i===0)?'disabled':'';var delBtn=(i>0&&pts.length>2)?'<button type="button" class="sbtn" onclick="delPt('+i+')">✕</button>':'';r.innerHTML='<input id="in'+i+'" onfocus="setPinIdx('+i+')" class="inp" placeholder="'+ph+'" value="'+v+'" '+dis+'><button type="button" class="sbtn" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+delBtn+(i===pts.length-1&&!actId?"<button type='button' class='sbtn' onclick='swapPts()'>⇅</button>":"");box.appendChild(r);});if(actId){var rb=document.createElement('button');rb.type='button';rb.className='go';rb.style.cssText='background:#e0f2fe;color:#0369a1;font-size:13px;padding:9px;margin-bottom:7px';rb.textContent='📨 Отправить изменение маршрута водителю';rb.onclick=sendReroute;box.appendChild(rb);}}
-function swapPts(){if(actId||pts.length<2)return;var t=pts;pts=pts[pts.length-1];pts[pts.length-1]=t;if(pts.lat){cLat=pts.lat;cLon=pts.lon;}renderPts();draw();calc();}
+function swapPts(){if(actId||pts.length<2)return;var t=pts.at(0);pts.splice(0,1,pts.at(-1));pts.splice(-1,1,t);if(pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}renderPts();draw();calc();}
 function addPt(){if(pts.length<5){pts.splice(pts.length-1,0,{lat:null,lon:null,txt:''});renderPts();}}
 function delPt(i){if(pts.length>2){pts.splice(i,1);renderPts();calc();}}
 function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=document.getElementById('t'+k);if(el)el.classList.toggle('on',Number(k)===tar);});updPrices();}
 function updPrices(){
   var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);
-  var t3=document.getElementById('t3'),t4=document.getElementById('t4');if(t3)t3.style.display='flex';if(t4)t4.style.display='flex';
+  var t3=document.getElementById('t3'),t4=document.getElementById('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
   var ok=pts.filter(function(p){return p&&p.lat&&p.lon;}),ic=0;
   if(ok.length>=2&&lastKm>4){var hN=ok.some(function(p){return p.lat>=56.475;}),hS=ok.some(function(p){return p.lat<=56.455;}),oP=ok.some(function(p){return p.lat>56.53||p.lat<56.39||p.lon<60.12||p.lon>60.26;}),oE=ok.some(function(p){return p.lat>56.98||p.lat<56.70||p.lon<60.35||p.lon>60.85;});if(pol){if(oP)ic=Math.max(0,lastKm-4);else if(hN&&hS)ic=4;}else if(oE&&lastKm>12)ic=Math.max(0,lastKm-10);}
   var cK=Math.max(0,lastKm-ic),st2=(pts.length-2),r5=function(x){return Math.round(x/5)*5;};
