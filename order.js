@@ -19,8 +19,7 @@ function updPrices(){
   '1,2,3,4'.split(',').forEach(function(k,i){var v=arr.at(i),el=document.getElementById('p'+k);if(el)el.textContent=v+' ₽';if(Number(k)===tar)lastP=v;});
   var icTag=ic>0?' (межгород '+Math.round(ic*10)/10+' км)':'';if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км'+icTag+' (~'+lastMin+' мин) · '+lastP+' ₽';
   var pl=document.getElementById('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
-}
-async function findAdr(i){
+}async function findAdr(i){
   var el=document.getElementById('in'+i),q=(el?el.value:(pts.at(i)?pts.at(i).txt:'')).trim();if(!q)return;
   var p0=pts.at(0)||{},f0=(p0.txt||'').toLowerCase(),pol=f0.includes('полевск')||(p0.lat>1&&p0.lat<56.55);
   var ct=pol?'Полевской':'Екатеринбург',alt=pol?'Екатеринбург':'Полевской',ql=q.toLowerCase(),hasC=ql.includes('полевск')||ql.includes('екатеринбург');
