@@ -9,7 +9,7 @@ function renderPts(){
     var ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Остановка '+i);
     var v=(p&&p.txt?p.txt:'').split(String.fromCharCode(34)).join(''),dis=(actId&&i===0)?'disabled':'',cc=(p&&p.ok)?'#dc2626':'#16a34a';
     var up=(!actId&&i>0)?'<button type="button" class="sbtn" onclick="mvPt('+i+',-1)">↑</button>':'';
-    var noDel=(rideSt==='riding'&&i===pts.length-1&&pts.length<=2);
+    var noDel=(actId&&i===pts.length-1&&pts.length<=2);
     var del=(i>0&&pts.length>2&&!noDel)?'<button type="button" class="sbtn" onclick="delPt('+i+')">✕</button>':'';
     r.innerHTML='<input id="in'+i+'" oninput="if(pts.at('+i+'))pts.at('+i+').ok=false;" onfocus="setPinIdx('+i+')" class="inp" placeholder="'+ph+'" value="'+v+'" '+dis+'><button type="button" class="sbtn" style="color:'+cc+'" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+up+del;
     box.appendChild(r);
