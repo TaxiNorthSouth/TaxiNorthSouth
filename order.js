@@ -14,15 +14,8 @@ function onInp(i,el){
 function onBlurPt(i){clearTimeout(typTmr);if(pts.at(i)&&pts.at(i).txt&&pts.at(i).txt.trim().length>=4&&!pts.at(i).ok)findAdr(i,false);}
 function stDrag(e,i){
   if(actId)return;if(e&&e.cancelable)e.preventDefault();dragIdx=i;
-  function onMv(ev){
-    if(dragIdx<0)return;if(ev&&ev.cancelable)ev.preventDefault();
-    var cy=(ev.touches&&ev.touches.item(0))?ev.touches.item(0).clientY:ev.clientY,bx=document.getElementById('ptsBox');if(!bx)return;
-    for(var j=0;j<bx.children.length;j++){if(j===dragIdx)continue;var rc=bx.children.item(j).getBoundingClientRect();if(cy>=rc.top&&cy<=rc.bottom){var t=pts.at(dragIdx);pts.splice(dragIdx,1,pts.at(j));pts.splice(j,1,t);dragIdx=j;renderPts();break;}}
-  }
-  async function onUp(){
-    document.removeEventListener('touchmove',onMv);document.removeEventListener('touchend',onUp);document.removeEventListener('touchcancel',onUp);document.removeEventListener('mousemove',onMv);document.removeEventListener('mouseup',onUp);
-    dragIdx=-1;renderPts();if(pts.at(0)&&pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}draw();await calc();
-  }
+  function onMv(ev){if(dragIdx<0)return;if(ev&&ev.cancelable)ev.preventDefault();var cy=(ev.touches&&ev.touches.item(0))?ev.touches.item(0).clientY:ev.clientY,bx=document.getElementById('ptsBox');if(!bx)return;for(var j=0;j<bx.children.length;j++){if(j===dragIdx)continue;var rc=bx.children.item(j).getBoundingClientRect();if(cy>=rc.top&&cy<=rc.bottom){var t=pts.at(dragIdx);pts.splice(dragIdx,1,pts.at(j));pts.splice(j,1,t);dragIdx=j;renderPts();break;}}}
+  async function onUp(){document.removeEventListener('touchmove',onMv);document.removeEventListener('touchend',onUp);document.removeEventListener('touchcancel',onUp);document.removeEventListener('mousemove',onMv);document.removeEventListener('mouseup',onUp);dragIdx=-1;renderPts();if(pts.at(0)&&pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}draw();await calc();}
   document.addEventListener('touchmove',onMv,{passive:false});document.addEventListener('touchend',onUp);document.addEventListener('touchcancel',onUp);document.addEventListener('mousemove',onMv);document.addEventListener('mouseup',onUp);
 }
 function renderPts(){
