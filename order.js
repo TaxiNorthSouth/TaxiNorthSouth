@@ -2,10 +2,22 @@ var pts=new Array({lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''});
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=80,pinIdx=0,curCabRid='';
 var YG_KEY='e0c62c89-9513-49f3-b431-44a2f25755bd',TT_KEY='5hyOFoUuoVROVRk3kpiJBBUrhp7sPqM8';
 var st=document.getElementById('st');
-function renderPts(){var box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';pts.forEach((p,i)=>{var r=document.createElement('div');r.className='ir';var ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Остановка');var v=(p&&p.txt?p.txt:'').split('"').join('');var dis=(actId&&i===0)?'disabled':'';var delBtn=(i>0&&pts.length>2)?'<button type="button" class="sbtn" onclick="delPt('+i+')">✕</button>':'';r.innerHTML='<input id="in'+i+'" onfocus="setPinIdx('+i+')" class="inp" placeholder="'+ph+'" value="'+v+'" '+dis+'><button type="button" class="sbtn" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+delBtn+(i===pts.length-1&&!actId?"<button type='button' class='sbtn' onclick='swapPts()'>⇅</button>":"");box.appendChild(r);});if(actId){var rb=document.createElement('button');rb.type='button';rb.className='go';rb.style.cssText='background:#e0f2fe;color:#0369a1;font-size:13px;padding:9px;margin-bottom:7px';rb.textContent='📨 Отправить изменение маршрута водителю';rb.onclick=sendReroute;box.appendChild(rb);}}
-function swapPts(){if(actId||pts.length<2)return;var t=pts.at(0);pts.splice(0,1,pts.at(-1));pts.splice(-1,1,t);if(pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}renderPts();draw();calc();}
-function addPt(){if(pts.length<5){pts.splice(pts.length-1,0,{lat:null,lon:null,txt:''});renderPts();}}
-function delPt(i){if(pts.length>2){pts.splice(i,1);renderPts();calc();}}
+function renderPts(){
+  var box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';
+  pts.forEach(function(p,i){
+    var r=document.createElement('div');r.className='ir';
+    var ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Остановка '+i);
+    var v=(p&&p.txt?p.txt:'').split(String.fromCharCode(34)).join(''),dis=(actId&&i===0)?'disabled':'',cc=(p&&p.ok)?'#dc2626':'#16a34a';
+    var up=(!actId&&i>0)?'<button type="button" class="sbtn" onclick="mvPt('+i+',-1)">↑</button>':'';
+    var noDel=(rideSt==='riding'&&i===pts.length-1&&pts.length<=2);
+    var del=(i>0&&pts.length>2&&!noDel)?'<button type="button" class="sbtn" onclick="delPt('+i+')">✕</button>':'';
+    r.innerHTML='<input id="in'+i+'" oninput="if(pts.at('+i+'))pts.at('+i+').ok=false;" onfocus="setPinIdx('+i+')" class="inp" placeholder="'+ph+'" value="'+v+'" '+dis+'><button type="button" class="sbtn" style="color:'+cc+'" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+up+del;
+    box.appendChild(r);
+  });
+}
+function addPt(){pts.push({lat:0,lon:0,txt:'',ok:false});renderPts();setPinIdx(pts.length-1);}
+function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)setPinIdx(pts.length-1);renderPts();draw();calc();}}
+function mvPt(i,d2){var j=i+d2;if(actId||j<0||j>=pts.length)return;var t=pts.at(i);pts.splice(i,1,pts.at(j));pts.splice(j,1,t);if(pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}renderPts();draw();calc();}
 function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=document.getElementById('t'+k);if(el)el.classList.toggle('on',Number(k)===tar);});updPrices();}
 function updPrices(){
   var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);
