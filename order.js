@@ -70,63 +70,6 @@ function setRideUI(on,d){var cb=document.getElementById('cancBtn');if(cb)cb.styl
 function sendOut(){if(!actId)return;var b=document.getElementById('outBtn');if(b){b.textContent='✅ Водитель уведомлён';b.disabled=true;}if(typeof sendCh==='function')sendCh({act:'out',oid:Number(actId)});}
 function resetOrderUI(msg){actId=null;carPt=null;localStorage.removeItem('ns_ord');stopWaitTimer();setSearchUI(false);setRideUI(false,null);var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}renderPts();draw();if(st)st.textContent=msg||'Укажите адреса маршрута';}
 async function sendOrder(){
-  if(actIds.length>=2){alert('⚠️ Одновременно может быть только 2 активных заказа');if(st)st.textContent='⚠️ Одновременно может быть только 2 активных заказа';return;}
-  for(var idx=0;idx<pts.length;idx++){var inp=document.getElementById('in'+idx),val=(inp?inp.value:(pts.at(idx)?pts.at(idx).txt:'')).trim();if(val&&(!pts.at(idx).ok||!pts.at(idx).lat||pts.at(idx).txt!==val)){if(pts.at(idx))pts.at(idx).txt=val;await findAdr(idx);}}var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}var ph=(localStorage.getItem('ns_ph')||'').trim();if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}localStorage.setItem('ns_ph',ph);syncAuthPhone();actId=String(Date.now()%90000+10000);localStorage.setItem('ns_ord',JSON.stringify({id:actId,ts:Date.now(),pts:pts}));renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';var tn=tar===2?'Комфорт':(tar===3?'Комфорт+':(tar===4?'Доставка':'Эконом'));var tc=tar===2?'comfort':(tar===3?'business':(tar===4?'courier':'econom'));await sendCh({act:'new',oid:Number(actId),ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(x=>x.txt).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon});}
-function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
-function openCab(){
-  var bg=document.getElementById('cabBg');
-  var pn=document.getElementById('cabPane');
-  if(bg)bg.style.display='block';
-  if(pn)setTimeout(()=>{pn.style.transform='translateX(0)';},10);
-  var sv=localStorage.getItem('ns_ph')||'';
-  if(sv){document.getElementById('cabPh').value=sv;loadCab();}
-}
-function closeCab(){
-  var bg=document.getElementById('cabBg');
-  var pn=document.getElementById('cabPane');
-  if(pn)pn.style.transform='translateX(-105%)';
-  setTimeout(()=>{if(bg)bg.style.display='none';},220);
-  syncAuthPhone();
-}
-async function loadCab(){
-  var ph=document.getElementById('cabPh').value.trim();
-  var d10=ph.replace(/\D/g,'').slice(-10);
-  if(d10.length<10)return;
-  localStorage.setItem('ns_ph',ph);syncAuthPhone();
-  var body=document.getElementById('cabBody');
-  body.textContent='⏳ Загружаем данные...';
-  try{
-    var r=await fetch('./cabs.json?t='+Date.now());
-    if(r.ok){var all=await r.json(),hit=Reflect.get(all,d10);if(hit){renderCab(hit);return;}}
-  }catch(e){}
-  curCabRid=String(Date.now()%9000+1000);
-  await sendCh({act:'cab',rid:curCabRid,ph:ph});
-  setTimeout(()=>{if(curCabRid){body.textContent='Поездок по номеру не найдено';curCabRid='';}},6000);
-}
-function logoutCab(){
-  localStorage.removeItem('ns_ph');curCabRid='';
-  var ci=document.getElementById('cabPh');if(ci)ci.value='+7';
-  var pi=document.getElementById('phInp');if(pi)pi.value='';
-  var pr=document.getElementById('phRow');if(pr)pr.style.display='flex';
-  var b=document.getElementById('cabBody');if(b)b.textContent='Введите номер телефона для входа';
-  syncAuthPhone();
-}
-
-var waitT0=0,waitIv=null;
-function startWaitTimer(){if(waitIv)return;waitT0=Date.now();var wb=document.getElementById('waitBox');if(wb)wb.style.display='block';waitIv=setInterval(()=>{var wb2=document.getElementById('waitBox');if(!wb2)return;var sec=Math.floor((Date.now()-waitT0)/1000);if(sec<=180){var rem=180-sec,mm=Math.floor(rem/60),ss=String(rem%60).padStart(2,'0');wb2.textContent='⏱ Бесплатное ожидание: '+mm+':'+ss;}else{var ex=sec-180,pay=Math.ceil(ex/60)*5;wb2.textContent='💰 Платное ожидание: +'+pay+' ₽';}},1000);}
-function stopWaitTimer(){if(waitIv){clearInterval(waitIv);waitIv=null;}waitT0=0;var wb=document.getElementById('waitBox');if(wb)wb.style.display='none';}
-function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!txt)return;cb.style.display='block';var d=document.createElement('div');d.style.marginBottom='4px';d.innerHTML='<b>'+who+':</b> '+txt.replace(/</g,'&lt;');cb.appendChild(d);cb.scrollTop=cb.scrollHeight;}
-async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!actId)return;var txt=inp.value.trim();if(!txt)return;inp.value='';addChatMsg('Вы',txt);await sendCh({act:'chat',oid:Number(actId),txt:txt});}
-async function sendReroute(){if(!actId)return;await calc();var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2)return;await sendCh({act:'reroute',oid:Number(actId),to:ok.slice(1).map(x=>x.txt).join(' -> '),km:lastKm,min:lastMin,pkm:lastP});if(st)st.textContent='📨 Новый маршрут отправлен водителю ('+lastP+' ₽)';}
-
-if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;var kb=Math.max(0,window.innerHeight-window.visualViewport.height);cd.style.paddingBottom=(kb>80?(kb+16):16)+'px';if(kb>80&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});});}var actIds=JSON.parse(localStorage.getItem('ns_ords')||'[]');if(!actIds.length&&actId){actIds=new Array(String(actId));localStorage.setItem('ns_ords',JSON.stringify(actIds));}
-function saveOrds(){localStorage.setItem('ns_ords',JSON.stringify(actIds));if(actId)if(!actIds.includes(String(actId)))actIds.push(String(actId));saveOrds();else localStorage.removeItem('ns_ord');renderOrdsBar();}
-function renderOrdsBar(){var bar=document.getElementById('ordsBar');if(!bar)return;if(!actIds.length){bar.style.display='none';bar.innerHTML='';return;}bar.style.display='flex';var h='',q=String.fromCharCode(39);actIds.forEach(function(id,idx){var on=(String(id)===String(actId)),bg=on?'#facc15':'#f3f4f6',bd=on?'#ca8a04':'#d1d5db';h+='<button type="button" onclick="selOrd('+q+id+q+')" style="padding:6px 10px;border-radius:10px;border:1px solid '+bd+';background:'+bg+';font-weight:700;font-size:13px;">🚕 Заказ #'+(idx+1)+'</button>';});h+='<button type="button" onclick="new2ndOrd()" style="padding:6px 10px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-weight:700;font-size:13px;">+ Ещё машину</button>';bar.innerHTML=h;}
-function selOrd(id){actId=String(id);carPt=null;saveOrds();syncChannel();}
-function new2ndOrd(){if(actIds.length>=2){alert('⚠️ Одновременно может быть только 2 активных заказа');if(st)st.textContent='⚠️ Одновременно может быть только 2 активных заказа';return;}actId=null;carPt=null;stopWaitTimer();setSearchUI(false);setRideUI(false,null);var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}pts=[{lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false}];lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();if(st)st.textContent='Новый заказ (2-я машина): укажите адреса';}
-function resetOrder(msg,doneId){var rm=String(doneId||actId||'');actIds=actIds.filter(function(x){return String(x)!==rm;});if(actIds.length>0){actId=String(actIds.at(0));saveOrds();syncChannel();if(st&&msg)st.textContent=msg;return;}actId=null;carPt=null;saveOrds();stopWaitTimer();setSearchUI(false);setRideUI(false,null);var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}pts=[{lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false}];lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();if(st)st.textContent=msg||'Укажите адреса маршрута';}
-var resetOrderUI=resetOrder;
-async function sendOrder(){
   for(var idx=0;idx<pts.length;idx++){var inp=document.getElementById('in'+idx),val=(inp?inp.value:(pts.at(idx)?pts.at(idx).txt:'')).trim();if(val&&(!pts.at(idx).ok||!pts.at(idx).lat||pts.at(idx).txt!==val)){if(pts.at(idx))pts.at(idx).txt=val;await findAdr(idx);}}var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}var ph=(localStorage.getItem('ns_ph')||'').trim();if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}localStorage.setItem('ns_ph',ph);syncAuthPhone();actId=String(Date.now()%90000+10000);localStorage.setItem('ns_ord',JSON.stringify({id:actId,ts:Date.now(),pts:pts}));renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';var tn=tar===2?'Комфорт':(tar===3?'Комфорт+':(tar===4?'Доставка':'Эконом'));var tc=tar===2?'comfort':(tar===3?'business':(tar===4?'courier':'econom'));await sendCh({act:'new',oid:Number(actId),ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(x=>x.txt).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon});}
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
 function openCab(){
