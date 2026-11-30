@@ -76,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.26 z'+z;
+  if(s2)s2.textContent='v1.32 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
@@ -118,7 +118,7 @@ w.addEventListener('touchmove',function(e){
     else if(nd/pDist<0.8){zm(-1);pDist=nd;}
   }
 },{passive:true});
-function getGps(move){
+function getGps(move){if(typeof actId!=='undefined'&&actId)move=false;
   if(!navigator.geolocation)return;
   if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
   userDragged=false;var done=false,best=99999,t0=Date.now();
@@ -128,8 +128,8 @@ function getGps(move){
       best=acc;cLat=p.coords.latitude;cLon=p.coords.longitude;
       if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){
         pts.at(0).lat=cLat;pts.at(0).lon=cLon;
-        if(!done){pts.at(0).txt='';if(typeof setPinIdx==='function')setPinIdx(0);}
-        if(typeof revGeo==='function')revGeo(0);
+        if(!done){pts.at(0).txt='';if(typeof setPinIdx==='function')setPinIdx(1);}
+        if(typeof updPrices==='function')updPrices();if(typeof revGeo==='function')revGeo(0);
       }done=true;draw();
     }
     if(acc<50||Date.now()-t0>5000){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
