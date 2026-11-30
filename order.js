@@ -8,7 +8,21 @@ function stDrag(e,i){if(actId)return;dragIdx=i;var box=document.getElementById('
   function onMv(ev){if(dragIdx<0)return;var cy=(ev.touches&&ev.touches.item(0))?ev.touches.item(0).clientY:ev.clientY,bx=document.getElementById('ptsBox');if(!bx)return;for(var j=0;j<bx.children.length;j++){if(j===dragIdx)continue;var rc=bx.children.item(j).getBoundingClientRect();if(cy>=rc.top&&cy<=rc.bottom){var t=pts.at(dragIdx);pts.splice(dragIdx,1,pts.at(j));pts.splice(j,1,t);dragIdx=j;renderPts();break;}}}
   function onUp(){document.removeEventListener('touchmove',onMv);document.removeEventListener('touchend',onUp);document.removeEventListener('mousemove',onMv);document.removeEventListener('mouseup',onUp);dragIdx=-1;renderPts();if(pts.at(0)&&pts.at(0).lat){cLat=pts.at(0).lat;cLon=pts.at(0).lon;}draw();calc();}
   document.addEventListener('touchmove',onMv,{passive:true});document.addEventListener('touchend',onUp);document.addEventListener('mousemove',onMv);document.addEventListener('mouseup',onUp);}
-function renderPts(){var box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';pts.forEach(function(p,i){var r=document.createElement('div');r.className='ir';var ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Остановка '+i),v=(p&&p.txt?p.txt:'').split(String.fromCharCode(34)).join(''),dis=(actId&&i===0)?'disabled':'',cc=(p&&p.ok)?'#dc2626':'#16a34a',noDel=(actId&&i===pts.length-1&&pts.length<=2),del=(i>0&&pts.length>2&&!noDel)?'<button type="button" class="sbtn" onclick="delPt('+i+')">✕</button>':'',grip=(!actId)?'<span class="sbtn" style="cursor:grab;touch-action:none;user-select:none;font-size:18px;" ontouchstart="stDrag(event,'+i+')" onmousedown="stDrag(event,'+i+')">≡</span>':'',pShow=(!actId&&i===pts.length-1&&v.trim().length>0)?'inline-flex':'none';r.innerHTML='<input id="in'+i+'" oninput="onInp('+i+',this)" onfocus="setPinIdx('+i+')" class="inp" placeholder="'+ph+'" value="'+v+'" '+dis+'><button id="pl'+i+'" type="button" class="sbtn" style="display:'+pShow+';width:30px;min-width:30px;padding:0;justify-content:center;align-items:center;" onclick="addPt()">+</button><button type="button" class="sbtn" style="color:'+cc+';width:32px;min-width:32px;padding:0;justify-content:center;align-items:center;" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+del+grip;box.appendChild(r);});}
+function renderPts(){
+  var box=document.getElementById('ptsBox');if(!box)return;box.innerHTML='';
+  pts.forEach(function(p,i){
+    var r=document.createElement('div');r.className='ir';r.style.alignItems='center';
+    var ph=i===0?'🟢 Откуда':(i===pts.length-1?'🔴 Куда':'🟡 Остановка '+i);
+    var v=(p&&p.txt?p.txt:'').split(String.fromCharCode(34)).join(''),dis=(actId&&i===0)?'disabled':'',cc=(p&&p.ok)?'#dc2626':'#16a34a';
+    var stB='width:34px;min-width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;';
+    var plus=(!actId&&i===pts.length-1)?'<button type="button" class="sbtn" style="'+stB+'font-size:20px;font-weight:700;" onclick="addPt()">+</button>':'';
+    var noDel=(actId&&i===pts.length-1&&pts.length<=2);
+    var del=(i>0&&pts.length>2&&!noDel)?'<button type="button" class="sbtn" style="'+stB+'font-size:15px;" onclick="delPt('+i+')">✕</button>':'';
+    var grip=(!actId)?'<span class="sbtn" style="'+stB+'cursor:grab;touch-action:none;user-select:none;font-size:24px;line-height:1;" ontouchstart="stDrag(event,'+i+')" onmousedown="stDrag(event,'+i+')">≡</span>':'';
+    r.innerHTML='<input id="in'+i+'" oninput="onInp('+i+',this)" onfocus="setPinIdx('+i+')" class="inp" style="flex:1;min-width:0;" placeholder="'+ph+'" value="'+v+'" '+dis+'>'+plus+'<button type="button" class="sbtn" style="'+stB+'color:'+cc+';font-size:16px;" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+del+grip;
+    box.appendChild(r);
+  });
+}
 function addPt(){pts.push({lat:0,lon:0,txt:'',ok:false});renderPts();setPinIdx(pts.length-1);}
 function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)setPinIdx(pts.length-1);renderPts();draw();calc();}}
 function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=document.getElementById('t'+k);if(el)el.classList.toggle('on',Number(k)===tar);});updPrices();}
