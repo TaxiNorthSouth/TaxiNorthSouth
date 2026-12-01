@@ -54,11 +54,7 @@ async function findAdr(i,keepTxt){
   var el=document.getElementById('in'+i),q=(el?el.value:(pts.at(i)?pts.at(i).txt:'')).trim();if(!q)return;
   if(st&&!actId)st.textContent='🔍 Ищу...';
   var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55),ct=pol?'Полевской':'Екатеринбург',altPol=!pol;
-  async function gs(qry){
-    try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry),{signal:AbortSignal.timeout(3500)});if(r.ok){var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}}catch(e){}
-    try{var r2=await fetch('https://openstreetmap.org,{signal:AbortSignal.timeout(3000)});var j2=await r2.json();if(j2&&j2.length)return {lat:parseFloat(j2.at(0).lat),lon:parseFloat(j2.at(0).lon),nm:j2.at(0).display_name.split(',').slice(0,2).join(', ')};}catch(e){}
-    return null;
-  }
+  async function gs(qry){try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}catch(e){}return null;}
   var hasCity=q.toLowerCase().includes('полевск')||q.toLowerCase().includes('екатеринбург');
   var it=hasCity?await gs(q):(await gs(ct+', '+q)||await gs((altPol?'Полевской':'Екатеринбург')+', '+q));
   if(it){var nm=it.nm||q;pts.at(i).lat=it.lat;pts.at(i).lon=it.lon;pts.at(i).ok=!actId;window.kbLockUntil=Date.now()+700;if(!keepTxt||document.activeElement!==document.getElementById('in'+i))pts.at(i).txt=nm;cLat=pts.at(i).lat;cLon=pts.at(i).lon;pts.at(i).act=true;if(typeof setPinIdx==='function')setPinIdx(i);renderPts();if(typeof map!=='undefined'&&map.setCenter)map.setCenter(new Array(cLat,cLon));draw();await calc();}else if(st)st.textContent='Адрес не найден';
