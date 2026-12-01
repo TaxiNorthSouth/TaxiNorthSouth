@@ -55,7 +55,7 @@ async function findAdr(i,keepTxt){
   if(st&&!actId)st.textContent='🔍 Ищу...';
   var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55),ct=pol?'Полевской':'Екатеринбург',altPol=!pol;
   async function gs(qry){
-    try{var r=await fetch('https://yandex.ru,{signal:AbortSignal.timeout(3500)});if(r.ok){var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}}catch(e){}
+    try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry),{signal:AbortSignal.timeout(3500)});if(r.ok){var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}}catch(e){}
     try{var r2=await fetch('https://openstreetmap.org,{signal:AbortSignal.timeout(3000)});var j2=await r2.json();if(j2&&j2.length)return {lat:parseFloat(j2.at(0).lat),lon:parseFloat(j2.at(0).lon),nm:j2.at(0).display_name.split(',').slice(0,2).join(', ')};}catch(e){}
     return null;
   }
