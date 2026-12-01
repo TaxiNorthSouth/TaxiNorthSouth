@@ -1,5 +1,5 @@
 var yxBlocked=false;
-var cLat=56.8389,cLon=60.6057,z=15;
+var lp=JSON.parse(localStorage.getItem('ns_lp')||'null');var cLat=lp?lp.lat:56.4450,cLon=lp?lp.lon:60.1850,z=15;function saveLp(la,lo){if(la>1&&lo>1)localStorage.setItem('ns_lp',JSON.stringify({lat:la,lon:lo}));}
 var freeCars=new Array(),carPt=null;
 var w=document.getElementById('w');
 var ly=document.getElementById('ly');
@@ -76,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v1.67 z'+z;
+  if(s2)s2.textContent='v1.69 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
