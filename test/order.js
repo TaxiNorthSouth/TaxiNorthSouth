@@ -129,41 +129,30 @@ function closeCab(){
   syncAuthPhone();
 }
 async function loadCab(){
-  var ph=document.getElementById('cabPh').value.trim();
-  var d10=ph.replace(/\D/g,'').slice(-10);
+  var ph=document.getElementById('cabPh').value.trim(),d10=ph.replace(/\D/g,'').slice(-10);
   if(d10.length<10)return;
   localStorage.setItem('ns_ph',ph);syncAuthPhone();
+  var lr=document.getElementById('cabLoginRow'),lo=document.getElementById('cabLogoutBtn');
+  if(lr)lr.style.display='none';if(lo)lo.style.display='block';
   var body=document.getElementById('cabBody');
-  body.textContent='⏳ Загружаем данные...';
+  var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');
+  if(cch&&cch.d10===d10&&typeof renderCab==='function')renderCab(cch.data);
+  else if(body)body.textContent='⏳ Загружаем данные...';
   try{
-    var r=await fetch('./cabs.json?t='+Date.now());
+    var r=await fetch('/cabs.json?t='+Date.now());
     if(r.ok){var all=await r.json(),hit=Reflect.get(all,d10);if(hit){renderCab(hit);return;}}
   }catch(e){}
   curCabRid=String(Date.now()%9000+1000);
   await sendCh({act:'cab',rid:curCabRid,ph:ph});
-  setTimeout(()=>{if(curCabRid){body.textContent='Поездок по номеру не найдено';curCabRid='';}},6000);
+  setTimeout(()=>{if(curCabRid){if(body&&!body.querySelector('div'))body.textContent='Поездок по номеру не найдено';curCabRid='';}},6000);
 }
 function logoutCab(){
-  localStorage.removeItem('ns_ph');curCabRid='';
+  localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');curCabRid='';
+  var lr=document.getElementById('cabLoginRow'),lo=document.getElementById('cabLogoutBtn');
+  if(lr)lr.style.display='flex';if(lo)lo.style.display='none';
+  var body=document.getElementById('cabBody');if(body)body.textContent='Введите номер телефона для просмотра истории поездок.';
   var ci=document.getElementById('cabPh');if(ci)ci.value='+7';
   var pi=document.getElementById('phInp');if(pi)pi.value='';
   var pr=document.getElementById('phRow');if(pr)pr.style.display='flex';
-  var b=document.getElementById('cabBody');if(b)b.textContent='Введите номер телефона для входа';
   syncAuthPhone();
 }
-
-var waitT0=0,waitIv=null;
-function startWaitTimer(){if(waitIv)return;waitT0=Date.now();var wb=document.getElementById('waitBox');if(wb)wb.style.display='block';waitIv=setInterval(()=>{var wb2=document.getElementById('waitBox');if(!wb2)return;var sec=Math.floor((Date.now()-waitT0)/1000);if(sec<=180){var rem=180-sec,mm=Math.floor(rem/60),ss=String(rem%60).padStart(2,'0');wb2.textContent='⏱ Бесплатное ожидание: '+mm+':'+ss;}else{var ex=sec-180,pay=Math.ceil(ex/60)*5;wb2.textContent='💰 Платное ожидание: +'+pay+' ₽';}},1000);}
-function stopWaitTimer(){if(waitIv){clearInterval(waitIv);waitIv=null;}waitT0=0;var wb=document.getElementById('waitBox');if(wb)wb.style.display='none';}
-function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!txt)return;cb.style.display='block';var d=document.createElement('div');d.style.marginBottom='4px';d.innerHTML='<b>'+who+':</b> '+txt.replace(/</g,'&lt;');cb.appendChild(d);cb.scrollTop=cb.scrollHeight;}
-async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!actId)return;var txt=inp.value.trim();if(!txt)return;inp.value='';addChatMsg('Вы',txt);await sendCh({act:'chat',oid:Number(actId),txt:txt});}
-async function sendReroute(){if(!actId)return;await calc();var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2)return;await sendCh({act:'reroute',oid:Number(actId),to:ok.slice(1).map(x=>x.txt).join(' -> '),km:lastKm,min:lastMin,pkm:lastP});if(st)st.textContent='📨 Новый маршрут отправлен водителю ('+lastP+' ₽)';}
-
-
-function liftCard(f){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;
-var k=window.visualViewport?Math.max(0,window.innerHeight-window.visualViewport.height):0;
-var h=f?Math.max(k,Math.round(window.screen.height*0.36)):(k>80?k:0);cd.style.bottom=h+'px';
-if(h>0&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});}
-if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){liftCard(document.activeElement&&document.activeElement.tagName==='INPUT');});
-document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='INPUT')setTimeout(function(){liftCard(true);},180);});
-document.addEventListener('focusout',function(){setTimeout(function(){if(!document.activeElement||document.activeElement.tagName!=='INPUT')liftCard(false);},180);});
