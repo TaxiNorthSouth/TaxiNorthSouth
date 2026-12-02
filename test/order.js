@@ -161,3 +161,11 @@ function logoutCab(){
   var pr=document.getElementById('phRow');if(pr)pr.style.display='flex';
   syncAuthPhone();
 }
+
+function liftCard(f){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;
+var k=window.visualViewport?Math.max(0,window.innerHeight-window.visualViewport.height):0;
+var h=f?Math.max(k,Math.round(window.screen.height*0.36)):(k>80?k:0);cd.style.bottom=h+'px';
+if(h>0&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});}
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){liftCard(document.activeElement&&document.activeElement.tagName==='INPUT');});
+document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='INPUT')setTimeout(function(){liftCard(true);},180);});
+document.addEventListener('focusout',function(){setTimeout(function(){if(!document.activeElement||document.activeElement.tagName!=='INPUT')liftCard(false);},180);});
