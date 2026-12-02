@@ -152,4 +152,10 @@ function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!
 async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!actId)return;var txt=inp.value.trim();if(!txt)return;inp.value='';addChatMsg('Вы',txt);await sendCh({act:'chat',oid:Number(actId),txt:txt});}
 async function sendReroute(){if(!actId)return;await calc();var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2)return;await sendCh({act:'reroute',oid:Number(actId),to:ok.slice(1).map(x=>x.txt).join(' -> '),km:lastKm,min:lastMin,pkm:lastP});if(st)st.textContent='📨 Новый маршрут отправлен водителю ('+lastP+' ₽)';}
 
-if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;var kb=Math.max(0,window.innerHeight-window.visualViewport.height);cd.style.bottom=(kb>80?kb:0)+'px';cd.style.maxHeight=(kb>80?(window.visualViewport.height-12)+'px':'');cd.style.overflowY='auto';if(kb>80&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});});}
+function liftCard(f){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;
+var k=window.visualViewport?Math.max(0,window.innerHeight-window.visualViewport.height):0;
+var h=f?Math.max(k,Math.round(window.screen.height*0.36)):(k>80?k:0);cd.style.bottom=h+'px';
+if(h>0&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});}
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){liftCard(document.activeElement&&document.activeElement.tagName==='INPUT');});
+document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='INPUT')setTimeout(function(){liftCard(true);},180);});
+document.addEventListener('focusout',function(){setTimeout(function(){if(!document.activeElement||document.activeElement.tagName!=='INPUT')liftCard(false);},180);});
