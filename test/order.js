@@ -37,7 +37,7 @@ function addPt(){pts.push({lat:0,lon:0,txt:'',ok:false});renderPts();setPinIdx(p
 function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)setPinIdx(pts.length-1);renderPts();draw();calc();}}
 function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=document.getElementById('t'+k);if(el)el.classList.toggle('on',Number(k)===tar);});updPrices();}
 function updPrices(){
-  var lp=JSON.parse(localStorage.getItem('ns_lp')||'null'),gLat=(pts.at(0)&&pts.at(0).lat>1)?pts.at(0).lat:(cLat>1?cLat:(lp?lp.lat:0));
+  var lp=JSON.parse(localStorage.getItem('ns_gps')||'null'),gLat=(pts.at(0)&&pts.at(0).lat>1)?pts.at(0).lat:(cLat>1?cLat:(lp?lp.lat:0));
 var fr=((pts.at(0)&&pts.at(0).txt)||'').toLowerCase(),pol=fr.includes('полевск')||(gLat>1&&gLat<56.55);
 var ct=(pol||/зелен|ялунин|березов|черемуш/.test(q.toLowerCase().replace(/ё/g,'e')))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
 async function gs(qry){try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}catch(e){}return null;}
