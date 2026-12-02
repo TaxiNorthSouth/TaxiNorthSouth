@@ -37,10 +37,24 @@ function addPt(){pts.push({lat:0,lon:0,txt:'',ok:false});renderPts();setPinIdx(p
 function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)setPinIdx(pts.length-1);renderPts();draw();calc();}}
 function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=document.getElementById('t'+k);if(el)el.classList.toggle('on',Number(k)===tar);});updPrices();}
 function updPrices(){
-  var lp=JSON.parse(localStorage.getItem('ns_gps')||'null'),gLat=(pts.at(0)&&pts.at(0).lat>1)?pts.at(0).lat:(cLat>1?cLat:(lp?lp.lat:0));
-var fr=((pts.at(0)&&pts.at(0).txt)||'').toLowerCase(),pol=fr.includes('полевск')||(gLat>1&&gLat<56.55);
-var ct=(pol||/зелен|ялунин|березов|черемуш/.test(q.toLowerCase().replace(/ё/g,'e')))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
-async function gs(qry){try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}catch(e){}return null;}
+  var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(gLat>1&&gLat<56.55);
+  var t3=document.getElementById('t3'),t4=document.getElementById('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
+  var ok=pts.filter(function(p){return p&&p.lat&&p.lon;}),ic=0;
+  if(ok.length>=2&&lastKm>4){var hN=ok.some(function(p){return p.lat>=56.475;}),hS=ok.some(function(p){return p.lat<=56.455;}),oP=ok.some(function(p){return p.lat>56.53||p.lat<56.39||p.lon<60.12||p.lon>60.26;}),oE=ok.some(function(p){return p.lat>56.98||p.lat<56.70||p.lon<60.35||p.lon>60.85;});if(pol){if(oP)ic=Math.max(0,lastKm-4);else if(hN&&hS)ic=4;}else if(oE&&lastKm>12)ic=Math.max(0,lastKm-10);}
+  var cK=Math.max(0,lastKm-ic),st2=(pts.length-2),r5=function(x){return Math.round(x/5)*5;};
+  var v1=!pol?Math.max(100,r5(100+Math.max(0,cK-1)*13.9+ic*37+Math.max(0,lastMin-2.5)*3.6+st2*15)):Math.max(80,r5(80+Math.max(0,cK-0.5)*11.5+ic*37+Math.max(0,lastMin-1.5)*5.7+st2*10));
+  var v2=!pol?Math.max(115,r5(115+Math.max(0,cK-1)*15+ic*43+Math.max(0,lastMin-2)*3.5+st2*18)):Math.max(90,r5(90+Math.max(0,cK-0.5)*13+ic*43+Math.max(0,lastMin-1.5)*6.4+st2*15));
+  var v3=Math.max(160,r5(160+Math.max(0,cK-1)*18+ic*50+Math.max(0,lastMin-2)*8+st2*20)),v4=r5(v1*1.2),arr=new Array(v1,v2,v3,v4);
+  '1,2,3,4'.split(',').forEach(function(k,i){var v=arr.at(i),el=document.getElementById('p'+k);if(el)el.textContent=v+' ₽';if(Number(k)===tar)lastP=v;});
+  var icTag=ic>0?' (межгород '+Math.round(ic*10)/10+' км)':'';if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км'+icTag+' (~'+lastMin+' мин) · '+lastP+' ₽';
+  var pl=document.getElementById('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
+}
+
+async function findAdr(i,keepTxt){var lp=JSON.parse(localStorage.getItem("ns_gps")||"null"),gLat=(pts.at(0)&&pts.at(0).lat>1)?pts.at(0).lat:(cLat>1?cLat:(lp?lp.lat:0));
+  var el=document.getElementById('in'+i),q=(el?el.value:(pts.at(i)?pts.at(i).txt:'')).trim();if(!q)return;
+  if(st&&!actId)st.textContent='🔍 Ищу...';
+  var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55),ct=(pol||/зелен|ялунин|березов|черемуш/.test(q.toLowerCase().replace(/ё/g,'е')))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
+  async function gs(qry){try{var r=await fetch('https://'+'geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var g=fm.at(0).GeoObject,ps=g.Point.pos.split(' ');return {lat:parseFloat(ps.at(1)),lon:parseFloat(ps.at(0)),nm:g.name||qry};}}catch(e){}return null;}
   var hasCity=q.toLowerCase().includes('полевск')||q.toLowerCase().includes('екатеринбург');
   var it=hasCity?await gs(q):(await gs(ct+', '+q)||await gs((altPol?'Полевской':'Екатеринбург')+', '+q));
   if(it){var nm=it.nm||q;pts.at(i).lat=it.lat;pts.at(i).lon=it.lon;pts.at(i).ok=!actId;window.kbLockUntil=Date.now()+700;if(!keepTxt||document.activeElement!==document.getElementById('in'+i))pts.at(i).txt=nm;cLat=pts.at(i).lat;cLon=pts.at(i).lon;if(typeof saveLp==='function')saveLp(cLat,cLon);pts.at(i).act=true;if(typeof setPinIdx==='function')setPinIdx(i);renderPts();if(typeof map!=='undefined'&&map.setCenter)map.setCenter(new Array(cLat,cLon));draw();await calc();}else if(st)st.textContent='Адрес не найден';
