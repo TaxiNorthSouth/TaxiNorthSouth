@@ -109,15 +109,17 @@ if(st)st.textContent=msg||'Укажите адреса маршрута';}
 async function sendOrder(){
 if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
 
-  for(var idx=0;idx<pts.length;idx++){var inp=document.getElementById('in'+idx),val=(inp?inp.value:(pts.at(idx)?pts.at(idx).txt:'')).trim();if(val&&(!pts.at(idx).ok||!pts.at(idx).lat||pts.at(idx).txt!==val)){if(pts.at(idx))pts.at(idx).txt=val;await findAdr(idx);}}var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}var ph=(localStorage.getItem('ns_ph')||'').trim();if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}localStorage.setItem('ns_ph',ph);syncAuthPhone();actId=String(Date.now()%90000+10000);actOrds=actOrds.filter(function(x){return String(x.id)!==String(actId);});var tn=new Array('Эконом','Комфорт','Комфорт+','Доставка').at(selTar)||'Эконом',tp=(document.getElementById('p'+selTar)||{}).textContent||'';actOrds.push({id:String(actId),ts:Date.now(),tar:tn,prc:tp.replace(/\D/g,''),pts:JSON.parse(JSON.stringify(pts))});saveOrds();renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';var tn=tar===2?'Комфорт':(tar===3?'Комфорт+':(tar===4?'Доставка':'Эконом'));var tc=tar===2?'comfort':(tar===3?'business':(tar===4?'courier':'econom'));await sendCh({act:'new',oid:Number(actId),ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(x=>x.txt).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon});}
+  for(var idx=0;idx<pts.length;idx++){var inp=document.getElementById('in'+idx),val=(inp?inp.value:(pts.at(idx)?pts.at(idx).txt:'')).trim();if(val&&(!pts.at(idx).ok||!pts.at(idx).lat||pts.at(idx).txt!==val)){if(pts.at(idx))pts.at(idx).txt=val;await findAdr(idx);}}var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}var ph=(localStorage.getItem('ns_ph')||'').trim();if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}localStorage.setItem('ns_ph',ph);syncAuthPhone();actId=String(Date.now()%90000+10000);actOrds=actOrds.filter(function(x){return String(x.id)!==String(actId);});var tn=new Array('Эконом','Комфорт','Комфорт+','Доставка').at((tar-1))||'Эконом',tp=(document.getElementById('p'+(tar-1))||{}).textContent||'';actOrds.push({id:String(actId),ts:Date.now(),tar:tn,prc:tp.replace(/\D/g,''),pts:JSON.parse(JSON.stringify(pts))});saveOrds();renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';var tn=tar===2?'Комфорт':(tar===3?'Комфорт+':(tar===4?'Доставка':'Эконом'));var tc=tar===2?'comfort':(tar===3?'business':(tar===4?'courier':'econom'));await sendCh({act:'new',oid:Number(actId),ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(x=>x.txt).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon});}
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
 function openCab(){
   var bg=document.getElementById('cabBg');
   var pn=document.getElementById('cabPane');
   if(bg)bg.style.display='block';
   if(pn)setTimeout(()=>{pn.style.transform='translateX(0)';},10);
-  var sv=localStorage.getItem('ns_ph')||'';
-  if(sv){document.getElementById('cabPh').value=sv;loadCab();}
+  var sv=localStorage.getItem('ns_ph')||'',lr=document.getElementById('cabLoginRow'),lo=document.getElementById('cabLogoutBtn');
+  if(sv){document.getElementById('cabPh').value=sv;if(lr)lr.style.display='none';if(lo)lo.style.display='block';
+  var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&typeof renderCab==='function')renderCab(cch);loadCab();}
+  else{if(lr)lr.style.display='flex';if(lo)lo.style.display='none';}
 }
 function closeCab(){
   var bg=document.getElementById('cabBg');
