@@ -37,7 +37,7 @@ function addPt(){pts.push({lat:0,lon:0,txt:'',ok:false});renderPts();setPinIdx(p
 function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)setPinIdx(pts.length-1);renderPts();draw();calc();}}
 function setT(n){tar=Number(n)||1;'1,2,3,4'.split(',').forEach(k=>{var el=document.getElementById('t'+k);if(el)el.classList.toggle('on',Number(k)===tar);});updPrices();}
 function updPrices(){
-  var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);
+  var p0=pts.at(0)||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(((p0.lat>1?p0.lat:cLat)>1&&(p0.lat>1?p0.lat:cLat)<56.55));
   var t3=document.getElementById('t3'),t4=document.getElementById('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
   var ok=pts.filter(function(p){return p&&p.lat&&p.lon;}),ic=0;
   if(ok.length>=2&&lastKm>4){var hN=ok.some(function(p){return p.lat>=56.475;}),hS=ok.some(function(p){return p.lat<=56.455;}),oP=ok.some(function(p){return p.lat>56.53||p.lat<56.39||p.lon<60.12||p.lon>60.26;}),oE=ok.some(function(p){return p.lat>56.98||p.lat<56.70||p.lon<60.35||p.lon>60.85;});if(pol){if(oP)ic=Math.max(0,lastKm-4);else if(hN&&hS)ic=4;}else if(oE&&lastKm>12)ic=Math.max(0,lastKm-10);}
@@ -152,4 +152,4 @@ function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!
 async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!actId)return;var txt=inp.value.trim();if(!txt)return;inp.value='';addChatMsg('Вы',txt);await sendCh({act:'chat',oid:Number(actId),txt:txt});}
 async function sendReroute(){if(!actId)return;await calc();var ok=pts.filter(p=>p&&p.lat&&p.lon);if(ok.length<2)return;await sendCh({act:'reroute',oid:Number(actId),to:ok.slice(1).map(x=>x.txt).join(' -> '),km:lastKm,min:lastMin,pkm:lastP});if(st)st.textContent='📨 Новый маршрут отправлен водителю ('+lastP+' ₽)';}
 
-if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;var kb=Math.max(0,window.innerHeight-window.visualViewport.height);cd.style.paddingBottom=(kb>80?(kb+16):16)+'px';if(kb>80&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});});}
+if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){var bx=document.getElementById('ptsBox'),cd=bx?bx.parentElement:null;if(!cd)return;var kb=Math.max(0,window.innerHeight-window.visualViewport.height);cd.style.bottom=(kb>80?kb:0)+'px';cd.style.maxHeight=(kb>80?(window.visualViewport.height-12)+'px':'');cd.style.overflowY='auto';if(kb>80&&document.activeElement&&document.activeElement.scrollIntoView)document.activeElement.scrollIntoView({block:'center'});});}
