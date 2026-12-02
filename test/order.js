@@ -90,9 +90,8 @@ saveOrds();renderPts();draw();syncChannel();}
 function new2ndOrd(){if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
 actId=null;carPt=null;stopWaitTimer();setSearchUI(false);setRideUI(false,null);
 var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}
-var p1=actOrds.length?actOrds.at(0).pts.at(0):null,sLat=(p1&&p1.lat>1)?p1.lat:cLat,sLon=(p1&&p1.lon>1)?p1.lon:cLon;
-pts=new Array({lat:sLat,lon:sLon,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
-lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();if(sLat>1)revGeo(0);if(typeof getGps==='function')getGps();
+pts=new Array({lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
+lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();
 if(st)st.textContent='Новый заказ (2-я машина): укажите адреса';}
 function resetOrderUI(msg){var rm=String(actId||'');
 actOrds=actOrds.filter(function(x){return String(x.id)!==rm;});
