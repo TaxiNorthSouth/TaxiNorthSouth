@@ -1,4 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
+var gpsMid=null,userDragged=false;
 var yxBlocked=false;
 var cLat=56.8389,cLon=60.6057,z=15;
 var freeCars=new Array(),carPt=null;
