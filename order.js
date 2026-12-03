@@ -89,10 +89,10 @@ actOrds.forEach(function(it,i){var on=String(it.id)===String(actId);
 var bg=on?'#facc15':'#f3f4f6',bd=on?'#ca8a04':'#d1d5db';
 h+='<button type="button" onclick="selOrd('+q+it.id+q+')" ';
 h+='style="padding:6px 10px;border-radius:10px;border:1px solid '+bd;
-h+=';background:'+bg+';font-weight:700;font-size:13px;">🚕 #'+(i+1)+'</button>';});
+h+=';background:'+bg+';font-weight:800;font-size:16px;">🚕 #'+(i+1)+'</button>';});
 if(actOrds.length<2){h+='<button type="button" onclick="new2ndOrd()" ';
 h+='style="padding:6px 10px;border-radius:10px;border:1px solid #d1d5db;';
-h+='background:#fff;font-weight:700;font-size:13px;">+ Ещё машину</button>';}
+h+='background:#fff;font-weight:800;font-size:16px;">+ Ещё машину</button>';}
 bar.innerHTML=h;}
 function selOrd(id){var cur=actOrds.find(function(x){return String(x.id)===String(id);});
 if(!cur)return;actId=String(cur.id);carPt=null;pts=JSON.parse(JSON.stringify(cur.pts));
