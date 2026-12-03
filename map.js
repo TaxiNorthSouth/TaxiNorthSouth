@@ -76,7 +76,7 @@ function draw(){
       addPin(carPt.lat,carPt.lon,'🚖');
   }
   var s2=document.getElementById('st2');
-  if(s2)s2.textContent='v2.19 z'+z;
+  if(s2)s2.textContent='v2.20 z'+z;
 }
 function zm(d){
   z=Math.max(10,Math.min(18,z+d));draw();
@@ -121,7 +121,7 @@ w.addEventListener('touchmove',function(e){
 function getGps(move,man){if(typeof actId!=='undefined'&&actId)move=false;
   if(!navigator.geolocation)return;
   var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData;
-  if(tg&&!man&&!localStorage.getItem('ns_tg_geo_ok')){try{var lg=JSON.parse(localStorage.getItem('ns_last_gps')||'null');if(lg&&lg.lat&&lg.lon){cLat=lg.lat;cLon=lg.lon;if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){pts.at(0).lat=cLat;pts.at(0).lon=cLon;if(typeof revGeo==='function')revGeo(0);}draw();}}catch(e){}return;}
+  if(!man&&!localStorage.getItem('ns_tg_geo_ok')){try{var lg=JSON.parse(localStorage.getItem('ns_last_gps')||'null');if(lg&&lg.lat&&lg.lon){cLat=lg.lat;cLon=lg.lon;if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){pts.at(0).lat=cLat;pts.at(0).lon=cLon;if(typeof revGeo==='function')revGeo(0);}draw();}}catch(e){}return;}
   if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
   userDragged=false;var done=false,best=99999,t0=Date.now();
   gpsWid=navigator.geolocation.watchPosition(function(p){
