@@ -123,7 +123,7 @@ function getGps(move,man){if(typeof actId!=='undefined'&&actId)move=false;
 if(!navigator.geolocation)return;
 var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData;
 if(!man&&!localStorage.getItem('ns_tg_geo_ok')){try{var lg=JSON.parse(localStorage.getItem('ns_last_gps')||'null');if(lg&&lg.lat&&lg.lon){cLat=lg.lat;cLon=lg.lon;if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){pts.at(0).lat=cLat;pts.at(0).lon=cLon;if(typeof revGeo==='function')revGeo(0);}draw();}}catch(e){}return;}
-if(move&&userPos&&gpsWid!==null){map.setCenter(userPos,17,{duration:250});if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);return;}if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
+if(move&&window._uPos&&gpsWid!==null){map.setCenter(window._uPos,17,{duration:250});if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);return;}if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
 userDragged=false;var done=false,best=99999,t0=Date.now();
 gpsWid=navigator.geolocation.watchPosition(function(p){
 var acc=p.coords.accuracy||999;
