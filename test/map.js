@@ -120,11 +120,11 @@ if(nd/pDist>1.25){zm(1);pDist=nd;}
 else if(nd/pDist<0.8){zm(-1);pDist=nd;}
 }
 },{passive:true});
-function getGps(move,man){var _tg=!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData);if(_tg&&move){if(!window.uPos){try{var _p=JSON.parse(localStorage.getItem('ns_lp')||'null');if(_p&&_p.lat&&_p.lon)window.uPos=[_p.lat,_p.lon];}catch(e){}}if(window.uPos){clat=window.uPos[0];clon=window.uPos[1];z=17;saveLp(clat,clon);window.uPos=[clat,clon];if(typeof pts!=='undefined'&&pts[0]){pts[0].lat=clat;pts[0].lon=clon;if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);}if(typeof draw==='function')draw();return;}}if(typeof actId!=='undefined'&&actId)move=false;
+function getGps(move,man){if(typeof actId!=='undefined'&&actId)move=false;
 if(!navigator.geolocation)return;
 var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData;
 if(!man&&!localStorage.getItem('ns_tg_geo_ok')){try{var lg=JSON.parse(localStorage.getItem('ns_last_gps')||'null');if(lg&&lg.lat&&lg.lon){cLat=lg.lat;cLon=lg.lon;if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){pts.at(0).lat=cLat;pts.at(0).lon=cLon;if(typeof revGeo==='function')revGeo(0);}draw();}}catch(e){}return;}
-if(move&&window._uPos&&gpsWid!==null){map.setCenter(window._uPos,17,{duration:250});if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);return;}if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
+function _goU(la,lo){window.uPos=[la,lo];clat=la;clon=lo;z=17;saveLp(clat,clon);try{localStorage.setItem('ns_tg_geo_ok','1');localStorage.setItem('ns_last_gps',JSON.stringify({lat:clat,lon:clon}));}catch(e){}if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){pts.at(0).lat=clat;pts.at(0).lon=clon;if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);}draw();}if(tg&&move&&window.uPos){_goU(window.uPos[0],window.uPos[1]);return;}var _lm=tg&&window.Telegram.WebApp.LocationManager;if(_lm&&move){try{_lm.init(function(){if(_lm.isInited&&_lm.isLocationAvailable){_lm.getLocation(function(l){if(l&&l.latitude&&l.longitude)_goU(l.latitude,l.longitude);});}});}catch(e){}}if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
 userDragged=false;var done=false,best=99999,t0=Date.now();
 gpsWid=navigator.geolocation.watchPosition(function(p){
 var acc=p.coords.accuracy||999;
