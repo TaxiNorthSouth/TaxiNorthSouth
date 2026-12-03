@@ -122,7 +122,7 @@ else if(nd/pDist<0.8){zm(-1);pDist=nd;}
 var gpsWid=null;
 function getGps(move){
 if(!navigator.geolocation)return;
-if(move&&userPos&&gpsWid!==null){map.setCenter(userPos,17,{duration:250});if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);return;}if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
+if(move&&window._uPos&&gpsWid!==null){map.setCenter(window._uPos,17,{duration:250});if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);return;}if(gpsWid!==null){navigator.geolocation.clearWatch(gpsWid);gpsWid=null;}
 var best=99999,t0=Date.now();
 gpsWid=navigator.geolocation.watchPosition(function(p){
 var acc=p.coords.accuracy||999;
