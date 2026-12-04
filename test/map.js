@@ -71,7 +71,7 @@ pts.forEach(function(p,i){
 if(p&&p.lat&&p.lon)
 addPin(p.lat,p.lon,i===0?'🟢':'🔴');
 });
-if(!actId&&freeCars)
+if((typeof actId==='undefined'||!actId)&&freeCars)
 freeCars.forEach(function(c){
 if(c&&c.lat&&c.lon)addPin(c.lat,c.lon,'🚕');
 });
@@ -79,7 +79,7 @@ if(carPt&&carPt.lat)
 addPin(carPt.lat,carPt.lon,'🚖');
 }
 var s2=document.getElementById('st2');
-if(s2)s2.textContent='v2.20 z'+z;
+if(s2)s2.textContent='v2.50 z'+z;
 }
 function zm(d){
 z=Math.max(10,Math.min(18,z+d));draw();
@@ -125,7 +125,7 @@ function getGps(move,man){if(typeof actId!=='undefined'&&actId)move=false;
 if(!navigator.geolocation)return;
 var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData;
 if(!man&&!localStorage.getItem('ns_tg_geo_ok')){try{var lg=JSON.parse(localStorage.getItem('ns_last_gps')||'null');if(lg&&lg.lat&&lg.lon){cLat=lg.lat;cLon=lg.lon;if(move&&!actId&&typeof pts!=='undefined'&&pts.at(0)){pts.at(0).lat=cLat;pts.at(0).lon=cLon;if(typeof revGeo==='function')revGeo(0);}draw();}}catch(e){}return;}
-if(window.uPos){clat=window.uPos[0];clon=window.uPos[1];z=17;saveLp(clat,clon);if(!actId&&typeof pts!=='undefined'&&pts[0]){pts[0].lat=clat;pts[0].lon=clon;pts[0].txt='';var i0=document.getElementById('in0');if(i0)i0.value='';if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);if(typeof renderPts==='function')renderPts();}draw();return;}
+if(window.uPos){clat=window.uPos[0];clon=window.uPos[1];z=17;saveLp(clat,clon);if((typeof actId==='undefined'||!actId)&&typeof pts!=='undefined'&&pts[0]){pts[0].lat=clat;pts[0].lon=clon;pts[0].txt='';var i0=document.getElementById('in0');if(i0)i0.value='';if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);if(typeof renderPts==='function')renderPts();}draw();return;}
 userDragged=false;var done=false,best=99999,t0=Date.now();
 gpsWid=navigator.geolocation.watchPosition(function(p){
 var acc=p.coords.accuracy||999;
