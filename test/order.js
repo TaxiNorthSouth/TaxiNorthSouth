@@ -97,11 +97,11 @@ h+='background:#fff;font-weight:700;font-size:13px;">+ Ещё машину</butt
 bar.innerHTML=h;}
 function selOrd(id){var cur=actOrds.find(function(x){return String(x.id)===String(id);});
 if(!cur)return;actId=String(cur.id);carPt=null;pts=JSON.parse(JSON.stringify(cur.pts));
-saveOrds();if(typeof setRideUI==='function')setRideUI(true,cur.st||'new');var cb=document.getElementById('cancelBtn');if(cb){cb.style.display='block';}renderPts();draw();syncChannel();}
+saveOrds();var _st=cur.st||'new';if(typeof setRideUI==='function')setRideUI(true,_st);var dc=document.getElementById('drvCard');if(dc)dc.style.display=(_st==='acc'||_st==='arr'||_st==='ride')?'block':'none';var cb=document.getElementById('cancelBtn');if(cb)cb.style.display=(_st==='new'||_st==='acc'||_st==='arr')?'block':'none';renderPts();draw();syncChannel();}
 function new2ndOrd(){if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
 actId=null;carPt=null;if(typeof stopWait==='function')stopWait();setSearchUI(false);setRideUI(false,null);
 var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}
-var _u=window.uPos||(function(){try{var g=JSON.parse(localStorage.getItem('ns_last_gps')||'null');return g&&g.lat?[g.lat,g.lon]:null;}catch(e){return null;}})();var _la=_u?_u[0]:0,_lo=_u?_u[1]:0;pts=new Array({lat:_la,lon:_lo,txt:'',ok:!!_u},{lat:0,lon:0,txt:'',ok:false});if(_u){clat=_la;clon=_lo;z=17;if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);}
+var _u=window.uPos||(function(){try{var g=JSON.parse(localStorage.getItem('ns_last_gps')||'null');return g&&g.lat?[g.lat,g.lon]:null;}catch(e){return null;}})();var _la=_u?_u[0]:0,_lo=_u?_u[1]:0;pts=new Array({lat:_la,lon:_lo,txt:'',ok:!!_u},{lat:0,lon:0,txt:'',ok:false});var dc=document.getElementById('drvCard');if(dc)dc.style.display='none';if(_u){clat=_la;clon=_lo;z=17;if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);}
 lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();
 if(st)st.textContent='Новый заказ (2-я машина): укажите адреса';}
 function resetOrderUI(msg){var rm=String(actId||'');
