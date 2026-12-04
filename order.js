@@ -1,5 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-try{if(!localStorage.getItem('ns_v257')){localStorage.removeItem('ns_ords');localStorage.setItem('ns_v257','1');}}catch(e){}
+try{if(!localStorage.getItem('ns_v258')){localStorage.removeItem('ns_ords');localStorage.setItem('ns_v258','1');}}catch(e){}
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var pts=new Array({lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''});
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=80,pinIdx=0,curCabRid='';
