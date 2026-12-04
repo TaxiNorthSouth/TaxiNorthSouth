@@ -81,9 +81,10 @@ function sendOut(){if(!actId)return;var b=document.getElementById('outBtn');if(b
 var actOrds=JSON.parse(localStorage.getItem('ns_ords')||'null')||new Array();
 if(!actOrds.length&&actId){actOrds=new Array({id:String(actId),ts:Date.now(),pts:pts});}
 function cleanGhostOrds(){try{var now=Date.now();actOrds=(actOrds||[]).filter(function(x){return x&&x.id&&x.st!=='canc'&&x.st!=='done'&&(!x.ts||(now-Number(x.ts))<7200000);});if(actId&&!actOrds.some(function(x){return String(x.id)===String(actId);})){actId=actOrds.length?String(actOrds[0].id):null;}saveOrds();}catch(e){}}
+function cleanGhostOrds(){try{var now=Date.now();actOrds=(actOrds||[]).filter(function(x){return x&&x.id&&x.st!=='canc'&&x.st!=='done'&&(!x.ts||(now-Number(x.ts))<7200000);});if(actId&&!actOrds.some(function(x){return String(x.id)===String(actId);})){actId=actOrds.length?String(actOrds[0].id):null;}saveOrds();}catch(e){}}
 function saveOrds(){localStorage.setItem('ns_ords',JSON.stringify(actOrds));
 var cur=actOrds.find(function(x){return String(x.id)===String(actId);});
-if(cur)localStorage.setItem('ns_ord',JSON.stringify(cur));else localStorage.removeItem('ns_ord');cleanGhostOrds();renderOrdsBar();if(typeof updActBadge==='function')updActBadge();}
+if(cur)localStorage.setItem('ns_ord',JSON.stringify(cur));else localStorage.removeItem('ns_ord');cleanGhostOrds();cleanGhostOrds();renderOrdsBar();if(typeof updActBadge==='function')updActBadge();}
 function renderOrdsBar(){var bar=document.getElementById('ordsBar');
 if(!bar)return;if(!actOrds.length){bar.style.display='none';return;}
 bar.style.display='flex';var h='',q=String.fromCharCode(39);
@@ -99,7 +100,7 @@ bar.innerHTML=h;}
 function selOrd(id){var cur=actOrds.find(function(x){return String(x.id)===String(id);});
 if(!cur)return;actId=String(cur.id);carPt=null;pts=JSON.parse(JSON.stringify(cur.pts));
 saveOrds();var _st=cur.st||'new';if(typeof setRideUI==='function')setRideUI(true,_st);var dc=document.getElementById('drvCard');if(dc)dc.style.display=(_st==='acc'||_st==='arr'||_st==='ride')?'block':'none';var cb=document.getElementById('cancelBtn');if(cb)cb.style.display=(_st==='new'||_st==='acc'||_st==='arr')?'block':'none';renderPts();draw();syncChannel();}
-function new2ndOrd(){cleanGhostOrds();if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
+function new2ndOrd(){cleanGhostOrds();cleanGhostOrds();if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
 actId=null;carPt=null;if(typeof stopWait==='function')stopWait();setSearchUI(false);setRideUI(false,null);
 var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}
 var _u=window.uPos||(function(){try{var g=JSON.parse(localStorage.getItem('ns_last_gps')||'null');return g&&g.lat?[g.lat,g.lon]:null;}catch(e){return null;}})();var _la=_u?_u[0]:0,_lo=_u?_u[1]:0;pts=new Array({lat:_la,lon:_lo,txt:'',ok:!!_u},{lat:0,lon:0,txt:'',ok:false});var dc=document.getElementById('drvCard');if(dc)dc.style.display='none';if(_u){clat=_la;clon=_lo;z=17;if(typeof setPinIdx==='function')setPinIdx(0);if(typeof revGeo==='function')revGeo(0);}
