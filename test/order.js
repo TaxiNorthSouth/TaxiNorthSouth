@@ -97,11 +97,11 @@ h+='background:#fff;font-weight:700;font-size:13px;">+ Ещё машину</butt
 bar.innerHTML=h;}
 function selOrd(id){var cur=actOrds.find(function(x){return String(x.id)===String(id);});
 if(!cur)return;actId=String(cur.id);carPt=null;pts=JSON.parse(JSON.stringify(cur.pts));
-saveOrds();renderPts();draw();syncChannel();}
+saveOrds();if(typeof setRideUI==='function')setRideUI(true,curSt);var cb=document.getElementById('cancelBtn');if(cb){cb.style.display='block';}renderPts();draw();syncChannel();}
 function new2ndOrd(){if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
 actId=null;carPt=null;if(typeof stopWait==='function')stopWait();setSearchUI(false);setRideUI(false,null);
 var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}
-pts=new Array({lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
+var _u=window.uPos||(function(){try{var g=JSON.parse(localStorage.getItem('ns_last_gps')||'null');return g&&g.lat?[g.lat,g.lon]:null;}catch(e){return null;}})();var _la=_u?_u[0]:0,_lo=_u?_u[1]:0;pts=new Array({lat:_la,lon:_lo,txt:'',ok:!!_u},{lat:0,lon:0,txt:'',ok:false});if(_u){clat=_la;clon=_lo;z=17;if(typeof revGeo==='function')revGeo(0);}
 lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();
 if(st)st.textContent='Новый заказ (2-я машина): укажите адреса';}
 function resetOrderUI(msg){var rm=String(actId||'');
@@ -168,4 +168,3 @@ if(h>0&&document.activeElement&&document.activeElement.scrollIntoView)document.a
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){liftCard(document.activeElement&&document.activeElement.tagName==='INPUT');});
 document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='INPUT')setTimeout(function(){liftCard(true);},180);});
 document.addEventListener('focusout',function(){setTimeout(function(){if(!document.activeElement||document.activeElement.tagName!=='INPUT')liftCard(false);},180);});
-setInterval(function(){try{var ords=JSON.parse(localStorage.getItem('ns_ords')||'[]')||[];var has=(typeof actId!=='undefined'&&actId)||ords.length>0;var b=document.getElementById('nsCancelBar');if(has&&!b){b=document.createElement('button');b.id='nsCancelBar';b.style.cssText='position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:9999;background:#e53935;color:#fff;border:none;border-radius:14px;padding:10px 18px;font-weight:700;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.3);';b.textContent='❌ Отменить активный заказ';b.onclick=function(){if(typeof cancelOrd==='function'){cancelOrd();}localStorage.removeItem('ns_ords');if(typeof actId!=='undefined')actId=null;b.remove();location.reload();};document.body.appendChild(b);}else if(!has&&b){b.remove();}}catch(e){}},1200);
