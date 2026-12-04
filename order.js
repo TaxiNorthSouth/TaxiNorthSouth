@@ -1,5 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-try{if(!localStorage.getItem('ns_v256')){localStorage.removeItem('ns_ords');localStorage.setItem('ns_v256','1');}}catch(e){}
+try{if(!localStorage.getItem('ns_v257')){localStorage.removeItem('ns_ords');localStorage.setItem('ns_v257','1');}}catch(e){}
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var pts=new Array({lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''});
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=80,pinIdx=0,curCabRid='';
@@ -9,7 +9,7 @@ var dragIdx=-1;
 var typTmr=null;
 var typTmr=null;
 function onInp(i,el){
-if(pts.at(i)){pts.at(i).ok=false;window.kbLockUntil=Date.now()+700;pts.at(i).txt=el.value;}
+if(pts.at(i)){pts.at(i).ok=false;window.kbLockUntil=Date.now()+700;pts.at(i).txt=el.value;pts.at(i).manual=true;}
 if(i===pts.length-1){var pb=document.getElementById('pl'+i);if(pb)pb.style.display=el.value.trim()?'inline-flex':'none';}
 clearTimeout(typTmr);
 if(el.value.trim().length>=4){typTmr=setTimeout(function(){if(pts.at(i)&&!pts.at(i).ok)findAdr(i,true);},1600);}
