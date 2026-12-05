@@ -12,7 +12,7 @@ button{width:100%;padding:14px;border:none;border-radius:11px;font-size:16px;fon
 <div style="display:flex;gap:6px"><button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="toggleCab()">📊 Кабинет</button><button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="logout()">Выйти</button></div></div>
 <button id="lineBtn" class="g" onclick="toggleLine()">🟢 Выйти на линию</button></div><div id="cabBox" class="card" style="display:none"></div><div id="actBox"></div><div id="feedBox"></div></div>
 <script>
-var N_IN="https://ntfy.sh/taxi_ns_in_80252",N_OUT="https://ntfy.sh/taxi_ns_drv_",drv=null,onLine=false,seen={},curLat=0,curLon=0;
+var N_IN="https://ntfy.sh/taxi_ns_in_80252",N_OUT="https://ntfy.sh/taxi_ns_drv_",curLon=0;
 function fmtPh(el){var v=el.value.replace(/[^\d+]/g,'');if(!v||v==='8'||v==='7')v='+7';else if(v[0]==='8'||v[0]==='7')v='+7'+v.slice(1);else if(!v.startsWith('+7'))v='+7'+v.replace(/^\+*/,'');el.value=v.slice(0,12);}
 async function sendCh(obj){try{await fetch(N_IN,{method:"POST",body:JSON.stringify(obj)});}catch(e){}}
 function speakOrder(o){try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+", подача "+o.fr);u.lang="ru-RU";speechSynthesis.speak(u);}catch(e){}try{if(window.AndroidDriver)window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){}}
