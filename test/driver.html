@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Север-Юг Водитель</title><style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#0f172a;color:#f8fafc;padding:12px}
+.card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:17px;margin:8px 0}
+button{width:100%;padding:14px;border:none;border-radius:11px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}
+.g{background:#16a34a;color:#fff}.r{background:#dc2626;color:#fff}.y{background:#eab308;color:#0f172a}.b{background:#2563eb;color:#fff}.gr{background:#334155;color:#cbd5e1}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.prc{font-size:24px;font-weight:800;color:#4ade80}
+.muted{color:#94a3b8;font-size:13px}.adr{font-size:16px;margin:6px 0;line-height:1.35}
+</style></head><body>
+<div id="authBox" class="card"><div style="font-size:20px;font-weight:800">🚕 Север-Юг Водитель</div><div class="muted">Вход по номеру телефона из базы</div>
+<input id="phInp" type="tel" placeholder="+7 900 000-00-00"><button class="y" onclick="doLogin()">Войти на смену</button><div id="authMsg" class="muted" style="margin-top:8px"></div></div>
+<div id="workBox" style="display:none"><div class="card"><div class="top"><div><b id="drvName" style="font-size:18px"></b><div class="muted" id="drvCar"></div></div><button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="logout()">Выйти</button></div>
+<button id="lineBtn" class="g" onclick="toggleLine()">🟢 Выйти на линию</button><div class="muted" id="statLine" style="margin-top:8px"></div></div>
+<div id="actBox"></div><div id="feedBox"></div></div>
+<script>
+var TOK="8202523047:AAGaFyk8aY9k1i_3agxP9wRZ6uU4K5QJu84",CH="-1005956653266",RAW="https://raw.githubusercontent.com/magasinsu/TaxiNorthSouth/main/",drv=null,onLine=false,seen={},curLat=0,curLon=0;
+function speakOrder(o){try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+", подача "+o.fr);u.lang="ru-RU";speechSynthesis.speak(u);}catch(e){}try{if(window.AndroidDriver)window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){}}
+async function sendCh(obj){var u="https://telegram.org"+TOK+"/sendMessage?chat_id="+CH+"&text="+encodeURIComponent(JSON.stringify(obj));try{await fetch(u);}catch(e){}}
+async function doLogin(){var ph=document.getElementById("phInp").value.trim();if(!ph)return;var rid=String(Date.now());document.getElementById("authMsg").textContent="⏳ Проверяем номер...";await sendCh({act:"drv_login",ph:ph,rid:rid});
+for(var i=0;i<12;i++){await new Promise(r=>setTimeout(r,800));try{var r=await fetch(RAW+"drv_"+rid+".json?t="+Date.now());if(r.ok){var d=await r.json();if(d.ok){drv=d;localStorage.setItem("ns_drv",JSON.stringify(d));showWork();return;}else{document.getElementById("authMsg").textContent="❌ "+(d.err||"Ошибка");return;}}}catch(e){}}
+document.getElementById("authMsg").textContent="⚠️ Нет ответа от бота, попробуйте ещё раз";}
+function showWork(){document.getElementById("authBox").style.display="none";document.getElementById("workBox").style.display="block";document.getElementById("drvName").textContent=drv.name;document.getElementById("drvCar").textContent=drv.car;document.getElementById("statLine").textContent="Выполнено поездок: "+drv.trips+" · Сумма: "+drv.sum+" ₽";onLine=!!drv.on_line;updLineBtn();pollFeed();}
+function logout(){localStorage.removeItem("ns_drv");location.reload();}
+function updLineBtn(){var b=document.getElementById("lineBtn");b.className=onLine?"r":"g";b.textContent=onLine?"🔴 Уйти с линии (Вы в эфире)":"🟢 Выйти на линию";}
+async function toggleLine(){onLine=!onLine;updLineBtn();await sendCh({act:"drv_line",did:drv.code,on:onLine?1:0,lat:curLat,lon:curLon});}
+function openNavi(o){var u="yandexnavi://build_route_on_map?lat_to="+(o.lat1||"")+"&lon_to="+(o.lon1||"");location.href=u;}
+async function takeOrd(oid){await sendCh({act:"drv_take",oid:oid,did:drv.code});}
+async function setSt(oid,st){await sendCh({act:"drv_st",oid:oid,st:st,did:drv.code});}
+async function pollFeed(){if(!drv)return;try{var r=await fetch(RAW+"drv_feed.json?t="+Date.now());if(r.ok){var f=await r.json();renderFeed(f);}}catch(e){}setTimeout(pollFeed,3000);}
+function renderFeed(f){var ab=document.getElementById("actBox"),fb=document.getElementById("feedBox"),my=(f.active||[]).find(x=>String(x.did)===String(drv.code));
+if(my){fb.innerHTML="";var nxt=my.st==="taken"?"<button class='y' onclick='setSt("+my.oid+","arrived")'>📍 На месте</button>":my.st==="arrived"?"<button class='g' onclick='setSt("+my.oid+","riding")'>🚀 Поехали</button>":"<button class='g' onclick='setSt("+my.oid+","done")'>🏁 Завершить поездку</button>";
+ab.innerHTML="<div class='card' style='border:2px solid #eab308'><div class='top'><b>Заказ #"+my.oid+"</b><span class='prc'>"+my.p+" ₽</span></div><div class='adr'>🅰️ "+my.fr+"</div><div class='adr'>🅱️ "+my.to+"</div><div class='muted'>"+my.tn+"</div><button class='b' onclick='openNavi("+JSON.stringify(my)+")'>🧭 Яндекс.Навигатор</button>"+(my.ph?"<button class='gr' onclick='location.href="tel:"+my.ph+""'>📞 Позвонить пассажиру</button>":"")+nxt+"<button class='r' onclick='setSt("+my.oid+","canc")'>❌ Отмена</button></div>";return;}
+ab.innerHTML="";if(!onLine){fb.innerHTML="<div class='card muted'>Вы не на линии. Нажмите зелёную кнопку выше, чтобы получать заказы.</div>";return;}
+var ops=f.open||[];if(!ops.length){fb.innerHTML="<div class='card muted'>⏳ Свободных заказов пока нет...</div>";return;}
+fb.innerHTML=ops.map(o=>{if(!seen[o.oid]){seen[o.oid]=1;speakOrder(o);}return "<div class='card'><div class='top'><b>Заказ #"+o.oid+"</b><span class='prc'>"+o.p+" ₽</span></div><div class='adr'>🅰️ "+o.fr+"</div><div class='adr'>🅱️ "+o.to+"</div><div class='muted'>"+o.tn+" · "+o.km+" км (~"+o.min+" мин)</div><button class='g' onclick='takeOrd("+o.oid+")'>✅ Принять заказ</button></div>";}).join("");}
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{curLat=p.coords.latitude;curLon=p.coords.longitude;},{enableHighAccuracy:true});
+try{var sv=localStorage.getItem("ns_drv");if(sv){drv=JSON.parse(sv);showWork();}}catch(e){}
+</script><script>document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('keydown',e=>{if(e.key==='F12'||(e.ctrlKey&&['u','U','s','S'].includes(e.key))||(e.ctrlKey&&e.shiftKey&&['i','I','j','J','c','C'].includes(e.key)))e.preventDefault();});</script></body></html>
