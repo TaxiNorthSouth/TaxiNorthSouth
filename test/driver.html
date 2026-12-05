@@ -27,7 +27,10 @@ function renderCab(cb){if(!cb)return;var d10=(localStorage.getItem('ns_ph')||'')
 
 var drv=null,onLine=false,seen={},curLat=0,curLon=0;
 function speakOrder(o){try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+", подача "+o.fr);u.lang="ru-RU";speechSynthesis.speak(u);}catch(e){}try{if(window.AndroidDriver)window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){}}
-async function sendCh(obj){var u="https://telegram.org"+TOK+"/sendMessage?chat_id="+CH+"&text="+encodeURIComponent(JSON.stringify(obj));try{await fetch(u);}catch(e){}}
+async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!inp.value.trim()||!actId)return;var t=inp.value.trim();inp.value='';addChatMsg('Вы',t);await sendCh({act:'chat',oid:Number(actId),txt:t});}
+if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
+var TG_BASE='https://'+'api.telegram.org/bot8202523047:AAH2Vj4vwV5HydZwaKz9-u7yHrorjubcH98/';
+var SYNC_CH='-1005956653266';
 async function doLogin(){var ph=document.getElementById("phInp").value.trim();if(!ph)return;var rid=String(Date.now());document.getElementById("authMsg").textContent="⏳ Проверяем номер...";await sendCh({act:"drv_login",ph:ph,rid:rid});
 for(var i=0;i<12;i++){await new Promise(r=>setTimeout(r,800));try{var r=await fetch(RAW+"drv_"+rid+".json?t="+Date.now());if(r.ok){var d=await r.json();if(d.ok){drv=d;localStorage.setItem("ns_drv",JSON.stringify(d));showWork();return;}else{document.getElementById("authMsg").textContent="❌ "+(d.err||"Ошибка");return;}}}catch(e){}}
 document.getElementById("authMsg").textContent="⚠️ Нет ответа от бота, попробуйте ещё раз";}
