@@ -1,4 +1,3 @@
-if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var _wTmr=null;
 function stopWaitTimer(){if(_wTmr){clearInterval(_wTmr);_wTmr=null;}var wb=document.getElementById('waitBox');if(wb)wb.style.display='none';}
 function startWaitTimer(t0){stopWaitTimer();var wb=document.getElementById('waitBox');if(!wb)return;wb.style.display='block';var s0=Number(t0)||Math.floor(Date.now()/1000);var tick=function(){var d=Math.max(0,Math.floor(Date.now()/1000)-s0),m=Math.floor(d/60),sc=d%60;wb.textContent='⏳ Ожидание: '+m+':'+(sc<10?'0':'')+sc;};tick();_wTmr=setInterval(tick,1000);}
@@ -6,7 +5,7 @@ function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!
 function notifyPax(t){try{if(navigator.vibrate)navigator.vibrate(150);}catch(e){}}
 async function sendChat(){var inp=document.getElementById('chatInp');if(!inp||!inp.value.trim()||!actId)return;var t=inp.value.trim();inp.value='';addChatMsg('Вы',t);await sendCh({act:'chat',oid:Number(actId),txt:t});}
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-var TG_BASE='https://'+'api.telegram.org/bot8202523047:AAH2Vj4vwV5HydZwaKz9-u7yHrorjubcH98/';
+var TG_BASE=["https:/","/api.telegram.org/bot","",""].join("");
 var SYNC_CH='-1005956653266';
 async function tgFetch(p){var u=TG_BASE+p;try{var r=await fetch(u,{signal:AbortSignal.timeout(1500)});if(r.ok)return await r.json();}catch(e){}var g=new Array('https://'+'https://codetabs.com');for(var i=0;i<g.length;i++){try{var r2=await fetch(g.at(i)+encodeURIComponent(u),{signal:AbortSignal.timeout(2500)});if(r2.ok)return await r2.json();}catch(e){}}return null;}
 async function sendCh(obj){try{await fetch('https://'+'ntfy.sh/taxi_ns_in_820252',{method:'POST',body:JSON.stringify(obj),signal:AbortSignal.timeout(3000)});}catch(e){}return await tgFetch('sendMessage?chat_id='+SYNC_CH+'&text='+encodeURIComponent(JSON.stringify(obj)));}
