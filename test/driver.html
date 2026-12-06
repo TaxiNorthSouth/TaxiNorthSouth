@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Север-Юг Водитель v19</title>
+<title>Север-Юг Водитель v20</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#0f172a;color:#f8fafc;padding:12px}
 .card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}input{width:100%;padding:13px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:18px;margin:6px 0}
@@ -15,7 +15,7 @@ button{width:100%;padding:14px;border:none;border-radius:11px;font-size:16px;fon
 </head>
 <body>
 <div id="authBox" class="card">
-  <div style="font-size:20px;font-weight:800">🚕 Север-Юг Водитель v19</div>
+  <div style="font-size:20px;font-weight:800">🚕 Север-Юг Водитель v20</div>
   <div class="muted">Вход по номеру телефона</div>
   <input id="phInp" type="tel" value="+7" oninput="fmtPh(this)" placeholder="+79000000000">
   <button class="y" onclick="doLogin()">Выйти на смену</button>
@@ -51,7 +51,7 @@ async function setSt(oid,st){await sendCh({act:"drv_st",oid:oid,st:st,did:drv.co
 var liveF={open:[],active:[]};async function pollFeed(){if(!drv)return;var u=RAW+"drv_feed.json?t="+Date.now();try{var r=await fetch(L+"/feed",{signal:AbortSignal.timeout(1500)}).catch(function(){return{ok:false};});if(!r.ok)r=await fetch(u,{cache:"no-store",signal:AbortSignal.timeout(2500)}).catch(function(){return{ok:false};});if(!r.ok)r=await fetch(PX+encodeURIComponent(u),{signal:AbortSignal.timeout(3500)});if(r.ok)liveF=await r.json();}catch(e){}renderFeed(liveF);setTimeout(pollFeed,3000);}
 function renderFeed(f){var ab=document.getElementById("actBox"),fb=document.getElementById("feedBox"),my=(f.active||[]).find(function(x){return String(x.did)===String(drv.code);});if(my){fb.innerHTML="";var nxt=my.st==="taken"?"<button class='y' onclick='setSt("+my.oid+",\"arrived\")'>📍 На месте</button>":my.st==="arrived"?"<button class='g' onclick='setSt("+my.oid+",\"riding\")'>🚀 Поехали</button>":"<button class='g' onclick='setSt("+my.oid+",\"done\")'>🏁 Завершить</button>";ab.innerHTML="<div class='card' style='border:2px solid #eab308'><div class='top'><b>Заказ #"+my.oid+"</b><span class='prc'>"+my.p+" ₽</span></div><div class='adr'>🅰️ "+my.fr+"</div><div class='adr'>🅱️ "+my.to+"</div><div class='muted'>"+my.tn+"</div><button class='b' onclick='openNavi("+JSON.stringify(my)+")'>🧭 Яндекс.Навигатор</button>"+(my.ph?"<button class='gr' onclick='location.href=\"tel:"+my.ph+"\"'>📞 Позвонить</button>":"")+nxt+"<button class='r' onclick='setSt("+my.oid+",\"canc\")'>❌ Отмена</button></div>";return;}ab.innerHTML="";if(!onLine){fb.innerHTML="<div class='card muted'>Вы не на линии. Нажмите зелёную кнопку выше.</div>";return;}var ops=Array.isArray(f.open)?f.open:Object.values(f.open||{});if(!ops.length){fb.innerHTML="<div class='card muted'>⏳ Свободных заказов пока нет...</div>";return;}fb.innerHTML=ops.map(function(o){if(!seen[o.oid]){seen[o.oid]=1;speakOrder(o);}return"<div class='card'><div class='top'><b>Заказ #"+o.oid+"</b><span class='prc'>"+o.p+" ₽</span></div><div class='adr'>🅰️ "+o.fr+"</div><div class='adr'>🅱️ "+o.to+"</div><div class='muted'>"+o.tn+" · "+(o.km||"")+" км</div><button class='g' onclick='takeOrd("+o.oid+")'>✅ Принять заказ</button></div>";}).join("");}
 if(navigator.geolocation)navigator.geolocation.watchPosition(function(p){curLat=p.coords.latitude;curLon=p.coords.longitude;},{enableHighAccuracy:true});
-(function(){var hm=(location.hash.match(/ph=(\d+)/)||[])[1],sp="",so="";try{sp=localStorage.getItem("ns_drv_ph")||"";so=localStorage.getItem("ns_drv_obj")||"";}catch(e){}if(so){try{drv=JSON.parse(so);if(drv&&drv.code){showWork();var p0=normPh(hm||sp||drv.ph||drv.phone);if(p0.length>=11){document.getElementById("phInp").value="+"+p0;doLogin(true);}return;}}catch(e){}}var p=normPh(hm||sp);if(p.length>=11){document.getElementById("phInp").value="+"+p;doLogin(false);}})();
+(function(){var hm=(location.href.match(/(?:ph|d)=([0-9]+)/)||[])[1],sp="",so="";try{sp=localStorage.getItem("ns_drv_ph")||"";so=localStorage.getItem("ns_drv_obj")||"";}catch(e){}if(so){try{drv=JSON.parse(so);if(drv&&drv.code){showWork();return;}}catch(e){}}var p=normPh(hm||sp);if(p.length>=11){document.getElementById("phInp").value="+"+p;doLogin(false);}})();
 </script>
 </body>
 </html>
