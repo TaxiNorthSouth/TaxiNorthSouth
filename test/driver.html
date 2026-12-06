@@ -3,49 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Север-Юг Водитель</title>
+<title>Север-Юг Водитель v17</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}
-body{margin:0;background:#0f172a;color:#f8fafc;padding:12px}
-.card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
-input{width:100%;padding:13px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:18px;margin:6px 0}
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#0f172a;color:#f8fafc;padding:12px}
+.card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}input{width:100%;padding:13px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:18px;margin:6px 0}
 button{width:100%;padding:14px;border:none;border-radius:11px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}
 .g{background:#16a34a;color:#fff}.r{background:#dc2626;color:#fff}.y{background:#eab308;color:#0f172a}.b{background:#2563eb;color:#fff}.gr{background:#334155;color:#cbd5e1}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.prc{font-size:24px;font-weight:800;color:#4ade80}.muted{color:#94a3b8;font-size:13px}.adr{font-size:16px;margin:6px 0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.prc{font-size:24px;font-weight:800;color:#4ade80}.muted{color:#94a3b8;font-size:13px}.adr{font-size:16px;margin:6px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stat{background:#0f172a;padding:10px;border-radius:10px}
 </style>
 </head>
 <body>
 <div id="authBox" class="card">
-  <div style="font-size:20px;font-weight:800">🚕 Север-Юг Водитель v16</div>
+  <div style="font-size:20px;font-weight:800">🚕 Север-Юг Водитель v17</div>
   <div class="muted">Вход по номеру телефона</div>
   <input id="phInp" type="tel" value="+7" oninput="fmtPh(this)" placeholder="+79000000000">
   <button class="y" onclick="doLogin()">Выйти на смену</button>
   <div id="authMsg" class="muted" style="margin-top:8px"></div>
 </div>
 <div id="workBox" style="display:none">
-  <div class="card">
-    <div class="top">
-      <div><b id="drvName" style="font-size:18px"></b><div class="muted" id="drvCar"></div></div>
-      <div style="display:flex;gap:6px">
-        <button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="toggleCab()">📊 Кабинет</button>
-        <button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="logout()">Выйти</button>
-      </div>
-    </div>
-    <button id="lineBtn" class="g" onclick="toggleLine()">🟢 Выйти на линию</button>
-  </div>
-  <div id="cabBox" class="card" style="display:none"></div>
-  <div id="actBox"></div>
-  <div id="feedBox"></div>
+  <div class="card"><div class="top"><div><b id="drvName" style="font-size:18px"></b><div class="muted" id="drvCar"></div></div><div style="display:flex;gap:6px"><button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="toggleCab()">📊 Кабинет</button><button class="gr" style="width:auto;padding:8px 12px;margin:0" onclick="logout()">Выйти</button></div></div><button id="lineBtn" class="g" onclick="toggleLine()">🟢 Выйти на линию</button></div>
+  <div id="cabBox" class="card" style="display:none"></div><div id="actBox"></div><div id="feedBox"></div>
 </div>
 <script>
-var S="/",H="https:"+S+S,NIN=H+"ntfy.sh"+S+"taxi_ns_in_80252",TG=H+"api.telegram.org"+S+"bot8202523047:AAGaFykBay9K1i_JagxP9wRZ6uU4K5QJu84"+S+"sendMessage?chat_id=-1005956653266&text=",PX=H+"api."+String.fromCharCode(99)+"odetabs.com"+S+"v1"+S+"proxy?quest=",RAW=H+"raw."+String.fromCharCode(103)+"ithubusercontent.com"+S+"TaxiNorthSouth"+S+"TaxiNorthSouth"+S+"main"+S,drv=null,onLine=false,seen={},curLat=0,curLon=0;
-function fmtPh(el){var v=el.value.replace(/[^\d+]/g,"");if(!v||v==="8"||v==="7")v="+7";else if(v[0]==="8"||v[0]==="7")v="+7"+v.slice(1);else if(!v.startsWith("+7"))v="+7"+v.replace(/^\+*/,"");el.value=v.slice(0,12);}
-function normPh(p){var d=String(p||"").replace(/\D/g,"");return(d.length===11&&(d[0]==="7"||d[0]==="8"))?("7"+d.slice(1)):d;}
-async function sendCh(obj){try{var lr=await fetch("http://127.0.0.1:8081",{method:"POST",body:JSON.stringify(obj),signal:AbortSignal.timeout(2000)});if(lr.ok)return await lr.json();}catch(e){}var b=JSON.stringify(obj),u=TG+encodeURIComponent(b);try{await fetch(NIN,{method:"POST",body:b,signal:AbortSignal.timeout(2000)});}catch(e){}try{var r=await fetch(u,{signal:AbortSignal.timeout(2000)});if(r.ok)return null;}catch(e){}try{await fetch(PX+encodeURIComponent(u),{signal:AbortSignal.timeout(3500)});}catch(e){}return null;}
-async function loadRoster(){try{var r=await fetch("http://127.0.0.1:8081/roster",{signal:AbortSignal.timeout(2000)});if(r.ok)return await r.json();}catch(e){}try{var ru=RAW+"drv_roster.json?t="+Date.now(),r2=await fetch(ru,{cache:"no-store",signal:AbortSignal.timeout(2500)}).catch(function(){return{ok:false};});if(!r2.ok)r2=await fetch(PX+encodeURIComponent(ru),{signal:AbortSignal.timeout(3500)});if(r2.ok){var j=await r2.json();localStorage.setItem("ns_rost",JSON.stringify(j));return j;}}catch(e){}try{var sv=localStorage.getItem("ns_rost");if(sv)return JSON.parse(sv);}catch(e){}return{drivers:[]};}
-
 var S="/",H="https:"+S+S,L="http:"+S+S+"127.0.0."+"1:8081";
 var NIN=H+"ntfy.sh"+S+"taxi_ns_in_80252";
 var TG=H+"api.telegram.org"+S+"bot8202523047:AAGaFykBay9K1i_JagxP9wRZ6uU4K5QJu84"+S+"sendMessage?chat_id=-1005956653266&text=";
@@ -57,11 +37,11 @@ function normPh(p){var d=String(p||"").replace(/\D/g,"");return(d.length===11&&(
 async function sendCh(obj){try{var lr=await fetch(L,{method:"POST",body:JSON.stringify(obj),signal:AbortSignal.timeout(2000)});if(lr.ok)return await lr.json();}catch(e){}var b=JSON.stringify(obj),u=TG+encodeURIComponent(b);try{await fetch(NIN,{method:"POST",body:b,signal:AbortSignal.timeout(2000)});}catch(e){}try{var r=await fetch(u,{signal:AbortSignal.timeout(2000)});if(r.ok)return null;}catch(e){}try{await fetch(PX+encodeURIComponent(u),{signal:AbortSignal.timeout(3500)});}catch(e){}return null;}
 async function loadRoster(){try{var r=await fetch(L+"/roster",{signal:AbortSignal.timeout(2000)});if(r.ok)return await r.json();}catch(e){}try{var ru=RAW+"drv_roster.json?t="+Date.now(),r2=await fetch(ru,{cache:"no-store",signal:AbortSignal.timeout(2500)}).catch(function(){return{ok:false};});if(!r2.ok)r2=await fetch(PX+encodeURIComponent(ru),{signal:AbortSignal.timeout(3500)});if(r2.ok){var j=await r2.json();localStorage.setItem("ns_rost",JSON.stringify(j));return j;}}catch(e){}try{var sv=localStorage.getItem("ns_rost");if(sv)return JSON.parse(sv);}catch(e){}return{drivers:[]};}
 function speakOrder(o){try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+", подача "+o.fr);u.lang="ru-RU";speechSynthesis.speak(u);}catch(e){}try{if(window.AndroidDriver)window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){}}
-async function doLogin(auto){var msg=document.getElementById("authMsg"),ph=normPh(document.getElementById("phInp").value);if(ph.length<11){if(!auto)msg.textContent="⚠️ Введите полный номер телефона";return;}msg.textContent="⏳ Входим...";var r=await loadRoster(),list=r.drivers||[],hit=list.find(function(x){return normPh(x.ph||x.phone)===ph;});if(!hit){var lr=await sendCh({act:"drv_login",ph:ph,pin:""});if(lr&&lr.ok)hit=lr;}if(hit){drv=hit;var p=normPh(drv.ph||drv.phone);try{localStorage.setItem("ns_drv_ph",p);}catch(e){}try{history.replaceState(null,"","?ph="+p);}catch(e){}showWork();return;}msg.textContent="❌ Водитель не найден";}
+async function doLogin(auto){var msg=document.getElementById("authMsg"),ph=normPh(document.getElementById("phInp").value);if(ph.length<11){if(!auto)msg.textContent="⚠️ Введите полный номер телефона";return;}msg.textContent="⏳ Входим...";var r=await loadRoster(),list=r.drivers||[],hit=list.find(function(x){return normPh(x.ph||x.phone)===ph;});if(!hit){var lr=await sendCh({act:"drv_login",ph:ph,pin:""});if(lr&&lr.ok)hit=lr;}if(hit){drv=hit;var p=normPh(drv.ph||drv.phone);try{localStorage.setItem("ns_drv_ph",p);}catch(e){}try{document.cookie="ns_drv_ph="+p+";path=/;max-age=2592000";}catch(e){}try{location.hash="ph="+p;}catch(e){}showWork();return;}msg.textContent="❌ Водитель не найден";}
 function showWork(){document.getElementById("authBox").style.display="none";document.getElementById("workBox").style.display="block";document.getElementById("drvName").textContent=drv.name;document.getElementById("drvCar").textContent=drv.car;renderDrvCab();onLine=!!drv.on_line;updLineBtn();pollFeed();}
 function toggleCab(){var b=document.getElementById("cabBox");b.style.display=b.style.display==="none"?"block":"none";}
 function renderDrvCab(){var b=document.getElementById("cabBox"),h="<b>📊 Кабинет ("+(drv.m||"")+")</b><div class='grid'><div class='stat'><div class='muted'>Выручка</div><b style='font-size:18px;color:#4ade80'>"+(drv.s||0)+" ₽</b></div><div class='stat'><div class='muted'>Поездок</div><b>"+(drv.d||0)+"</b></div><div class='stat'><div class='muted'>Пробег</div><b>"+(drv.km||0)+" км</b></div></div>";if(drv.t&&drv.t.length)h+="<div class='muted' style='margin-top:8px'>Поездки:</div>"+drv.t.map(function(x){return"<div style='border-top:1px solid #334155;padding:6px 0;font-size:13px'><b>"+x[3]+" ₽</b> ("+x[4]+" км) · "+x[0]+"<br>"+x[1]+" → "+x[2]+"</div>";}).join("");b.innerHTML=h;}
-function logout(){try{localStorage.removeItem("ns_drv_ph");}catch(e){}location.href=location.pathname;}
+function logout(){try{localStorage.removeItem("ns_drv_ph");}catch(e){}try{document.cookie="ns_drv_ph=;path=/;max-age=0";}catch(e){}location.hash="";location.reload();}
 function updLineBtn(){var b=document.getElementById("lineBtn");b.className=onLine?"r":"g";b.textContent=onLine?"🔴 Уйти с линии":"🟢 Выйти на линию";}
 async function toggleLine(){onLine=!onLine;drv.on_line=onLine?1:0;updLineBtn();await sendCh({act:"drv_line",did:drv.code,on:onLine?1:0,lat:curLat,lon:curLon});}
 function openNavi(o){location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat1||o.lat||"")+"&lon_to="+(o.lon1||o.lon||"");}
@@ -70,7 +50,7 @@ async function setSt(oid,st){await sendCh({act:"drv_st",oid:oid,st:st,did:drv.co
 var liveF={open:[],active:[]};async function pollFeed(){if(!drv)return;var u=RAW+"drv_feed.json?t="+Date.now();try{var r=await fetch(L+"/feed",{signal:AbortSignal.timeout(1500)}).catch(function(){return{ok:false};});if(!r.ok)r=await fetch(u,{cache:"no-store",signal:AbortSignal.timeout(2500)}).catch(function(){return{ok:false};});if(!r.ok)r=await fetch(PX+encodeURIComponent(u),{signal:AbortSignal.timeout(3500)});if(r.ok)liveF=await r.json();}catch(e){}renderFeed(liveF);setTimeout(pollFeed,3000);}
 function renderFeed(f){var ab=document.getElementById("actBox"),fb=document.getElementById("feedBox"),my=(f.active||[]).find(function(x){return String(x.did)===String(drv.code);});if(my){fb.innerHTML="";var nxt=my.st==="taken"?"<button class='y' onclick='setSt("+my.oid+",\"arrived\")'>📍 На месте</button>":my.st==="arrived"?"<button class='g' onclick='setSt("+my.oid+",\"riding\")'>🚀 Поехали</button>":"<button class='g' onclick='setSt("+my.oid+",\"done\")'>🏁 Завершить</button>";ab.innerHTML="<div class='card' style='border:2px solid #eab308'><div class='top'><b>Заказ #"+my.oid+"</b><span class='prc'>"+my.p+" ₽</span></div><div class='adr'>🅰️ "+my.fr+"</div><div class='adr'>🅱️ "+my.to+"</div><div class='muted'>"+my.tn+"</div><button class='b' onclick='openNavi("+JSON.stringify(my)+")'>🧭 Яндекс.Навигатор</button>"+(my.ph?"<button class='gr' onclick='location.href=\"tel:"+my.ph+"\"'>📞 Позвонить</button>":"")+nxt+"<button class='r' onclick='setSt("+my.oid+",\"canc\")'>❌ Отмена</button></div>";return;}ab.innerHTML="";if(!onLine){fb.innerHTML="<div class='card muted'>Вы не на линии. Нажмите зелёную кнопку выше.</div>";return;}var ops=Array.isArray(f.open)?f.open:Object.values(f.open||{});if(!ops.length){fb.innerHTML="<div class='card muted'>⏳ Свободных заказов пока нет...</div>";return;}fb.innerHTML=ops.map(function(o){if(!seen[o.oid]){seen[o.oid]=1;speakOrder(o);}return"<div class='card'><div class='top'><b>Заказ #"+o.oid+"</b><span class='prc'>"+o.p+" ₽</span></div><div class='adr'>🅰️ "+o.fr+"</div><div class='adr'>🅱️ "+o.to+"</div><div class='muted'>"+o.tn+" · "+(o.km||"")+" км</div><button class='g' onclick='takeOrd("+o.oid+")'>✅ Принять заказ</button></div>";}).join("");}
 if(navigator.geolocation)navigator.geolocation.watchPosition(function(p){curLat=p.coords.latitude;curLon=p.coords.longitude;},{enableHighAccuracy:true});
-(function(){var qp=new URLSearchParams(location.search).get("ph"),sp="";try{sp=localStorage.getItem("ns_drv_ph")||"";}catch(e){}var p=normPh(qp||sp);if(p.length>=11){document.getElementById("phInp").value="+"+p;doLogin(true);}})();
+(function(){var hm=(location.hash.match(/ph=(\d+)/)||[])[1],cm=(document.cookie.match(/(?:^|; )ns_drv_ph=(\d+)/)||[])[1],sm="";try{sm=localStorage.getItem("ns_drv_ph")||"";}catch(e){}var p=normPh(hm||sm||cm);if(p.length>=11){document.getElementById("phInp").value="+"+p;doLogin(true);}})();
 </script>
 </body>
 </html>
