@@ -41,6 +41,7 @@
     </div>
     <button id="lineBtn" class="gr" onclick="toggleLine()">🟢 Выйти на линию</button>
   </div>
+  <div style="display:flex;gap:6px;margin-top:8px;"><button id="btnSnd" class="gy" style="flex:1;padding:8px;margin:0;font-size:13px;" onclick="togSnd()">🔔 Звук: ВКЛ</button><button id="btnTts" class="gy" style="flex:1;padding:8px;margin:0;font-size:13px;" onclick="togTts()">🗣 Голос: ВКЛ</button></div>
   <div id="cabBox" class="card" style="display:none"></div>
   <div id="actBox"></div>
   <div id="feedBox"></div>
@@ -143,7 +144,11 @@ function showWork(){
   pollFeed(); feedTimer = setInterval(pollFeed, 3000);
 }
 
+function updAudioBtns(){var s=localStorage.getItem("drv_snd")!=="0",t=localStorage.getItem("drv_tts")!=="0";var bs=document.getElementById("btnSnd"),bt=document.getElementById("btnTts");if(bs){bs.textContent="🔔 Звук: "+(s?"ВКЛ":"ВЫКЛ");bs.style.background=s?"#1e3a8a":"#334155";}if(bt){bt.textContent="🗣 Голос: "+(t?"ВКЛ":"ВЫКЛ");bt.style.background=t?"#1e3a8a":"#334155";}}
+function togSnd(){localStorage.setItem("drv_snd",localStorage.getItem("drv_snd")==="0"?"1":"0");updAudioBtns();}
+function togTts(){localStorage.setItem("drv_tts",localStorage.getItem("drv_tts")==="0"?"1":"0");updAudioBtns();}
 function updateLineBtn(){
+  updAudioBtns();
   var b = document.getElementById("lineBtn");
   b.className = onLine ? "rd" : "gr";
   b.textContent = onLine ? "🔴 Уйти с линии" : "🟢 Выйти на линию";
