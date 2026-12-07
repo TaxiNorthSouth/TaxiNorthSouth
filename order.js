@@ -1,4 +1,3 @@
-if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 try{if(!localStorage.getItem('ns_v259')){localStorage.removeItem('ns_ords');localStorage.setItem('ns_v259','1');}}catch(e){}
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var pts=new Array({lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''});
