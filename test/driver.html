@@ -160,7 +160,7 @@ function toggleCab(){
   renderCab();
 }
 
-function renderCab(){
+function togSnd(){localStorage.setItem("drv_snd",localStorage.getItem("drv_snd")==="0"?"1":"0");renderCab();}function togTts(){localStorage.setItem("drv_tts",localStorage.getItem("drv_tts")==="0"?"1":"0");renderCab();}function renderCab(){
   var el = document.getElementById("cabBox"); if(!drv || el.style.display === "none") return;
   var h = "<b>📊 Кабинет (" + esc(drv.m||"") + ")</b><div class='grid'>" +
     "<div class='stat'><span class='muted'>Выручка</span><br><b style='font-size:18px;color:#4ade80'>" + esc(drv.s||0) + " ₽</b></div>" +
@@ -175,12 +175,12 @@ function renderCab(){
   el.innerHTML = h;
 }
 
-function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; if(localStorage.getItem("drv_tts")==="0") return;
+function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; try{var u=new SpeechSynthesisUtterance("Новый заказ. "+(o.fr||"")+" — "+(o.to||"")+". "+(o.tn||""));u.lang="ru-RU";speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){} if(localStorage.getItem("drv_tts")==="0") return;
   try{ var u = new SpeechSynthesisUtterance("Новый заказ! " + (o.tn||"") + ", подача " + o.fr); u.lang = "ru-RU"; speechSynthesis.speak(u); }catch(e){}
   try{ if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o)); }catch(e){}
 }
 
-function openNavi(o){var p=o.pts||[];if(p.length>=2){location.href="yandexnavi://build_route_on_map?lat_from="+p[0][0]+"&lon_from="+p[0][1]+"&lat_to="+p[p.length-1][0]+"&lon_to="+p[p.length-1][1];return;}location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||"");}
+function openNavi(o){if(o.nav){location.href=o.nav;return;}location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||"");}location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||"");}
 async function takeOrd(oid){ await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
 async function setSt(oid,st){ await sendCh({act:"drv_st", oid:oid, st:st, did:drv.code}); pollFeed(); }
 
