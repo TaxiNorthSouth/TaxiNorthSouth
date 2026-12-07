@@ -143,3 +143,4 @@ if(acc<50||Date.now()-t0>5000){navigator.geolocation.clearWatch(gpsWid);gpsWid=n
 }
 window.addEventListener('resize',draw);
 setTimeout(draw,100);setTimeout(draw,500);
+function renderPts() { console.log('renderPts stub'); }
