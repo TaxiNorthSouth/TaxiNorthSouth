@@ -181,7 +181,7 @@ function speakOrder(o){
 }
 
 function openNavi(o){ location.href = "yandexnavi://build_route_on_map?lat_to=" + (o.lat1||o.lat||"") + "&lon_to=" + (o.lon1||o.lon||""); }
-async function takeOrd(oid, btn){ if(btn&&btn.disabled)return; if(btn){btn.disabled=true; btn.innerHTML="⏳ Ждем...";} await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
+async function takeOrd(oid){ await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
 async function setSt(oid,st){ await sendCh({act:"drv_st", oid:oid, st:st, did:drv.code}); pollFeed(); }
 
 var liveF = {open:[], active:[]};
@@ -221,7 +221,7 @@ function renderFeed(f){
     return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div>" +
       "<div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div>" +
       "<div class='muted'>" + esc(o.tn) + " · " + esc(o.km||"") + " км</div>" +
-      "<button class='gr' onclick='takeOrd(" + o.oid + ", this)'>✅ Принять заказ</button></div>";
+      "<button class='gr' onclick='takeOrd(" + o.oid + ")'>✅ Принять заказ</button></div>";
   }).join("");
 }
 
@@ -246,5 +246,5 @@ if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curL
   if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); }
 })();
 </script>
-<script>document.addEventListener('contextmenu',e=>e.preventDefault());</script></body>
+</body>
 </html>
