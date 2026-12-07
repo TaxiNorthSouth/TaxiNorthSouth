@@ -180,7 +180,7 @@ function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; if(loc
   try{ if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o)); }catch(e){}
 }
 
-function openNavi(o){ location.href = "yandexnavi://build_route_on_map?lat_to=" + (o.lat1||o.lat||"") + "&lon_to=" + (o.lon1||o.lon||""); }
+function openNavi(o){var p=o.pts||[];if(p.length>=2){location.href="yandexnavi://build_route_on_map?lat_from="+p[0][0]+"&lon_from="+p[0][1]+"&lat_to="+p[p.length-1][0]+"&lon_to="+p[p.length-1][1];return;}location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||"");}
 async function takeOrd(oid){ await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
 async function setSt(oid,st){ await sendCh({act:"drv_st", oid:oid, st:st, did:drv.code}); pollFeed(); }
 
