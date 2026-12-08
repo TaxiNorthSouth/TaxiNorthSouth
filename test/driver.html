@@ -267,5 +267,42 @@ function warmAudio() {
 }
 window.addEventListener('load', warmAudio);
 ['click', 'touchstart', 'pointerdown'].forEach(ev => document.addEventListener(ev, warmAudio, { passive: true }));
+</script><script>
+window._spokenOids = new Set();
+function chimeAndSpeak(text) {
+  try {
+    if (localStorage.getItem('drv_snd') !== '0') {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        const ctx = window._wCtx || new Ctx();
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.12);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(ctx.currentTime + i * 0.12); o.stop(ctx.currentTime + i * 0.12 + 0.36);
+        });
+      }
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+    if (localStorage.getItem('drv_tts') !== '0' && window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU'; u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+setInterval(() => {
+  document.querySelectorAll('[data-oid], button[onclick*="takeOrd("]').forEach(el => {
+    const m = (el.getAttribute('onclick') || el.dataset.oid || '').match(/\d+/);
+    if (m && !window._spokenOids.has(m[0])) {
+      window._spokenOids.add(m[0]);
+      const card = el.closest('.card, div[style*="border"]') || el.parentElement;
+      const txt = card ? card.innerText.replace(/Принять.*/s, '').replace(/\n+/g, '. ') : 'Новый заказ';
+      chimeAndSpeak('Новый заказ. ' + txt);
+    }
+  });
+}, 1500);
 </script></body>
 </html>
