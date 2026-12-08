@@ -247,5 +247,25 @@ if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curL
   if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); }
 })();
 </script>
-</body>
+<script>
+function warmAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx && !window._wCtx) {
+      window._wCtx = new Ctx();
+      const o = window._wCtx.createOscillator(), g = window._wCtx.createGain();
+      g.gain.value = 0.0001; o.connect(g); g.connect(window._wCtx.destination);
+      o.start(); o.stop(window._wCtx.currentTime + 0.05);
+    }
+    if (window._wCtx && window._wCtx.state === 'suspended') window._wCtx.resume();
+    if (window.speechSynthesis) {
+      window.speechSynthesis.resume();
+      const u = new SpeechSynthesisUtterance(' '); u.volume = 0;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+window.addEventListener('load', warmAudio);
+['click', 'touchstart', 'pointerdown'].forEach(ev => document.addEventListener(ev, warmAudio, { passive: true }));
+</script></body>
 </html>
