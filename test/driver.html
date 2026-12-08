@@ -165,7 +165,7 @@ function toggleCab(){
   renderCab();
 }
 
-function togSnd(){localStorage.setItem("drv_snd",localStorage.getItem("drv_snd")==="0"?"1":"0");renderCab();}function togTts(){localStorage.setItem("drv_tts",localStorage.getItem("drv_tts")==="0"?"1":"0");renderCab();}function renderCab(){
+function renderCab(){
   var el = document.getElementById("cabBox"); if(!drv || el.style.display === "none") return;
   var h = "<b>📊 Кабинет (" + esc(drv.m||"") + ")</b><div class='grid'>" +
     "<div class='stat'><span class='muted'>Выручка</span><br><b style='font-size:18px;color:#4ade80'>" + esc(drv.s||0) + " ₽</b></div>" +
