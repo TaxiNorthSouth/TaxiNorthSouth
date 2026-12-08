@@ -9,6 +9,9 @@ const API_BASE = 'https://api.magasin.su';
 
 
 const API_BASE = 'https://api.magasin.su';
+
+
+const API_BASE = 'https://api.magasin.su';
 async function sendCh(obj) {
   try {
     const r = await fetch(API_BASE, {
