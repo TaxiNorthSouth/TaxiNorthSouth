@@ -5,10 +5,6 @@ function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!
 function notifyPax(t){try{if(navigator.vibrate)navigator.vibrate(150);}catch(e){}}
 
 
-var API_BASE = 'https://api.magasin.su';
-
-
-var API_BASE = 'https://api.magasin.su';
 
 
 var API_BASE = 'https://api.magasin.su';
@@ -34,4 +30,30 @@ async function syncChannel() {
     }
   } catch (e) {}
   return null;
+}
+async function loadCab() {
+  const box = document.getElementById('cabBody');
+  const ph = localStorage.getItem('web_ph') || '';
+  if (!box || !ph) return;
+  box.innerHTML = '⏳ Загружаем данные...';
+  const rid = 'c' + Math.random().toString(36).slice(2, 8);
+  await sendCh({ act: 'cab', ph: ph, rid: rid });
+  for (let i = 0; i < 12; i++) {
+    await new Promise(r => setTimeout(r, 800));
+    const st = await syncChannel();
+    if (st && st[rid]) {
+      const d = st[rid];
+      let h = `<div style="margin-bottom:10px"><b>Телефон:</b> ${ph}</div>`;
+      if (d.name) h += `<div style="margin-bottom:10px"><b>Имя:</b> ${d.name}</div>`;
+      h += `<div style="margin-bottom:12px"><b>Поездок:</b> ${(d.hist || []).length}</div>`;
+      if (d.hist && d.hist.length) {
+        h += d.hist.map(x => `<div style="padding:8px;border:1px solid #eee;border-radius:10px;margin-bottom:6px;font-size:13px"><b>${x[0]}</b><br>${x[1]} → ${x[2]}<br><b>${x[3]}</b></div>`).join('');
+      } else {
+        h += '<div style="color:#888;font-size:13px">История поездок пока пуста</div>';
+      }
+      box.innerHTML = h;
+      return;
+    }
+  }
+  box.innerHTML = `<div style="margin-bottom:10px"><b>Телефон:</b> ${ph}</div><div style="color:#888;font-size:13px">Нет сохранённой истории или сервер обновляется</div>`;
 }
