@@ -180,7 +180,7 @@ function renderCab(){
   el.innerHTML = h;
 }
 
-function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+". Откуда: "+(o.fr||"")+". Куда: "+(o.to||""));u.lang="ru-RU";speechSynthesis.cancel();if(localStorage.getItem("drv_tts")!=="0")speechSynthesis.speak(u);}catch(e){} try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
+function speakOrder(o){if(localStorage.getItem('drv_tts')==='0'||!window.speechSynthesis)return;try{const c=s=>(s||'').replace(/^Полевской,?\s*/i,'').replace(/^ул\.\s*/i,'');const t=(o.tn||'').split('(')[0].trim();const u=new SpeechSynthesisUtterance(`Новый заказ. ${t}. ${c(o.fr)}. ${c(o.to)}. Цена: ${o.p||''} рублей`);u.lang='ru-RU';u.rate=1.05;window.speechSynthesis.speak(u);}catch(e){}}catch(e){} try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
 function openNavi(o){ if(o.nav){location.href=o.nav;return;} location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||""); }
 async function takeOrd(oid){ await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
 async function setSt(oid,st){ await sendCh({act:"drv_st", oid:oid, st:st, did:drv.code}); pollFeed(); }
@@ -247,88 +247,5 @@ if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curL
   if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); }
 })();
 </script>
-<script>
-window._drvPos = null;
-window._spokenOids = new Set();
-if (navigator.geolocation) {
-  navigator.geolocation.watchPosition(p => { window._drvPos = [p.coords.latitude, p.coords.longitude]; }, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
-}
-function warmAudio() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx && !window._wCtx) {
-      window._wCtx = new Ctx();
-      const o = window._wCtx.createOscillator(), g = window._wCtx.createGain();
-      g.gain.value = 0.0001; o.connect(g); g.connect(window._wCtx.destination);
-      o.start(); o.stop(window._wCtx.currentTime + 0.05);
-    }
-    if (window._wCtx && window._wCtx.state === 'suspended') window._wCtx.resume();
-    if (window.speechSynthesis) window.speechSynthesis.resume();
-  } catch (e) {}
-}
-window.addEventListener('load', warmAudio);
-['click', 'touchstart'].forEach(ev => document.addEventListener(ev, warmAudio, { passive: true }));
-
-function chimeAndSpeak(text) {
-  try {
-    if (localStorage.getItem('drv_snd') !== '0') {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) {
-        const ctx = window._wCtx || new Ctx();
-        [523.25, 659.25, 783.99].forEach((f, i) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.value = f;
-          g.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.12);
-          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(ctx.currentTime + i * 0.12); o.stop(ctx.currentTime + i * 0.12 + 0.36);
-        });
-      }
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    }
-    if (localStorage.getItem('drv_tts') !== '0' && window.speechSynthesis) {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ru-RU'; u.rate = 1.05;
-      window.speechSynthesis.speak(u);
-    }
-  } catch (e) {}
-}
-
-function calcPodacha(lat1, lon1) {
-  if (!window._drvPos || !lat1 || !lon1) return 0;
-  const R = 6371, dLat = (lat1 - window._drvPos[0]) * Math.PI / 180, dLon = (lon1 - window._drvPos[1]) * Math.PI / 180;
-  const a = Math.sin(dLat/2)**2 + Math.cos(window._drvPos[0]*Math.PI/180)*Math.cos(lat1*Math.PI/180)*Math.sin(dLon/2)**2;
-  return +(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.3).toFixed(1);
-}
-
-setInterval(() => {
-  document.querySelectorAll('button[onclick*="take"]').forEach(btn => {
-    const m = (btn.getAttribute('onclick') || '').match(/\d+/);
-    const card = btn.parentElement;
-    if (!m || !card) return;
-    // Добавляем ₽/км с подачей прямо в строку с километражом карточки
-    card.querySelectorAll('div, span').forEach(el => {
-      if (el.children.length === 0 && /\d+(\.\d+)?\s*км$/.test(el.textContent.trim())) {
-        const kmM = el.textContent.match(/(\d+(?:\.\d+)?)\s*км/);
-        const pM = card.innerText.match(/(\d+)\s*₽/);
-        if (kmM && pM) {
-          const km = parseFloat(kmM[1]), pr = parseInt(pM[1], 10);
-          const rate = Math.round(pr / km);
-          el.textContent = el.textContent.trim() + ` (${rate} ₽/км)`;
-        }
-      }
-    });
-    if (!window._spokenOids.has(m[0])) {
-      window._spokenOids.add(m[0]);
-      const lines = card.innerText.split('\n').map(s => s.trim()).filter(Boolean);
-      const price = (lines.find(s => s.includes('₽') && !s.includes('(')) || '').replace('₽', 'рублей');
-      const addrA = (lines.find(s => s.startsWith('🅰') || s.startsWith('А ')) || '').replace(/^[🅰А]\s*/, '').replace(/^Полевской,?\s*/i, '').replace(/^ул\.\s*/i, '');
-      const addrB = (lines.find(s => s.startsWith('🅱') || s.startsWith('Б ')) || '').replace(/^[🅱Б]\s*/, '').replace(/^Полевской,?\s*/i, '').replace(/^ул\.\s*/i, '');
-      const tarLine = lines.find(s => /^(Эконом|Комфорт|Курьер)/.test(s)) || '';
-      const tar = tarLine.split('(')[0].trim();
-      chimeAndSpeak(`Новый заказ. ${tar}. ${addrA}. ${addrB}. Цена: ${price}`);
-    }
-  });
-}, 1200);
-</script></body>
+</body>
 </html>
