@@ -180,7 +180,7 @@ function togSnd(){localStorage.setItem("drv_snd",localStorage.getItem("drv_snd")
   el.innerHTML = h;
 }
 
-function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+". Откуда: "+(o.fr||"")+". Куда: "+(o.to||""));u.lang="ru-RU";speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){} try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
+function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+". Откуда: "+(o.fr||"")+". Куда: "+(o.to||""));u.lang="ru-RU";speechSynthesis.cancel();if(localStorage.getItem("drv_tts")!=="0")speechSynthesis.speak(u);}catch(e){} try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
 function openNavi(o){ if(o.nav){location.href=o.nav;return;} location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||""); }
 async function takeOrd(oid){ await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
 async function setSt(oid,st){ await sendCh({act:"drv_st", oid:oid, st:st, did:drv.code}); pollFeed(); }
@@ -218,7 +218,7 @@ function renderFeed(f){
   var ops = Array.isArray(f.open) ? f.open : Object.values(f.open||{});
   if(!ops.length){ fb.innerHTML = "<div class='card muted'>⏳ Свободных заказов пока нет...</div>"; return; }
   fb.innerHTML = ops.map(function(o){
-    if(!seen[o.oid]){ seen[o.oid] = 1; if(localStorage.getItem("drv_snd")!=="0"){try{var c=new AudioContext(),g=c.createGain(),os=c.createOscillator();os.connect(g);g.connect(c.destination);os.frequency.value=880;g.gain.value=0.15;os.start();os.stop(c.currentTime+0.18);}catch(e){}} speakOrder(o); }
+    if(!seen[o.oid]){ seen[o.oid] = 1; if(localStorage.getItem("drv_snd")!=="0"){try{var c=(localStorage.getItem("drv_snd")==="0"?null:new AudioContext)(),g=c.createGain(),os=c.createOscillator();os.connect(g);g.connect(c.destination);os.frequency.value=880;g.gain.value=0.15;os.start();os.stop(c.currentTime+0.18);}catch(e){}} speakOrder(o); }
     return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div>" +
       "<div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div>" +
       "<div class='muted'>" + esc(o.tn) + " · " + esc(o.km||"") + " км</div>" +
