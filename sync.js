@@ -6,13 +6,13 @@ function addChatMsg(who,txt){var cb=document.getElementById('chatBox');if(!cb||!
 function notifyPax(t){try{if(navigator.vibrate)navigator.vibrate(150);}catch(e){}}
 
 
-const API_BASE = 'https://api.magasin.su';
+var API_BASE = 'https://api.magasin.su';
 
 
-const API_BASE = 'https://api.magasin.su';
+var API_BASE = 'https://api.magasin.su';
 
 
-const API_BASE = 'https://api.magasin.su';
+var API_BASE = 'https://api.magasin.su';
 async function sendCh(obj) {
   try {
     const r = await fetch(API_BASE, {
