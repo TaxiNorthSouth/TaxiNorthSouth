@@ -53,7 +53,7 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then(function(r){ r.forEach(function(x){ x.unregister(); }); });
 }
 var S = "/", H = "https:" + S + S;
-var L   = "https://api.magasin.su";
+var L   = (location.hostname==='127.0.0.1'||location.hostname==='localhost'?location.origin:'https://api.magasin.su');
 var NIN = H + "ntfy.sh" + S + "taxi_ns_in_80252";
 var TG = "";
 var PX = "https://api.codetabs.com/v1/proxy?quest=";
@@ -181,7 +181,29 @@ function renderCab(){
 }
 
 function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+". Откуда: "+(o.fr||"")+". Куда: "+(o.to||""));u.lang="ru-RU";speechSynthesis.cancel();if(localStorage.getItem("drv_tts")!=="0")speechSynthesis.speak(u);}catch(e){} try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
-function openNavi(o){ if(o.nav){location.href=o.nav;return;} location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||""); }
+function openNavi(o){
+  const isB = (o.st === 'riding');
+  const lat = isB ? o.lat2 : o.lat1, lon = isB ? o.lon2 : o.lon1, addr = isB ? o.to : o.fr;
+  if (lat && lon && +lat !== 0 && +lon !== 0) {
+    location.href = `yandexnavi://build_route_on_map?lat_to=${lat}&lon_to=${lon}`;
+    setTimeout(() => { window.open(`https://yandex.ru{lat},${lon}&rtt=auto`, '_blank'); }, 900);
+    return;
+  }
+  if (addr) {
+    window.open(`https://yandex.ru{encodeURIComponent(addr)}&rtt=auto`, '_blank');
+    return;
+  }
+  const isB = (o.st === 'riding');
+  const lat = isB ? o.lat2 : o.lat1, lon = isB ? o.lon2 : o.lon1, addr = isB ? o.to : o.fr;
+  if (lat && lon && +lat !== 0 && +lon !== 0) {
+    location.href = `yandexnavi://build_route_on_map?lat_to=${lat}&lon_to=${lon}`;
+    setTimeout(() => { window.open(`https://yandex.ru{lat},${lon}&rtt=auto`, '_blank'); }, 900);
+    return;
+  }
+  if (addr) {
+    window.open(`https://yandex.ru{encodeURIComponent(addr)}&rtt=auto`, '_blank');
+    return;
+  } if(o.nav){location.href=o.nav;return;} location.href="yandexnavi://build_route_on_map?lat_to="+(o.lat||"")+"&lon_to="+(o.lon||""); }
 async function takeOrd(oid){ await sendCh({act:"drv_take", oid:oid, did:drv.code}); pollFeed(); }
 async function setSt(oid,st){ await sendCh({act:"drv_st", oid:oid, st:st, did:drv.code}); pollFeed(); }
 
@@ -330,5 +352,14 @@ setInterval(() => {
     }
   });
 }, 1200);
+</script><script>
+function goNaviSmart(lat, lon, addr) {
+  if (lat && lon && +lat !== 0 && +lon !== 0) {
+    location.href = `yandexnavi://build_route_on_map?lat_to=${lat}&lon_to=${lon}`;
+    setTimeout(() => { window.open(`https://yandex.ru{lat},${lon}&rtt=auto`, '_blank'); }, 900);
+  } else if (addr) {
+    window.open(`https://yandex.ru{encodeURIComponent(addr)}&rtt=auto`, '_blank');
+  }
+}
 </script></body>
 </html>
