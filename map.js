@@ -1,3 +1,4 @@
+var actId = null;
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var _qp=new URLSearchParams(location.search);var _qlat=parseFloat(_qp.get('lat')),_qlon=parseFloat(_qp.get('lon'));if(!isNaN(_qlat)&&!isNaN(_qlon)){window.uPos=[_qlat,_qlon];clat=_qlat;clon=_qlon;z=17;saveLp(clat,clon);try{localStorage.setItem('ns_tg_geo_ok','1');localStorage.setItem('ns_last_gps',JSON.stringify({lat:clat,lon:clon}));}catch(e){}}
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
