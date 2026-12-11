@@ -180,19 +180,25 @@ function renderCab(){
   el.innerHTML = h;
 }
 
-function speakOrder(o){ if(localStorage.getItem("drv_tts")==="0") return; try{var u=new SpeechSynthesisUtterance("Новый заказ! "+(o.tn||"")+". Откуда: "+(o.fr||"")+". Куда: "+(o.to||""));u.lang="ru-RU";speechSynthesis.cancel();if(localStorage.getItem("drv_tts")!=="0")speechSynthesis.speak(u);}catch(e){} try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
+function speakOrder(o){ try{if(window.AndroidDriver) window.AndroidDriver.onNewOrder(JSON.stringify(o));}catch(e){} }
 function openNavi(o){
   const isB = (o.st === "riding");
   const lat = isB ? o.lat2 : o.lat1, lon = isB ? o.lon2 : o.lon1, addr = isB ? o.to : o.fr;
+  var href = "";
   if (lat && lon && +lat !== 0 && +lon !== 0) {
-    location.href = "yandexnavi://build_route_on_map?lat_to=" + lat + "&lon_to=" + lon;
-    return;
+    href = "yandexnavi://build_route_on_map?lat_to=" + lat + "&lon_to=" + lon;
+  } else if (addr) {
+    href = "yandexnavi://map_search?text=" + encodeURIComponent(addr);
+  } else if (o.navi) {
+    href = o.navi;
   }
-  if (addr) {
-    location.href = "https://" + "yandex.ru/maps/?rtext=~" + encodeURIComponent(addr) + "&rtt=auto";
-    return;
-  }
-  if (o.navi) { location.href = o.navi; }
+  if (!href) return;
+  var a = document.createElement("a");
+  a.href = href;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 function renderFeed(f){
@@ -355,7 +361,7 @@ setInterval(() => {
       const addrB = (lines.find(s => s.startsWith('🅱') || s.startsWith('Б ')) || '').replace(/^[🅱Б]\s*/, '').replace(/^Полевской,?\s*/i, '').replace(/^ул\.\s*/i, '');
       const tarLine = lines.find(s => /^(Эконом|Комфорт|Курьер)/.test(s)) || '';
       const tar = tarLine.split('(')[0].trim();
-      chimeAndSpeak(`Новый заказ. ${tar}. ${addrA}. ${addrB}. Цена: ${price}`);
+      // tts disabled
     }
   });
 }, 1200);
