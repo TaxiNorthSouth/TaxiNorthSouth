@@ -222,7 +222,7 @@ function renderFeed(f){
   var ops = Array.isArray(f.open) ? f.open : Object.values(f.open||{});
   if(!ops.length){ fb.innerHTML = "<div class='card muted'>⏳ Свободных заказов пока нет...</div>"; return; }
   fb.innerHTML = ops.map(function(o){
-    if(!seen[o.oid]){ seen[o.oid] = 1; if(localStorage.getItem("drv_snd")!=="0"){try{var c=(localStorage.getItem("drv_snd")==="0"?null:new AudioContext)(),g=c.createGain(),os=c.createOscillator();os.connect(g);g.connect(c.destination);os.frequency.value=880;g.gain.value=0.15;os.start();os.stop(c.currentTime+0.18);}catch(e){}} speakOrder(o); }
+    if(!seen[o.oid]){ seen[o.oid] = 1; if(localStorage.getItem("drv_snd")!=="0"){try{var Ctx=window.AudioContext||window.webkitAudioContext;var c=window._wCtx||(window._wCtx=new Ctx());if(c.state==="suspended")c.resume();var g=c.createGain(),os=c.createOscillator();os.connect(g);g.connect(c.destination);os.frequency.value=880;g.gain.value=0.22;os.start();os.stop(c.currentTime+0.22);}catch(e){}} speakOrder(o); }
     return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div>" +
       "<div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div>" +
       "<div class='muted'>" + esc(o.tn) + (o.km ? " · " + esc(o.km) + " км" + (o.p ? " (" + Math.round(o.p / o.km) + " ₽/км)" : "") : "") + "</div>" +
