@@ -124,7 +124,7 @@ var tc=(['econom','comfort','comfort_plus','delivery'][tar-1])||'econom';
 actOrds.push({id:String(actId),ts:Date.now(),tar:tn,prc:lastP,pts:JSON.parse(JSON.stringify(pts))});
 saveOrds();renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';
 var pl={act:'new',oid:Number(actId),p:lastP,ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(x=>x.txt).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon,lat2:ok.at(-1).lat,lon2:ok.at(-1).lon};
-var dirOk=false;try{var b=(typeof API_BASE!=='undefined'&&API_BASE)?API_BASE:'';if(b){var dr=await fetch(b+'/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pl),signal:AbortSignal.timeout(3500)});dirOk=dr.ok;}}catch(e){}
+var dirOk=false;try{var b=(typeof API_BASE!=='undefined'&&API_BASE)?API_BASE:'https://magasin.su';if(b){var dr=await fetch(b+'/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pl),signal:AbortSignal.timeout(3500)});dirOk=dr.ok;}}catch(e){}
 if(!dirOk)await sendCh(pl);
 }
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
