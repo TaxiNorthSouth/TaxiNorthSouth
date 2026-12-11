@@ -243,6 +243,20 @@ if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curL
   var p = normPh(hm || sp || cm);
   if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); }
 })();
+
+async function pollFeed(){
+  var u = RAW + "drv_feed.json?t=" + Date.now();
+  try{
+    var r = await fetch(EP + "/feed?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(6000)}).catch(function(){return {ok:false};});
+    if(!r.ok) r = await fetch(u, {cache:"no-store", signal:AbortSignal.timeout(3500)}).catch(function(){return {ok:false};});
+    if(r.ok){
+      var f = await r.json();
+      if(f && (Array.isArray(f.open) || Array.isArray(f.active))){
+        renderFeed(f);
+      }
+    }
+  }catch(e){}
+}
 </script>
 <script>
 window._drvPos = null;
