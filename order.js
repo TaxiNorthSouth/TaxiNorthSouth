@@ -49,7 +49,7 @@ var v1=!pol?Math.max(125,r5(125+Math.max(0,cK-1)*13.9+ic*33+Math.max(0,lastMin-2
 var v2=!pol?Math.max(145,r5(145+Math.max(0,cK-1)*15+ic*38+Math.max(0,lastMin-2)*3.5+st2*18)):Math.max(125,r5(125+Math.max(0,cK-0.5)*13+ic*38+Math.max(0,lastMin-1.5)*6.4+st2*15));
 var v3=Math.max(195,r5(195+Math.max(0,cK-1)*18+ic*44+Math.max(0,lastMin-2)*8+st2*20)),v4=Math.max(135,r5(v1*1.2)),arr=new Array(v1,v2,v3,v4);
 '1,2,3,4'.split(',').forEach(function(k,i){var v=arr.at(i),el=document.getElementById('p'+k);if(el)el.textContent=v+' ₽';if(Number(k)===(tar||1))lastP=v;});
-var icTag='';if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км'+icTag+' (~'+lastMin+' мин) · '+lastP+' ₽';if(lastKm>0&&actId){var _co=actOrds.find(function(x){return String(x.id)===String(actId);});if(_co&&(!_co.st||_co.st==='new')){_co.pts=JSON.parse(JSON.stringify(pts));_co.prc=lastP;saveOrds();var _oo=document.getElementById('actPrc');if(_oo)_oo.textContent='🚕 '+(_co.tar||'Эконом')+' · '+lastP+' ₽';if(typeof sendCh==='function')sendCh({act:'edit',oid:Number(actId),p:lastP,fr:(ok.at(0)||{}).txt||'',to:ok.slice(1).map(function(x){return x.txt;}).join(' -> '),km:lastKm,min:lastMin,lat1:(ok.at(0)||{}).lat,lon1:(ok.at(0)||{}).lon});if(typeof syncChannel==='function')syncChannel();}}
+var icTag='';if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км'+icTag+' (~'+lastMin+' мин) · '+lastP+' ₽';if(lastKm>0&&actId){var _co=actOrds.find(function(x){return String(x.id)===String(actId);});if(_co&&(!_co.st||_co.st==='new')){_co.pts=JSON.parse(JSON.stringify(pts));_co.prc=lastP;saveOrds();var _oo=document.getElementById('actPrc');if(_oo)_oo.textContent='🚕 '+(_co.tar||'Эконом')+' · '+lastP+' ₽';if(typeof sendCh==='function')sendCh({act:'edit',oid:Number(actId),p:lastP,fr:(ok.at(0)||{}).txt||'',to:ok.slice(1).map(function(x){return x.txt;}).join(' -> '),km:lastKm,min:lastMin,lat1:(ok.at(0)||{}).lat,lon1:(ok.at(0)||{}).lon,lat2:(ok.at(-1)||{}).lat,lon2:(ok.at(-1)||{}).lon});if(typeof syncChannel==='function')syncChannel();}}
 var pl=document.getElementById('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 async function findAdr(i,keepTxt){
@@ -102,7 +102,7 @@ function new2ndOrd(){cleanGhostOrds();if(actOrds.length>=2){alert('Максим�
 actId=null;carPt=null;if(typeof stopWait==='function')stopWait();setSearchUI(false);setRideUI(false,null);
 var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}
 pts=new Array({lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
-lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();
+lastKm=0;lastMin=0;lastP=110;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();
 if(st)st.textContent='Новый заказ (2-я машина): укажите адреса';}
 function resetOrderUI(msg){var rm=String(actId||'');
 actOrds=actOrds.filter(function(x){return String(x.id)!==rm;});
@@ -110,7 +110,7 @@ if(actOrds.length>0){selOrd(actOrds.at(0).id);if(st&&msg)st.textContent=msg;retu
 actId=null;carPt=null;saveOrds();if(typeof stopWait==='function')stopWait();setSearchUI(false);setRideUI(false,null);
 var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.display='none';}
 pts=new Array({lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
-lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();
+lastKm=0;lastMin=0;lastP=110;setPinIdx(0);updPrices();renderPts();draw();
 if(st)st.textContent=msg||'Укажите адреса маршрута';}
 async function sendOrder(){
 if(actOrds.length>=2){alert('Максимум 2 заказа');return;}
