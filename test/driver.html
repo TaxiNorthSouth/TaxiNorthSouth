@@ -174,7 +174,7 @@ function renderCab(){
     "<div class='stat'><span class='muted'>Статус</span><br><b>" + (onLine ? "На линии" : "Не на линии") + "</b></div></div>";
   if(drv.t && drv.t.length){
     h += "<div class='muted' style='margin-top:8px'>Поездки:</div>" + drv.t.map(function(x){
-      return "<div style='border-top:1px solid #334155;padding:6px 0;font-size:13px'><b>" + esc(x[3]) + " ₽</b> (" + esc(x[4]) + " км) · " + esc(x[0]) + "<br>" + esc(x[1]) + " → " + esc(x[2]) + "</div>";
+      return "<div style='border-top:1px solid #334155;padding:6px 0;font-size:13px'><b>" + esc(x[3]) + " ₽</b> (" + esc(x[4]) + " км) · " + esc(String(x[0]||"").replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")) + "<br>" + esc(x[1]) + " → " + esc(x[2]) + "</div>";
     }).join("");
   }
   el.innerHTML = h;
