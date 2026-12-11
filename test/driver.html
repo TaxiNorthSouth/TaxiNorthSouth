@@ -96,16 +96,16 @@ async function sendCh(obj){
 
 async function loadRoster(){
   try{
-    var r = await fetch(L + "/roster", {signal:AbortSignal.timeout(6000)});
+    var r = await fetch(L + "/roster?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(6000)});
     if(r.ok){ var j = await r.json(); var l = j.drivers||j.drv||[]; if(l.length){ localStorage.setItem("ns_rost", JSON.stringify(l)); return l; } }
   }catch(e){}
+  try{ var c = JSON.parse(localStorage.getItem("ns_rost")||"[]"); if(Array.isArray(c)&&c.length) return c; }catch(e){}
   try{
     var ru = RAW + "drv_roster.json?t=" + Date.now();
     var r2 = await fetch(ru, {cache:"no-store", signal:AbortSignal.timeout(2500)}).catch(function(){return {ok:false};});
     if(!r2.ok) r2 = await fetch(PX + encodeURIComponent(ru), {signal:AbortSignal.timeout(3500)});
-    if(r2.ok){ var j2 = await r2.json(); var l2 = j2.drivers||j2.drv||[]; if(l2.length){ localStorage.setItem("ns_rost", JSON.stringify(l2)); return l2; } }
+    if(r2.ok){ var j2 = await r2.json(); var l2 = j2.drivers||j2.drv||[]; if(l2.length) return l2; }
   }catch(e){}
-  try{ var c = JSON.parse(localStorage.getItem("ns_rost")||"[]"); if(Array.isArray(c)&&c.length) return c; }catch(e){}
   return [];
 }
 
