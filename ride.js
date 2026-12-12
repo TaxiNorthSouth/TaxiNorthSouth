@@ -75,9 +75,9 @@ window.sendOrder=async function(){
   try{
     var res=await fetch(API+'/order',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify(pl),
-      signal:AbortSignal.timeout(8000)
+      signal:AbortSignal.timeout(15000)
     });
     if(!res.ok){say('Не ушло: HTTP '+res.status);return;}
   }catch(e){
@@ -95,7 +95,7 @@ window.cancelOrder=async function(){
     try{
       await fetch(API+'/',{
         method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},
         body:JSON.stringify({act:'canc',oid:Number(r.oid)}),
         signal:AbortSignal.timeout(6000)
       });
