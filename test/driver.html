@@ -87,7 +87,7 @@ function clearSession(){
 }
 async function sendCh(obj){
   var b = JSON.stringify(obj), u = TG + encodeURIComponent(b);
-  try{ var r = await fetch(L, {method:"POST", body:b, signal:AbortSignal.timeout(6000)}); if(r.ok) return await r.json(); }catch(e){}
+  try{ var r = await fetch(L, {method:"POST", headers:{"Content-Type":"application/json"}, body:b, signal:AbortSignal.timeout(6000)}); if(r.ok) return await r.json(); }catch(e){}
   try{ await fetch(NIN, {method:"POST", body:b, signal:AbortSignal.timeout(6000)}); }catch(e){}
   try{ var r2 = await fetch(u, {signal:AbortSignal.timeout(6000)}); if(r2.ok) return null; }catch(e){}
   try{ await fetch(PX + encodeURIComponent(u), {signal:AbortSignal.timeout(3500)}); }catch(e){}
