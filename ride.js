@@ -5,7 +5,20 @@ var KEY='ns_ride';
 var tmr=null,miss=0;
 function el(id){return document.getElementById(id);}
 function load(){try{var r=JSON.parse(localStorage.getItem(KEY)||'null');return r&&r.oid?r:null;}catch(e){return null;}}
-function save(r){try{if(r)localStorage.setItem(KEY,JSON.stringify(r));else localStorage.removeItem(KEY);}catch(e){}}
+function save(r){
+  try{
+    if(r){
+      localStorage.setItem(KEY,JSON.stringify(r));
+      var ords=[{id:String(r.oid), ts:Date.now(), tar:r.tc||'Эконом', prc:r.p, pts:[{lat:0,lon:0,txt:r.fr},{lat:0,lon:0,txt:r.to}]}];
+      localStorage.setItem('ns_ords', JSON.stringify(ords));
+      localStorage.setItem('ns_ord', JSON.stringify(ords[0]));
+    } else {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem('ns_ords');
+      localStorage.removeItem('ns_ord');
+    }
+  }catch(e){}
+}
 function say(txt){var s=el('st'),w=el('stWrap');if(s)s.textContent=txt||'';if(w)w.style.display=txt?'block':'none';}
 function clearAll(){
   save(null);actId=null;actOrds=[];
