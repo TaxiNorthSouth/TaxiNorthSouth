@@ -117,3 +117,18 @@ async function sendOut(){
 };
 var init=load();
 if(init){paint(init);startLoop();poll();}else{clearAll();}
+
+var _origSave = save;
+save = function(r) {
+    _origSave(r);
+    try {
+        if(r) {
+            var ords=[{id:String(r.oid), ts:Date.now(), tar:r.tc||'Эконом', prc:r.p, pts:[{lat:0,lon:0,txt:r.fr},{lat:0,lon:0,txt:r.to}]}];
+            localStorage.setItem('ns_ords', JSON.stringify(ords));
+            localStorage.setItem('ns_ord', JSON.stringify(ords[0]));
+        } else {
+            localStorage.removeItem('ns_ords');
+            localStorage.removeItem('ns_ord');
+        }
+    } catch(e){}
+}
