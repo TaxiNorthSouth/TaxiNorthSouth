@@ -16,29 +16,45 @@ function save(r){
     }
   }catch(e){}
 }
-function say(txt){var s=el('st'),w=el('stWrap');if(s)s.textContent=txt||'';if(w)w.style.display=txt?'block':'none';}
+function say(txt){
+  var s=el('st'),w=el('stWrap');
+  if(s)s.textContent=txt||'';
+  if(w)w.style.display=txt?'block':'none';
+}
 function clearAll(){
   save(null);actId=null;if(typeof actOrds!=='undefined')actOrds=[];
   if(tmr){clearInterval(tmr);tmr=null;}
   if(typeof stopWaitTimer==='function')stopWaitTimer();
   if(typeof setRideUI==='function')setRideUI(false,null);
+  var dc=el('drvCard');if(dc)dc.style.display='none';
+  var cb=el('cancBtn');if(cb)cb.style.display='none';
   var ob=el('outBtn');if(ob)ob.style.display='none';
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display='none';
-  var cb=el('chatBox');if(cb){cb.style.display='none';cb.innerHTML='';}
+  var ch=el('chatBox');if(ch){ch.style.display='none';ch.innerHTML='';}
   say('');
 }
 function paint(r){
   if(!r){clearAll();return;}
   actId=r.oid;
+  if(typeof setRideUI==='function')setRideUI(true,{s:r.st,st:r.st,dn:r.dn||'',dp:r.dp||'',car:r.car||''});
   var ob=el('outBtn');if(ob)ob.style.display=(r.st==='arr')?'block':'none';
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';
   if(r.st==='search'){
     if(typeof stopWaitTimer==='function')stopWaitTimer();
-    if(typeof setRideUI==='function')setRideUI(true,{st:'search'});
+    var dc=el('drvCard');if(dc)dc.style.display='none';
+    var cb=el('cancBtn');if(cb)cb.style.display='block';
     say('🔍 Ищем свободную машину...');
     return;
   }
-  if(typeof setRideUI==='function')setRideUI(true,{st:r.st,dn:r.dn||'',dp:r.dp||'',car:r.car||''});
+  var cb=el('cancBtn');if(cb)cb.style.display='none';
+  var dc=el('drvCard');if(dc)dc.style.display='block';
+  var dn=el('drvName');if(dn)dn.textContent=r.dn||'Водитель';
+  var dcar=el('drvCar');if(dcar)dcar.textContent=r.car||'Автомобиль';
+  var dcall=el('drvCall');
+  if(dcall){
+    if(r.dp){dcall.href='tel:+'+String(r.dp).replace(/\D/g,'');dcall.style.display='inline-flex';}
+    else{dcall.style.display='none';}
+  }
   if(r.st==='acc'){
     if(typeof stopWaitTimer==='function')stopWaitTimer();
     say('🚕 Водитель едет к вам');
@@ -59,8 +75,8 @@ async function poll(){
   var r=load();
   if(!r){clearAll();return;}
   try{
-    var res=await fetch(API+'/feed?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(4000)});
-    if(!res.ok)return;
+    var res=await fetch(API+'/feed?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!res.ok){say('⚠️ Связь с сервером: '+res.status);return;}
     var j=await res.json();
     var oid=String(r.oid);
     var act=(j.active||[]).find(function(x){return String(x.oid)===oid;});
@@ -79,7 +95,9 @@ async function poll(){
       miss++;
       if(miss>=2)clearAll();
     }
-  }catch(e){}
+  }catch(e){
+    say('⚠️ Ошибка сети: '+(e.message||e));
+  }
 }
 function startLoop(){if(!tmr)tmr=setInterval(poll,2000);}
 async function sendOrder(){
@@ -96,6 +114,7 @@ async function sendOrder(){
   save(r);paint(r);miss=0;startLoop();
   try{
     await postSrv({act:'new',oid:oid,fr:p0.txt,to:p1.txt,lat1:p0.lat||0,lon1:p0.lon||0,lat2:p1.lat||0,lon2:p1.lon||0,p:pr,km:km,tc:tar,ph:ph});
+    setTimeout(poll,500);
   }catch(e){
     say('⚠️ Не ушло: '+(e.message||e));
   }
