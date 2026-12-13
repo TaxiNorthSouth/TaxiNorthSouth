@@ -131,7 +131,7 @@ async function pollRide(){
 }
 
 window.syncChannel=pollRide;
-var init=load();
+var init=load();if(!init){try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');actOrds=[];actId=null;}catch(e){}}
 if(init){
   if(Array.isArray(init.pts)&&init.pts.length>=2)pts=init.pts;
   paint(init);
