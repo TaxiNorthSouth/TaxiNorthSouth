@@ -1,34 +1,35 @@
+if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 (function(){
-var API='https://api.magasin.su',KEY='ns_ride',miss=0,busy=false;
+var API='https://api.magasin.su';
+var KEY='ns_ride';
+var tmr=null,miss=0;
 function el(id){return document.getElementById(id);}
-function say(t){var s=el('st');if(s)s.textContent=t;}
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return null;}}
+function load(){try{var r=JSON.parse(localStorage.getItem(KEY)||'null');return r&&r.oid?r:null;}catch(e){return null;}}
 function save(r){try{if(r)localStorage.setItem(KEY,JSON.stringify(r));else localStorage.removeItem(KEY);}catch(e){}}
-function mapSt(s){return ({taken:'acc',arrived:'arr',riding:'riding',search:'search',open:'search',new:'search'})[s]||s||'search';}
-
+function say(txt){var s=el('st'),w=el('stWrap');if(s)s.textContent=txt||'';if(w)w.style.display=txt?'block':'none';}
+function clearAll(){
+  save(null);actId=null;actOrds=[];
+  try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');}catch(e){}
+  if(tmr){clearInterval(tmr);tmr=null;}
+  if(typeof stopWaitTimer==='function')stopWaitTimer();
+  if(typeof setRideUI==='function')setRideUI(false,null);
+  var ob=el('outBtn');if(ob)ob.style.display='none';
+  var rcb=el('rideCancBtn');if(rcb)rcb.style.display='none';
+  var cb=el('chatBox');if(cb){cb.style.display='none';cb.innerHTML='';}
+  say('');
+}
 function paint(r){
-  var ob=el('ordsBar');if(ob)ob.style.display='none';
-  if(!r){
-    actId=null;
-    if(typeof stopWaitTimer==='function')stopWaitTimer();
-    if(typeof setSearchUI==='function')setSearchUI(false);
-    if(typeof setRideUI==='function')setRideUI(false,null);
-    return;
-  }
-  actId=String(r.oid);
-  actOrds=[{id:actId,ts:r.ts||Date.now(),st:r.st,tar:r.tar,prc:r.p,pts:r.pts||pts}];
-  if(typeof setSearchUI==='function')setSearchUI(true);
-  var bg=el('actPrc');
-  if(bg){bg.textContent='🚕 '+(r.tar||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}
+  if(!r){clearAll();return;}
+  actId=r.oid;
+  var ob=el('outBtn');if(ob)ob.style.display=(r.st==='arr')?'block':'none';
+  var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';
   if(r.st==='search'){
     if(typeof stopWaitTimer==='function')stopWaitTimer();
-    if(typeof setRideUI==='function')setRideUI(false,null);
-    say('⏳ Ищем свободную машину...');
+    if(typeof setRideUI==='function')setRideUI(true,{st:'search'});
+    say('🔍 Ищем свободную машину...');
     return;
   }
   if(typeof setRideUI==='function')setRideUI(true,{st:r.st,dn:r.dn||'',dp:r.dp||'',car:r.car||''});
-  var ob=el('outBtn');if(ob)ob.style.display=(r.st==='arr')?'block':'none';
-  var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';
   if(r.st==='acc'){
     if(typeof stopWaitTimer==='function')stopWaitTimer();
     say('🚕 Водитель едет к вам');
@@ -40,104 +41,67 @@ function paint(r){
     say('🛣 Вы в пути');
   }
 }
-
-function clearRide(msg){
-  miss=0;save(null);actOrds=[];
-  try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');}catch(e){}
-  paint(null);
-  if(typeof renderPts==='function')renderPts();
-  if(typeof updPrices==='function')updPrices();
-  if(typeof draw==='function')draw();
-  say(msg||'Укажите адреса маршрута');
+async function postSrv(pl){
+  var r=await fetch(API+'/',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pl),signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return await r.json();
 }
-
-window.sendOrder=async function(){
-  if(busy)return;
-  var cur=load();
-  if(cur){paint(cur);return;}
-  var ok=(pts||[]).filter(function(p){return p&&p.lat&&p.lon;});
-  if(ok.length<2){say('Укажите адреса Откуда и Куда');return;}
-  var ph=(localStorage.getItem('ns_ph')||'').trim();
-  if(ph.replace(/\D/g,'').length<10){say('Войдите по номеру телефона');if(typeof openCab==='function')openCab();return;}
-  localStorage.setItem('ns_ph',ph);
-  if(typeof syncAuthPhone==='function')syncAuthPhone();
-  var oid=Date.now()%90000+10000;
-  var idx=Math.max(0,(Number(tar)||1)-1);
-  var tn=['Эконом','Комфорт','Комфорт+','Доставка'][idx]||'Эконом';
-  var tc=['econom','comfort','comfort_plus','delivery'][idx]||'econom';
-  var pl={
-    act:'new',oid:oid,p:lastP,ph:ph,
-    fr:ok[0].txt||'Точка А',
-    to:ok.slice(1).map(function(x){return x.txt||'Точка';}).join(' -> '),
-    tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,
-    lat1:ok[0].lat,lon1:ok[0].lon,
-    lat2:ok[ok.length-1].lat,lon2:ok[ok.length-1].lon
-  };
-  busy=true;say('⏳ Отправляю заказ...');
-  try{
-    var res=await fetch(API+'/order',{
-      method:'POST',
-      headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify(pl),
-      signal:AbortSignal.timeout(15000)
-    });
-    if(!res.ok){say('Не ушло: HTTP '+res.status);return;}
-  }catch(e){
-    say('Не ушло: '+String(e&&e.message||e));
-    return;
-  }finally{busy=false;}
-  miss=0;
-  var r={oid:oid,ts:Date.now(),st:'search',tar:tn,p:lastP,dn:'',dp:'',car:'',wait_t0:0,pts:JSON.parse(JSON.stringify(pts))};
-  save(r);paint(r);
-};
-
-window.cancelOrder=async function(){
+async function poll(){
   var r=load();
-  if(r){
-    try{
-      await fetch(API+'/',{
-        method:'POST',
-        headers:{'Content-Type':'text/plain;charset=UTF-8'},
-        body:JSON.stringify({act:'canc',oid:Number(r.oid)}),
-        signal:AbortSignal.timeout(6000)
-      });
-    }catch(e){}
-  }
-  clearRide('Заказ отменён');
-};
-
-async function pollRide(){
-  var r=load();
-  if(!r)return;
+  if(!r){clearAll();return;}
   try{
-    var res=await fetch(API+'/feed?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(3000)});
+    var res=await fetch(API+'/feed?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(4000)});
     if(!res.ok)return;
-    var f=await res.json();
-    var op=(f.open||[]).find(function(x){return String(x.oid)===String(r.oid);});
-    var ac=(f.active||[]).find(function(x){return String(x.oid)===String(r.oid);});
-    if(op){
-      miss=0;r.st='search';save(r);paint(r);return;
-    }
-    if(ac){
+    var j=await res.json();
+    var oid=String(r.oid);
+    var act=(j.active||[]).find(function(x){return String(x.oid)===oid;});
+    var opn=(j.open||[]).find(function(x){return String(x.oid)===oid;});
+    if(act){
       miss=0;
-      r.st=mapSt(ac.st);
-      if(ac.dn)r.dn=ac.dn;
-      if(ac.dp)r.dp=ac.dp;
-      if(ac.car)r.car=ac.car;
-      if(ac.wait_t0)r.wait_t0=Number(ac.wait_t0);
-      save(r);paint(r);return;
+      var mp={taken:'acc',arrived:'arr',riding:'riding'};
+      var nst=mp[act.st]||act.st;
+      if(nst==='done'||nst==='canc'){clearAll();return;}
+      r.st=nst;r.dn=act.dn||'';r.dp=act.dp||'';r.car=act.car||'';
+      if(act.wait_t0)r.wait_t0=act.wait_t0;
+      save(r);paint(r);
+    }else if(opn){
+      miss=0;r.st='search';save(r);paint(r);
+    }else{
+      miss++;
+      if(miss>=2)clearAll();
     }
-    miss+=1;
-    if(miss>=2)clearRide('Поездка завершена');
   }catch(e){}
 }
-
-window.syncChannel=pollRide;
-var init=load();if(!init){try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');actOrds=[];actId=null;}catch(e){}}
-if(init){
-  if(Array.isArray(init.pts)&&init.pts.length>=2)pts=init.pts;
-  paint(init);
-  pollRide();
-}
-setInterval(pollRide,2500);
+function startLoop(){if(!tmr)tmr=setInterval(poll,2000);}
+window.sendOrder=async function(){
+  if(load())return;
+  var ph=(typeof getPhone==='function')?getPhone():(localStorage.getItem('ns_ph')||'');
+  if(!ph||ph.replace(/\D/g,'').length<10){if(typeof openCab==='function')openCab();return;}
+  var p0=pts[0]||{},p1=pts[1]||{};
+  if(!p0.txt||!p1.txt){alert('Укажите адреса Откуда и Куда');return;}
+  var oid=Date.now()%900000+100000;
+  var tar=typeof curTar!=='undefined'?curTar:'econom';
+  var pr=typeof lastP!=='undefined'?Number(lastP)||0:0;
+  var km=typeof lastKm!=='undefined'?Number(lastKm)||0:0;
+  var r={oid:oid,st:'search',fr:p0.txt,to:p1.txt,p:pr,km:km,tc:tar,ph:ph};
+  save(r);paint(r);miss=0;startLoop();
+  try{
+    await postSrv({act:'new',oid:oid,fr:p0.txt,to:p1.txt,lat1:p0.lat||0,lon1:p0.lon||0,lat2:p1.lat||0,lon2:p1.lon||0,p:pr,km:km,tc:tar,ph:ph});
+  }catch(e){
+    say('⚠️ Не ушло: '+(e.message||e));
+  }
+};
+window.cancelOrder=async function(){
+  var r=load();if(!r)return;
+  if(!confirm('Отменить заказ?'))return;
+  var oid=r.oid;clearAll();
+  try{await postSrv({act:'canc',oid:oid});}catch(e){}
+};
+window.sendOut=async function(){
+  var r=load();if(!r||r.st!=='arr')return;
+  var ob=el('outBtn');if(ob){ob.disabled=true;ob.textContent='✅ Сообщили водителю';}
+  try{await postSrv({act:'out',oid:r.oid});}catch(e){}
+};
+var init=load();
+if(init){paint(init);startLoop();poll();}else{clearAll();}
 })();
