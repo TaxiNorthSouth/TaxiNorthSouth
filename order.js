@@ -150,7 +150,7 @@ if(pn)pn.style.transform='translateX(-105%)';
 setTimeout(()=>{if(bg)bg.style.display='none';},220);
 syncAuthPhone();
 }
-async function loadCab(){
+async function loadCab(ph){var b=document.getElementById('cabBody');if(b)b.innerHTML='<div style="color:#666;font-size:13px">⏳ Загружаем данные...</div>';var res=await sendCh({act:'cab',ph:ph});if(res&&res.cab){renderCab(res.cab);}else if(b){b.innerHTML='<div style="color:#777;font-size:13px">История поездок пока пуста</div>';}}
 var ph=document.getElementById('cabPh').value.trim(),d10=ph.replace(/\D/g,'').slice(-10);
 if(d10.length<10)return;
 localStorage.setItem('ns_ph',ph);syncAuthPhone();
