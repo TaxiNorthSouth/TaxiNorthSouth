@@ -1,5 +1,4 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-
 var API='https://api.magasin.su';
 var KEY='ns_ride';
 var tmr=null,miss=0;
@@ -9,20 +8,17 @@ function save(r){
   try{
     if(r){
       localStorage.setItem(KEY,JSON.stringify(r));
-      var ords=[{id:String(r.oid), ts:Date.now(), tar:r.tc||'Эконом', prc:r.p, pts:[{lat:0,lon:0,txt:r.fr},{lat:0,lon:0,txt:r.to}]}];
-      localStorage.setItem('ns_ords', JSON.stringify(ords));
-      localStorage.setItem('ns_ord', JSON.stringify(ords[0]));
-    } else {
-      localStorage.removeItem(KEY);
-      localStorage.removeItem('ns_ords');
-      localStorage.removeItem('ns_ord');
+      var ords=[{id:String(r.oid),ts:Date.now(),tar:r.tc||'econom',prc:r.p,pts:[{lat:0,lon:0,txt:r.fr},{lat:0,lon:0,txt:r.to}]}];
+      localStorage.setItem('ns_ords',JSON.stringify(ords));
+      localStorage.setItem('ns_ord',JSON.stringify(ords[0]));
+    }else{
+      localStorage.removeItem(KEY);localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');
     }
   }catch(e){}
 }
 function say(txt){var s=el('st'),w=el('stWrap');if(s)s.textContent=txt||'';if(w)w.style.display=txt?'block':'none';}
 function clearAll(){
-  save(null);actId=null;actOrds=[];
-  try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');}catch(e){}
+  save(null);actId=null;if(typeof actOrds!=='undefined')actOrds=[];
   if(tmr){clearInterval(tmr);tmr=null;}
   if(typeof stopWaitTimer==='function')stopWaitTimer();
   if(typeof setRideUI==='function')setRideUI(false,null);
@@ -103,32 +99,17 @@ async function sendOrder(){
   }catch(e){
     say('⚠️ Не ушло: '+(e.message||e));
   }
-};
+}
 async function cancelOrder(){
   var r=load();if(!r)return;
   if(!confirm('Отменить заказ?'))return;
   var oid=r.oid;clearAll();
   try{await postSrv({act:'canc',oid:oid});}catch(e){}
-};
+}
 async function sendOut(){
   var r=load();if(!r||r.st!=='arr')return;
   var ob=el('outBtn');if(ob){ob.disabled=true;ob.textContent='✅ Сообщили водителю';}
   try{await postSrv({act:'out',oid:r.oid});}catch(e){}
-};
+}
 var init=load();
 if(init){paint(init);startLoop();poll();}else{clearAll();}
-
-var _origSave = save;
-save = function(r) {
-    _origSave(r);
-    try {
-        if(r) {
-            var ords=[{id:String(r.oid), ts:Date.now(), tar:r.tc||'Эконом', prc:r.p, pts:[{lat:0,lon:0,txt:r.fr},{lat:0,lon:0,txt:r.to}]}];
-            localStorage.setItem('ns_ords', JSON.stringify(ords));
-            localStorage.setItem('ns_ord', JSON.stringify(ords[0]));
-        } else {
-            localStorage.removeItem('ns_ords');
-            localStorage.removeItem('ns_ord');
-        }
-    } catch(e){}
-}
