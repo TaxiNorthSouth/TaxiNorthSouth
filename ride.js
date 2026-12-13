@@ -1,5 +1,5 @@
 (function(){
-var API='https://api.magasin.su',KEY='ns_ride',miss=0,busy=false;
+var API='',KEY='ns_ride',miss=0,busy=false;
 function el(id){return document.getElementById(id);}
 function say(t){var s=el('st');if(s)s.textContent=t;}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return null;}}
