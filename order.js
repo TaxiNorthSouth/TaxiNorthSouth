@@ -125,7 +125,7 @@ var tc=(['econom','comfort','comfort_plus','delivery'][(tar||1)-1])||'econom';
 var pl={act:'new',oid:oid,p:lastP,ph:ph,fr:ok.at(0).txt,to:ok.slice(1).map(function(x){return x.txt;}).join(' -> '),tn:tn,tc:tc,pkm:lastP,km:lastKm,min:lastMin,lat1:ok.at(0).lat,lon1:ok.at(0).lon,lat2:ok.at(-1).lat,lon2:ok.at(-1).lon};
 if(st)st.textContent='⏳ Отправляю заказ...';
 var dirOk=false,errTxt='';
-try{var dr=await fetch('/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pl),signal:AbortSignal.timeout(8000)});dirOk=dr.ok;if(!dr.ok)errTxt='HTTP '+dr.status;}catch(e){errTxt=String(e&&e.message||e);}
+try{var dr=await fetch('https://api.magasin.su/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pl),signal:AbortSignal.timeout(8000)});dirOk=dr.ok;if(!dr.ok)errTxt='HTTP '+dr.status;}catch(e){errTxt=String(e&&e.message||e);}
 if(!dirOk){if(st)st.textContent='Не ушло: '+(errTxt||'нет связи');return;}
 actId=String(oid);
 actOrds=actOrds.filter(function(x){return String(x.id)!==actId;});
