@@ -1,5 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-(function(){
+
 var API='https://api.magasin.su';
 var KEY='ns_ride';
 var tmr=null,miss=0;
@@ -73,7 +73,7 @@ async function poll(){
   }catch(e){}
 }
 function startLoop(){if(!tmr)tmr=setInterval(poll,2000);}
-window.sendOrder=async function(){
+async function sendOrder(){
   if(load())return;
   var ph=(typeof getPhone==='function')?getPhone():(localStorage.getItem('ns_ph')||'');
   if(!ph||ph.replace(/\D/g,'').length<10){if(typeof openCab==='function')openCab();return;}
@@ -91,17 +91,16 @@ window.sendOrder=async function(){
     say('⚠️ Не ушло: '+(e.message||e));
   }
 };
-window.cancelOrder=async function(){
+async function cancelOrder(){
   var r=load();if(!r)return;
   if(!confirm('Отменить заказ?'))return;
   var oid=r.oid;clearAll();
   try{await postSrv({act:'canc',oid:oid});}catch(e){}
 };
-window.sendOut=async function(){
+async function sendOut(){
   var r=load();if(!r||r.st!=='arr')return;
   var ob=el('outBtn');if(ob){ob.disabled=true;ob.textContent='✅ Сообщили водителю';}
   try{await postSrv({act:'out',oid:r.oid});}catch(e){}
 };
 var init=load();
 if(init){paint(init);startLoop();poll();}else{clearAll();}
-})();
