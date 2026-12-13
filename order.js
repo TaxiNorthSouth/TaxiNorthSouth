@@ -104,7 +104,8 @@ var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.displa
 pts=new Array({lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
 lastKm=0;lastMin=0;lastP=110;setPinIdx(0);updPrices();renderPts();draw();renderOrdsBar();
 if(st)st.textContent='Новый заказ (2-я машина): укажите адреса';}
-function resetOrderUI(msg){var rm=String(actId||'');
+function resetOrderUI(msg){
+  if(localStorage.getItem('ns_ride')) return;var rm=String(actId||'');
 actOrds=actOrds.filter(function(x){return String(x.id)!==rm;});
 if(actOrds.length>0){selOrd(actOrds.at(0).id);if(st&&msg)st.textContent=msg;return;}
 actId=null;carPt=null;saveOrds();if(typeof stopWait==='function')stopWait();setSearchUI(false);setRideUI(false,null);
