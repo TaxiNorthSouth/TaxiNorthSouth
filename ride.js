@@ -27,6 +27,8 @@ function paint(r){
     return;
   }
   if(typeof setRideUI==='function')setRideUI(true,{st:r.st,dn:r.dn||'',dp:r.dp||'',car:r.car||''});
+  var ob=el('outBtn');if(ob)ob.style.display=(r.st==='arr')?'block':'none';
+  var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';
   if(r.st==='acc'){
     if(typeof stopWaitTimer==='function')stopWaitTimer();
     say('🚕 Водитель едет к вам');
