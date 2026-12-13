@@ -150,23 +150,19 @@ if(pn)pn.style.transform='translateX(-105%)';
 setTimeout(()=>{if(bg)bg.style.display='none';},220);
 syncAuthPhone();
 }
-async function loadCab(ph){var b=document.getElementById('cabBody');if(b)b.innerHTML='<div style="color:#666;font-size:13px">⏳ Загружаем данные...</div>';var res=await sendCh({act:'cab',ph:ph});if(res&&res.cab){renderCab(res.cab);}else if(b){b.innerHTML='<div style="color:#777;font-size:13px">История поездок пока пуста</div>';}}
-var ph=document.getElementById('cabPh').value.trim(),d10=ph.replace(/\D/g,'').slice(-10);
+async function loadCab(){
+var elPh=document.getElementById('cabPh'),ph=(elPh?elPh.value:(localStorage.getItem('ns_ph')||'')).trim(),d10=ph.replace(/\D/g,'').slice(-10);
 if(d10.length<10)return;
 localStorage.setItem('ns_ph',ph);syncAuthPhone();
 var lr=document.getElementById('cabLoginRow'),lo=document.getElementById('cabLogoutBtn');
 if(lr)lr.style.display='none';if(lo)lo.style.display='block';
-var body=document.getElementById('cabBody');
+var b=document.getElementById('cabBody');
 var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');
 if(cch&&cch.d10===d10&&typeof renderCab==='function')renderCab(cch.data);
-else if(body)body.textContent='⏳ Загружаем данные...';
-try{
-var r=await fetch('/cabs.json?t='+Date.now());
-if(r.ok){var all=await r.json(),hit=Reflect.get(all,d10);if(hit){renderCab(hit);return;}}
-}catch(e){}
-curCabRid=String(Date.now()%9000+1000);
-await sendCh({act:'cab',rid:curCabRid,ph:ph});
-setTimeout(()=>{if(curCabRid){if(body&&!body.querySelector('div'))body.textContent='Поездок по номеру не найдено';curCabRid='';}},6000);
+else if(b)b.innerHTML='<div style="color:#666;font-size:13px">⏳ Загружаем данные...</div>';
+var res=await sendCh({act:'cab',ph:ph});
+if(res&&res.cab){renderCab(res.cab);}
+else if(b&&!b.querySelector('b')){b.innerHTML='<div style="color:#777;font-size:13px">История поездок пока пуста</div>';}
 }
 function logoutCab(){
 localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');curCabRid='';
