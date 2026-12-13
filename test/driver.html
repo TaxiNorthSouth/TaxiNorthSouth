@@ -141,7 +141,7 @@ function showWork(){
   document.getElementById("drvCar").textContent = "🚘 " + (drv.car||drv.auto||"—");
   updateLineBtn(); renderCab();
   if(feedTimer) clearInterval(feedTimer);
-  pollFeed(); feedTimer = setInterval(pollFeed, 3000);
+  pollFeed(); feedTimer = setInterval(pollFeed, 2000);
 }
 
 function updAudioBtns(){var s=localStorage.getItem("drv_snd")!=="0",t=localStorage.getItem("drv_tts")!=="0";var bs=document.getElementById("btnSnd"),bt=document.getElementById("btnTts");if(bs){bs.textContent="🔔 Звук: "+(s?"ВКЛ":"ВЫКЛ");bs.style.background=s?"#1e3a8a":"#334155";}if(bt){bt.textContent="🗣 Голос: "+(t?"ВКЛ":"ВЫКЛ");bt.style.background=t?"#1e3a8a":"#334155";}}
