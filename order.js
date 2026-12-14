@@ -81,7 +81,7 @@ function setRideUI(on,d){var _st=(d&&typeof d==='object')?(d.st||'new'):(d||'new
 function sendOut(){if(!actId)return;var b=document.getElementById('outBtn');if(b){b.textContent='✅ Водитель уведомлён';b.disabled=true;}if(typeof sendCh==='function')sendCh({act:'out',oid:Number(actId)});}
 var actOrds=JSON.parse(localStorage.getItem('ns_ords')||'null')||new Array();
 if(!actOrds.length&&actId){actOrds=new Array({id:String(actId),ts:Date.now(),pts:pts});}
-function cleanGhostOrds(){try{var now=Date.now();actOrds=(actOrds||[]).filter(function(x){return x&&x.id&&x.st!=='canc'&&x.st!=='done'&&x.ts&&(now-Number(x.ts))<1800000;});if(actId&&!actOrds.some(function(x){return String(x.id)===String(actId);})){actId=actOrds.length?String(actOrds[0].id):null;}saveOrds();}catch(e){}}
+function cleanGhostOrds(){try{var now=Date.now();actOrds=(actOrds||[]).filter(function(x){return x&&x.id&&x.st!=='canc'&&x.st!=='done'&&x.ts&&(now-Number(x.ts))<1800000;});if(actId&&!actOrds.some(function(x){return String(x.id)===String(actId);})){actId=actOrds.length?String(actOrds[0].id):null;}}catch(e){}}
 function saveOrds(){localStorage.setItem('ns_ords',JSON.stringify(actOrds));
 var cur=actOrds.find(function(x){return String(x.id)===String(actId);});
 if(cur)localStorage.setItem('ns_ord',JSON.stringify(cur));else localStorage.removeItem('ns_ord');cleanGhostOrds();renderOrdsBar();var _gc=actId?actOrds.find(function(x){return String(x.id)===String(actId);}):null;var _gs=_gc?(_gc.st||'new'):'';if(_gc&&(_gs==='new'||_gs==='acc'||_gs==='arr')){document.querySelectorAll('#cancBtn,#cancelBtn').forEach(function(b){b.style.display='block';});}if(typeof updActBadge==='function')updActBadge();}
@@ -140,7 +140,7 @@ if(bg)bg.style.display='block';
 if(pn)setTimeout(()=>{pn.style.transform='translateX(0)';},10);
 var sv=localStorage.getItem('ns_ph')||'',lr=document.getElementById('cabLoginRow'),lo=document.getElementById('cabLogoutBtn');
 if(sv){document.getElementById('cabPh').value=sv;if(lr)lr.style.display='none';if(lo)lo.style.display='block';
-var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&typeof renderCab==='function')renderCab(cch);loadCab();}
+var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&cch.data&&typeof renderCab==='function')renderCab(cch.data);loadCab();}
 else{if(lr)lr.style.display='flex';if(lo)lo.style.display='none';}
 }
 function closeCab(){
