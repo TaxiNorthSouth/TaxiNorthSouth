@@ -139,3 +139,40 @@ if(init){
 }
 setInterval(pollRide,2500);
 })();
+
+
+(function(){
+  var _origPaint = window.paint;
+  if (typeof _origPaint === 'function') {
+    window.paint = function(r) {
+      _origPaint.apply(this, arguments);
+      var ob = document.getElementById('btnOrder') || document.querySelector('button[onclick*="sendOrder"]');
+      if (ob) ob.style.display = r ? 'none' : '';
+    };
+  }
+  var _origClear = window.clearRide;
+  if (typeof _origClear === 'function') {
+    window.clearRide = function(msg) {
+      _origClear.apply(this, arguments);
+      var ob = document.getElementById('btnOrder') || document.querySelector('button[onclick*="sendOrder"]');
+      if (ob) ob.style.display = '';
+      if (msg && /заверш/i.test(String(msg))) {
+        try {
+          if (Array.isArray(window.pts)) {
+            window.pts = [{txt:'',lat:0,lon:0}, {txt:'',lat:0,lon:0}];
+            if (typeof window.renderPts === 'function') window.renderPts();
+            if (typeof window.draw === 'function') window.draw();
+          }
+          ['inp0','inp1','adr0','adr1'].forEach(function(id){
+            var el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+          var st = document.getElementById('st');
+          if (st) st.textContent = 'Укажите адреса маршрута';
+          if (typeof window.updCab === 'function') window.updCab();
+          else if (typeof window.loadCab === 'function') window.loadCab();
+        } catch(e) {}
+      }
+    };
+  }
+})();
