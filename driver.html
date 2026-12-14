@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Север-Юг · Кабинет водителя</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+  body{margin:0;background:#0f172a;color:#f8fafc;padding:12px}
+  .card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+  input{width:100%;padding:13px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:18px;margin-top:10px}
+  button{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}
+  .gr{background:#16a34a;color:#fff}.rd{background:#dc2626;color:#fff}.yb{background:#eab308;color:#0f172a}.b{background:#2563eb;color:#fff}.gy{background:#334155;color:#cbd5e1}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+  .prc{font-size:24px;font-weight:800;color:#4ade80}
+  .muted{color:#94a3b8;font-size:13px}
+  .adr{font-size:16px;margin:6px 0}
+  .stat{background:#0f172a;padding:10px;border-radius:10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  #errMsg{color:#f87171;font-size:13px;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+
+<div id="authBox" class="card">
+  <div class="top"><b>🚕 Север-Юг · Кабинет водителя</b></div>
+  <div class="muted">Вход по номеру телефона</div>
+  <input id="phInp" type="tel" value="+7" oninput="fmtPh(this)" placeholder="+79000000000">
+  <button class="gr" onclick="doLogin(false)">Войти в кабинет</button>
+  <div id="errMsg"></div>
+</div>
+
+<div id="workBox" style="display:none">
+  <div class="card">
+    <div class="top">
+      <div><b id="drvName" style="font-size:18px"></b><div class="muted" id="drvCar"></div></div>
+      <div style="display:flex;gap:6px">
+        <button class="b" style="width:auto;padding:8px 12px;margin:0" onclick="toggleCab()">📊 Статистика</button>
+        <button class="gy" style="width:auto;padding:8px 12px;margin:0" onclick="doLogout()">Выйти</button>
+      </div>
+    </div>
+    <button id="lineBtn" class="gr" onclick="toggleLine()">🟢 Выйти на линию</button>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <button id="btnSnd" class="gy" style="flex:1;padding:8px;margin:0;font-size:13px" onclick="togSnd()">🔔 Звук: ВКЛ</button>
+      <button id="btnTts" class="gy" style="flex:1;padding:8px;margin:0;font-size:13px" onclick="togTts()">🗣 Голос: ВКЛ</button>
+    </div>
+  </div>
+  <div id="cabBox" class="card" style="display:none"></div>
+  <div id="actBox"></div>
+  <div id="feedBox"></div>
+</div>
+
+<script>
+"use strict";
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(function(r){ r.forEach(function(x){ x.unregister(); }); });
+}
+var API = "https://magasin.su";
+var drv = null, onLine = false, curLat = 0, curLon = 0, feedTimer = null, seen = {};
+
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function normPh(v){ var d = String(v||"").replace(/\D+/g,""); if(d.length===11&&(d[0]==="7"||d[0]==="8")) return "7"+d.slice(1); if(d.length===10&&d[0]==="9") return "7"+d; return d; }
+function fmtPh(el){ var d = String(el.value||"").replace(/\D+/g,""); if(!d||d==="8"||d==="7"){el.value="+7";return;} if(d[0]==="8"||d[0]==="7") d="7"+d.slice(1); else if(d[0]==="9") d="7"+d; el.value="+"+d.slice(0,11); }
+
+function saveSession(){
+  try{
+    var p = normPh(drv.ph||drv.phone||"");
+    localStorage.setItem("ns_drv_ph", p);
+    localStorage.setItem("ns_drv_obj", JSON.stringify(drv));
+    localStorage.setItem("ns_drv_on", onLine ? "1" : "0");
+  }catch(e){}
+}
+
+function clearSession(){
+  try{
+    localStorage.removeItem("ns_drv_obj");
+    localStorage.removeItem("ns_drv_ph");
+    localStorage.removeItem("ns_drv_on");
+  }catch(e){}
+}
+
+async function apiPost(obj){
+  var r = await fetch(API + "/", {
+    method: "POST",
+    headers: {"Content-Type": "text/plain;charset=UTF-8"},
+    body: JSON.stringify(obj),
+    signal: AbortSignal.timeout(8000)
+  });
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return await r.json();
+}
+
+async function loadRoster(){
+  try{
+    var r = await fetch(API + "/roster?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(8000)});
+    if(r.ok){
+      var j = await r.json();
+      var l = j.drivers || [];
+      if(drv){
+        var me = l.find(function(x){ return String(x.code) === String(drv.code); });
+        if(me){
+          drv = me;
+          onLine = !!Number(me.on_line);
+          saveSession();
+          updateLineBtn();
+        }
+      }
+      return l;
+    }
+  }catch(e){}
+  return [];
+}
+
+async function doLogin(silent){
+  var msg = document.getElementById("errMsg"); msg.style.display = "none";
+  var ph = normPh(document.getElementById("phInp").value);
+  if(ph.length < 11){ if(!silent){ msg.textContent = "⚠️ Введите полный номер телефона"; msg.style.display = "block"; } return; }
+  if(!silent){ msg.textContent = "⏳ Входим..."; msg.style.display = "block"; }
+  var hit = null;
+  try{ var lr = await apiPost({act:"drv_login", ph:ph}); if(lr && lr.ok) hit = lr; }catch(e){}
+  if(!hit){ var list = await loadRoster(); hit = list.find(function(x){ return normPh(x.ph||x.phone) === ph; }) || null; }
+  if(!hit){ if(!silent){ msg.textContent = "❌ Водитель не найден в базе"; msg.style.display = "block"; } return; }
+  msg.style.display = "none";
+  drv = hit; onLine = !!Number(drv.on_line); saveSession(); showWork();
+}
+
+function doLogout(){
+  if(feedTimer){ clearInterval(feedTimer); feedTimer = null; }
+  drv = null; onLine = false; clearSession();
+  document.getElementById("workBox").style.display = "none";
+  document.getElementById("authBox").style.display = "";
+}
+
+function showWork(){
+  document.getElementById("authBox").style.display = "none";
+  document.getElementById("workBox").style.display = "";
+  document.getElementById("drvName").textContent = "👤 " + (drv.name||drv.code);
+  document.getElementById("drvCar").textContent = "🚘 " + (drv.car||"—");
+  updateLineBtn(); renderCab();
+  if(feedTimer) clearInterval(feedTimer);
+  loadRoster();
+  pollFeed();
+  feedTimer = setInterval(pollFeed, 2000);
+}
+
+function updAudioBtns(){
+  var s = localStorage.getItem("drv_snd") !== "0", t = localStorage.getItem("drv_tts") !== "0";
+  var bs = document.getElementById("btnSnd"), bt = document.getElementById("btnTts");
+  if(bs){ bs.textContent = "🔔 Звук: " + (s?"ВКЛ":"ВЫКЛ"); bs.style.background = s?"#1e3a8a":"#334155"; }
+  if(bt){ bt.textContent = "🗣 Голос: " + (t?"ВКЛ":"ВЫКЛ"); bt.style.background = t?"#1e3a8a":"#334155"; }
+}
+function togSnd(){ localStorage.setItem("drv_snd", localStorage.getItem("drv_snd")==="0"?"1":"0"); updAudioBtns(); }
+function togTts(){ localStorage.setItem("drv_tts", localStorage.getItem("drv_tts")==="0"?"1":"0"); updAudioBtns(); }
+
+function updateLineBtn(){
+  updAudioBtns();
+  var b = document.getElementById("lineBtn");
+  b.className = onLine ? "rd" : "gr";
+  b.textContent = onLine ? "🔴 Уйти с линии" : "🟢 Выйти на линию";
+}
+
+async function toggleLine(){
+  onLine = !onLine; drv.on_line = onLine ? 1 : 0; saveSession(); updateLineBtn(); renderCab();
+  try{ await apiPost({act:"drv_line", did:drv.code, on:onLine?1:0, lat:curLat, lon:curLon}); }catch(e){}
+  pollFeed();
+}
+
+async function toggleCab(){
+  var b = document.getElementById("cabBox");
+  var show = (b.style.display === "none");
+  b.style.display = show ? "" : "none";
+  if(show){ await loadRoster(); renderCab(); }
+}
+
+function renderCab(){
+  var el = document.getElementById("cabBox"); if(!drv || el.style.display === "none") return;
+  var mTitle = String(drv.m||"").replace(/^(\d{4})-(\d{2})$/, function(_, y, m){
+    return (["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"][+m-1] || m) + " " + y;
+  });
+  var h = "<b>📊 Статистика (" + esc(mTitle) + ")</b><div class='grid'>" +
+    "<div class='stat'><span class='muted'>Выручка</span><br><b style='font-size:18px;color:#4ade80'>" + esc(drv.s||0) + " ₽</b></div>" +
+    "<div class='stat'><span class='muted'>Поездок</span><br><b>" + esc(drv.d||0) + "</b></div>" +
+    "<div class='stat'><span class='muted'>Пробег</span><br><b>" + esc(drv.km||0) + " км</b></div>" +
+    "<div class='stat'><span class='muted'>Статус</span><br><b>" + (onLine ? "🟢 На линии" : "🔴 Не на линии") + "</b></div></div>";
+  if(drv.t && drv.t.length){
+    h += "<div class='muted' style='margin-top:8px'>Выполненные заказы:</div>" + drv.t.map(function(x){
+      return "<div style='border-top:1px solid #334155;padding:6px 0;font-size:13px'><b>" + esc(x[3]) + " ₽</b> (" + esc(x[4]) + " км) · " + esc(String(x[0]||"").replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")) + "<br>" + esc(x[1]) + " → " + esc(x[2]) + "</div>";
+    }).join("");
+  }
+  el.innerHTML = h;
+}
+
+function chimeAndSpeak(text){
+  try{
+    if(localStorage.getItem("drv_snd") !== "0"){
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if(Ctx){
+        var c = window._wCtx || (window._wCtx = new Ctx());
+        if(c.state === "suspended") c.resume();
+        var g = c.createGain(), os = c.createOscillator();
+        os.connect(g); g.connect(c.destination);
+        os.frequency.value = 880; g.gain.value = 0.25;
+        os.start(); os.stop(c.currentTime + 0.25);
+      }
+      if(navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+    if(localStorage.getItem("drv_tts") !== "0" && window.speechSynthesis){
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ru-RU"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+
+function openNavi(o){
+  var isB = (o.st === "riding");
+  var lat = isB ? o.lat2 : o.lat1, lon = isB ? o.lon2 : o.lon1, addr = isB ? o.to : o.fr;
+  var href = "";
+  if(lat && lon && +lat !== 0 && +lon !== 0) href = "yandexnavi://build_route_on_map?lat_to=" + lat + "&lon_to=" + lon;
+  else if(addr) href = "yandexnavi://map_search?text=" + encodeURIComponent(addr);
+  if(!href) return;
+  var a = document.createElement("a"); a.href = href; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function renderFeed(f){
+  var ab = document.getElementById("actBox"), fb = document.getElementById("feedBox");
+  var my = (f.active||[]).find(function(x){ return String(x.did) === String(drv.code); });
+  if(my){
+    window._myOrder = my;
+    fb.innerHTML = "";
+    var outBanner = "";
+    if(my.pax_out){
+      outBanner = "<div style='background:#16a34a;color:#fff;padding:10px;border-radius:10px;font-weight:800;text-align:center;margin-bottom:8px'>🚶 ПАССАЖИР ВЫХОДИТ К МАШИНЕ!</div>";
+      if(!seen["out_" + my.oid]){ seen["out_" + my.oid] = 1; chimeAndSpeak("Пассажир выходит к машине"); }
+    }
+    var waitHtml = "", noShowBtn = "";
+    if(my.st === "arrived" && my.wait_t0){
+      var elap = Math.max(0, Math.floor(Date.now()/1000) - Number(my.wait_t0));
+      var freeS = (my.tc === "comfort" || my.tc === "comfort_plus") ? 180 : 120;
+      var rate = (my.tc === "comfort_plus") ? 7 : ((my.tc === "comfort" || my.tc === "delivery" || my.tc === "courier") ? 6 : 5);
+      var pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0;
+      var wm = Math.floor(elap/60), ws = elap%60;
+      waitHtml = "<div style='background:#fef3c7;color:#92400e;padding:8px;border-radius:8px;font-weight:700;font-size:13px;margin:6px 0;text-align:center'>⏳ Ожидание: " + wm + ":" + (ws<10?"0":"") + ws + (pMins>0 ? " (+" + (pMins*rate) + " ₽)" : " (бесплатно)") + "</div>";
+      if(elap >= 600) noShowBtn = "<button class='rd' onclick='setSt(" + my.oid + ",\"noshow\")'>❌ Отменить (клиент не вышел)</button>";
+    }
+    var nxt = my.st === "taken"   ? "<button class='yb' onclick='setSt(" + my.oid + ",\"arrived\")'>📍 На месте</button>" :
+              my.st === "arrived" ? "<button class='gr' onclick='setSt(" + my.oid + ",\"riding\")'>🚀 Поехали</button>" :
+                                    "<button class='gr' onclick='setSt(" + my.oid + ",\"done\")'>🏁 Завершить</button>";
+    ab.innerHTML = "<div class='card' style='border:2px solid #eab308'>" + outBanner +
+      "<div class='top'><b>Заказ #" + esc(my.oid) + "</b><span class='prc'>" + esc(my.p) + " ₽</span></div>" +
+      "<div class='adr'>🅰️ " + esc(my.fr) + "</div><div class='adr'>🅱️ " + esc(my.to) + "</div>" +
+      "<div class='muted'>" + esc(my.tn) + (my.km ? " · " + my.km + " км" : "") + "</div>" +
+      "<button class='b' onclick='openNavi(window._myOrder)'>🧭 Яндекс.Навигатор</button>" +
+      (my.ph ? "<button class='gy' onclick='location.href=\"tel:" + esc(my.ph) + "\"'>📞 Позвонить клиенту</button>" : "") +
+      waitHtml + nxt + noShowBtn + "<button class='rd' onclick='setSt(" + my.oid + ",\"canc\")'>❌ Отмена</button></div>";
+    return;
+  }
+  ab.innerHTML = "";
+  if(!onLine){ fb.innerHTML = "<div class='card muted'>Вы не на линии. Нажмите зелёную кнопку выше.</div>"; return; }
+  var ops = Array.isArray(f.open) ? f.open : [];
+  if(!ops.length){ fb.innerHTML = "<div class='card muted'>⏳ Свободных заказов пока нет...</div>"; return; }
+  fb.innerHTML = ops.map(function(o){
+    if(!seen[o.oid]){ seen[o.oid] = 1; chimeAndSpeak("Новый заказ! " + (o.tn||"") + ". Откуда: " + (o.fr||"") + ". Куда: " + (o.to||"")); }
+    return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div>" +
+      "<div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div>" +
+      "<div class='muted'>" + esc(o.tn) + (o.km ? " · " + o.km + " км" : "") + "</div>" +
+      "<button class='gr' onclick='takeOrd(" + o.oid + ")'>✅ Принять заказ</button></div>";
+  }).join("");
+}
+
+async function takeOrd(oid){ if(!drv) return; try{ await apiPost({act:"drv_take", oid:Number(oid), did:drv.code}); }catch(e){} pollFeed(); }
+async function setSt(oid, st){
+  if(!drv) return;
+  try{ await apiPost({act:"drv_st", oid:Number(oid), st:st, did:drv.code}); }catch(e){}
+  pollFeed();
+  if(st === "done" || st === "canc" || st === "noshow") setTimeout(async function(){ await loadRoster(); renderCab(); }, 600);
+}
+async function pollFeed(){
+  try{
+    var r = await fetch(API + "/feed?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(4000)});
+    if(!r.ok) return;
+    var f = await r.json();
+    if(f && (Array.isArray(f.open) || Array.isArray(f.active))) renderFeed(f);
+  }catch(e){}
+}
+
+if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curLat = p.coords.latitude; curLon = p.coords.longitude; }, null, {enableHighAccuracy:true}); }
+(function restore(){
+  var so = ""; try{ so = localStorage.getItem("ns_drv_obj") || ""; }catch(e){}
+  if(so){ try{ var d = JSON.parse(so); if(d && d.code){ drv = d; onLine = (localStorage.getItem("ns_drv_on") === "1") || !!drv.on_line; showWork(); return; } }catch(e){} }
+  var sp = ""; try{ sp = localStorage.getItem("ns_drv_ph") || ""; }catch(e){}
+  var p = normPh(sp);
+  if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); }
+})();
+</script>
+</body>
+</html>
