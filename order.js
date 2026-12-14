@@ -133,7 +133,7 @@ actOrds.push({id:actId,ts:Date.now(),tar:tn,prc:lastP,pts:JSON.parse(JSON.string
 saveOrds();renderPts();setSearchUI(true);if(st)st.textContent='⏳ Ищем свободную машину...';
 }
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',pi=document.getElementById('phInp'),pr=document.getElementById('phRow');if(pi&&sv)pi.value=sv;if(pr&&!actId)pr.style.display=sv?'none':'flex';var cb=document.getElementById('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
-function openCab(){setTimeout(function(){if(typeof loadCab==='function')loadCab();},50);
+function openCab(){
 var bg=document.getElementById('cabBg');
 var pn=document.getElementById('cabPane');
 if(bg)bg.style.display='block';
