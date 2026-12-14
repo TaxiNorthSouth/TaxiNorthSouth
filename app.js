@@ -301,7 +301,7 @@ window.revGeo = async function(i) {
   var p = pts[i]; if (!p || !p.lat) return;
   var nm = '';
   try {
-    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&kind=house&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
+    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
     if (r1.ok) {
       var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember;
       if (fm && fm.length) {
@@ -325,6 +325,6 @@ window.revGeo = async function(i) {
   if (nm) {
     pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
     if (typeof saveIp === 'function') saveIp(p.lat, p.lon);
-    setPinIdx(i); renderPts(); draw();
+    if (st) st.textContent = 'Укажите адреса маршрута'; setPinIdx(i); renderPts(); draw();
   }
 };
