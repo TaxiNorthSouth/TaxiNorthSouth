@@ -85,8 +85,8 @@ async function revGeo(i){
   var p=pts[i];if(!p||!p.lat)return;
   var nm='';
   try{
-    var r1=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(2000)});
-    if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length)nm=fm[0].GeoObject.name;}
+    var r1=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(6000)});
+    if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var go=fm[0].GeoObject,gn=go.name||'',gd=(go.description||'').split(',')[0].trim();nm=(!/[а-яё]{3,}/i.test(gn)&&gd)?(gd+', '+gn.replace(/^,\s*/,'')):gn.replace(/^,\s*/,'');}}
   }catch(e){}
   if(!nm){
     try{
