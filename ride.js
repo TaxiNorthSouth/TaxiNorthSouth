@@ -6,7 +6,7 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(
 function save(r){try{if(r)localStorage.setItem(KEY,JSON.stringify(r));else localStorage.removeItem(KEY);}catch(e){}}
 function mapSt(s){return ({taken:'acc',arrived:'arr',riding:'riding',search:'search',open:'search',new:'search'})[s]||s||'search';}
 
-function paint(r){
+function paint(r){var ob=document.getElementById('ordBtn')||document.querySelector('.go');if(ob)ob.style.display=r?'none':'';
   var ob=el('ordsBar');if(ob)ob.style.display='none';
   if(!r){
     actId=null;
@@ -40,6 +40,15 @@ function paint(r){
 }
 
 function clearRide(msg){
+  var ob=document.getElementById('ordBtn')||document.querySelector('.go');if(ob)ob.style.display='';
+  if(msg && /заверш/i.test(String(msg))){
+    try{
+      if(typeof initPts==='function') initPts();
+      else if(Array.isArray(window.pts)){ window.pts=[{txt:'',lat:0,lon:0},{txt:'',lat:0,lon:0}]; if(typeof renderPts==='function')renderPts(); if(typeof draw==='function')draw(); }
+      ['p0','p1','inp0','inp1'].forEach(function(id){ var el=document.getElementById(id); if(el)el.value=''; });
+      if(typeof updCab==='function') updCab();
+    }catch(e){}
+  }
   miss=0;save(null);actOrds=[];
   try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');}catch(e){}
   paint(null);
@@ -138,41 +147,4 @@ if(init){
   pollRide();
 }
 setInterval(pollRide,2500);
-})();
-
-
-(function(){
-  var _origPaint = window.paint;
-  if (typeof _origPaint === 'function') {
-    window.paint = function(r) {
-      _origPaint.apply(this, arguments);
-      var ob = document.getElementById('btnOrder') || document.querySelector('button[onclick*="sendOrder"]');
-      if (ob) ob.style.display = r ? 'none' : '';
-    };
-  }
-  var _origClear = window.clearRide;
-  if (typeof _origClear === 'function') {
-    window.clearRide = function(msg) {
-      _origClear.apply(this, arguments);
-      var ob = document.getElementById('btnOrder') || document.querySelector('button[onclick*="sendOrder"]');
-      if (ob) ob.style.display = '';
-      if (msg && /заверш/i.test(String(msg))) {
-        try {
-          if (Array.isArray(window.pts)) {
-            window.pts = [{txt:'',lat:0,lon:0}, {txt:'',lat:0,lon:0}];
-            if (typeof window.renderPts === 'function') window.renderPts();
-            if (typeof window.draw === 'function') window.draw();
-          }
-          ['inp0','inp1','adr0','adr1'].forEach(function(id){
-            var el = document.getElementById(id);
-            if (el) el.value = '';
-          });
-          var st = document.getElementById('st');
-          if (st) st.textContent = 'Укажите адреса маршрута';
-          if (typeof window.updCab === 'function') window.updCab();
-          else if (typeof window.loadCab === 'function') window.loadCab();
-        } catch(e) {}
-      }
-    };
-  }
 })();
