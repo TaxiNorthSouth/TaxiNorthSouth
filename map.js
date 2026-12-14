@@ -101,7 +101,7 @@ var dx=e.clientX-sx,dy=e.clientY-sy;
 if(Math.hypot(dx,dy)>4){moved=true;userDragged=true;}
 var c=l2t(cLat,cLon,z);
 var nl=t2l(c.x-dx/256,c.y-dy/256,z);
-cLat=nl.lat;cLon=nl.lon;if((typeof actId==='undefined'||!actId)&&typeof pts!=='undefined'&&typeof pinIdx!=='undefined'&&pts[pinIdx]){pts[pinIdx].lat=cLat;pts[pinIdx].lon=cLon;}sx=e.clientX;sy=e.clientY;draw();
+cLat=nl.lat;cLon=nl.lon;sx=e.clientX;sy=e.clientY;draw();
 });
 window.addEventListener('pointerup',function(){
 if(drag){drag=false;
