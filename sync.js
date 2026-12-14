@@ -15,16 +15,3 @@ async function readFeedPax(){if(!actId)return null;try{var r=await fetch("https:
 async function syncChannel(){try{var od=await readFeedPax();if(!od)return;var cur=actOrds.find(function(x){return String(x.id)===String(actId);});if(cur&&cur.st!==od.st){cur.st=od.st;saveOrds();}setSearchUI(false);if(typeof setRideUI==="function")setRideUI(true,od);var stEl=document.getElementById("st");if(stEl)stEl.textContent=od.st==="acc"?"🚕 Водитель едет к вам":(od.st==="arr"?"📍 Водитель на месте":"🛣 Вы в пути");if(od.st==="arr"){if(typeof startWaitTimer==="function")startWaitTimer(od.t0||Math.floor(Date.now()/1000));}else{if(typeof stopWaitTimer==="function")stopWaitTimer();}}catch(e){}}
 cleanGhostOrds();if(!actId&&actOrds.length){selOrd(actOrds.at(0).id);}else{renderPts();syncAuthPhone();updPrices();draw();}getGps(true);syncChannel();setInterval(syncChannel,2500);
 async function repTrip(raw){try{var tr=JSON.parse(decodeURIComponent(raw));if(typeof closeCab==='function')closeCab();var cm=document.getElementById('cabModal'),co=document.getElementById('cabOverlay');if(cm)cm.classList.remove('open');if(co)co.style.display='none';if(actId&&typeof new2ndOrd==='function')new2ndOrd();pts=new Array({lat:0,lon:0,txt:tr.at(1)||'',ok:false},{lat:0,lon:0,txt:tr.at(2)||'',ok:false});renderPts();if(pts.at(0).txt)await findAdr(0,1);if(pts.at(1).txt)await findAdr(1,1);}catch(e){}}
-
-
-window.updCab = async function(){
-  var ph = (localStorage.getItem('ns_pax_ph') || localStorage.getItem('user_phone') || '').replace(/\D+/g,'');
-  if(ph.length < 10) return;
-  try{
-    var r = await fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'cab', ph:ph}), signal:AbortSignal.timeout(6000)});
-    if(r.ok){
-      var j = await r.json();
-      if(j && Array.isArray(j.p)) localStorage.setItem('ns_pax_hist', JSON.stringify(j.p));
-    }
-  }catch(e){}
-};
