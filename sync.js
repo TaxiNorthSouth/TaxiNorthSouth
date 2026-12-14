@@ -60,6 +60,6 @@ function renderCab(cb){
   }
   curCabRid='';
 }
-async function updFleet(){try{var r=await fetch(API_BASE+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return;var j=await r.json(),l=j.drivers||[];var cnt=l.filter(function(d){return Number(d.on_line)===1;}).length;var fc=document.getElementById('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;}catch(e){}}
+async function updFleet(){try{var r=await fetch(API_BASE+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return;var j=await r.json(),l=j.drivers||[];var seenDrv={};var cnt=l.filter(function(d){if(Number(d.on_line)!==1)return false;var k=String(d.ph||d.phone||d.code||'').replace(/\D/g,'').slice(-10)||String(d.code);if(seenDrv[k])return false;seenDrv[k]=1;return true;}).length;var fc=document.getElementById('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;}catch(e){}}
 async function repTripData(tr){try{if(typeof closeCab==='function')closeCab();pts=[{lat:0,lon:0,txt:tr[1]||'',ok:false},{lat:0,lon:0,txt:tr[2]||'',ok:false}];renderPts();if(pts[0].txt)await findAdr(0,1);if(pts[1].txt)await findAdr(1,1);}catch(e){}}
 renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
