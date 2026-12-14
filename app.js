@@ -65,7 +65,7 @@ async function findAdr(i,keepTxt){
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
   async function gs(qry,raw){
     try{
-  var r=await fetch('https://yandex.ru);
+  var r=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));
       var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;
       if(fm&&fm.length){
         var g=fm[0].GeoObject,md=(g.metaDataProperty&&g.metaDataProperty.GeocoderMetaData)||{},kd=md.kind||'',pr=md.precision||'';if(!raw&&qry.includes(',')&&(kd==='locality'||(/\d/.test(qry.split(',').slice(1).join(','))&&pr!=='exact')))return null;var ps=g.Point.pos.split(' ');return {lat:parseFloat(ps[1]),lon:parseFloat(ps[0]),nm:g.name||qry};
@@ -85,12 +85,12 @@ async function revGeo(i){
   var p=pts[i];if(!p||!p.lat)return;
   var nm='';
   try{
-    var r1=await fetch('https://yandex.ru,{signal:AbortSignal.timeout(2000)});
+    var r1=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(2000)});
     if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length)nm=fm[0].GeoObject.name;}
   }catch(e){}
   if(!nm){
     try{
-      var r2=await fetch('https://openstreetmap.org,{signal:AbortSignal.timeout(2500)});var j2=await r2.json();if(j2&&j2.address){var rd=j2.address.road||'',hn=j2.address.house_number||'';nm=(rd+(hn?', '+hn:''))||'Точка на карте';}
+      var r2=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.lat+'&lon='+p.lon,{signal:AbortSignal.timeout(2500)});var j2=await r2.json();if(j2&&j2.address){var rd=j2.address.road||'',hn=j2.address.house_number||'';nm=(rd+(hn?', '+hn:''))||'Точка на карте';}
     }catch(e){}
   }
   if(nm){p.txt=nm;renderPts();draw();calc();if(i===0)setPinIdx(1);}
@@ -100,7 +100,7 @@ async function calc(){
   var ok=pts.filter(function(p){return p&&p.lat&&p.lon;});if(ok.length<2){updPrices();return;}
   var locs=ok.map(function(p){return p.lat+','+p.lon;}).join(':');
   try{
-    var r=await fetch('https://tomtom.com,{signal:AbortSignal.timeout(3000)});
+    var r=await fetch('https://api.tomtom.com/routing/1/calculateRoute/'+locs+'/json?key='+TT_KEY,{signal:AbortSignal.timeout(3000)});
     var j=await r.json(),sm=j.routes[0].summary;lastKm=Math.round(sm.lengthInMeters/100)/10;lastMin=Math.max(1,Math.round(sm.travelTimeInSeconds/60));
   }catch(e){
     var dx=Math.hypot(ok[0].lat-ok[ok.length-1].lat,ok[0].lon-ok[ok.length-1].lon)*111;
