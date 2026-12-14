@@ -294,3 +294,37 @@ async function updFleet(){
 
 renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
+
+
+window.revGeo = async function(i) {
+  if (Date.now() < (window.kbLockUntil || 0)) return;
+  var p = pts[i]; if (!p || !p.lat) return;
+  var nm = '';
+  try {
+    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&kind=house&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
+    if (r1.ok) {
+      var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember;
+      if (fm && fm.length) {
+        var go = fm[0].GeoObject, gn = (go.name || '').replace(/^,\s*/, '').trim(), gd = (go.description || '').split(',')[0].trim();
+        nm = (!/[а-яё]{3,}/i.test(gn) && gd && !/полевской/i.test(gd)) ? (gd + (gn ? ', ' + gn : '')) : gn;
+      }
+    }
+  } catch(e) {}
+  if (!nm || !/[а-яё]{3,}/i.test(nm)) {
+    try {
+      var r2 = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(6000)});
+      if (r2.ok) {
+        var j2 = await r2.json(), ad = j2.address || {};
+        var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || ad.village || '';
+        var hsA = (ad.house_number || nm || '').replace(/^,\s*/, '').trim();
+        if (stA && hsA) nm = stA + ', ' + hsA;
+        else if (stA) nm = stA;
+      }
+    } catch(e) {}
+  }
+  if (nm) {
+    pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
+    if (typeof saveIp === 'function') saveIp(p.lat, p.lon);
+    setPinIdx(i); renderPts(); draw();
+  }
+};
