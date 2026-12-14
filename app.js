@@ -1,5 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-var API='https://magasin.su';var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
+var API='https://api.magasin.su';var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=110,pinIdx=0,dragIdx=-1,typTmr=null,_wTmr=null,pollTmr=null;
 var st=document.getElementById('st');
 function el(id){return document.getElementById(id);}
