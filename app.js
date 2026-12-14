@@ -84,7 +84,7 @@ async function findAdr(i,keepTxt){
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
   async function gs(qry,raw){
     try{
-      var r=await fetch('https://yandex.ru);
+  var polLoc=/зелен|ялунин|березов|черемуш|красн|горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
       var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;
       if(fm&&fm.length){
         var g=fm[0].GeoObject,md=(g.metaDataProperty&&g.metaDataProperty.GeocoderMetaData)||{},kd=md.kind||'',pr=md.precision||'';
