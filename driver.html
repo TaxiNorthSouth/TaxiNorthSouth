@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Север-Юг · Кабинет водителя</title>
 <style>
@@ -49,6 +51,7 @@
 </div>
 <script>
 "use strict";
+if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then(function(r){ r.forEach(function(x){ x.unregister(); }); }); }
 var API = "https://" + "api." + "magasin.su";
 var drv = null, onLine = false, curLat = 0, curLon = 0, feedTimer = null, seen = {};
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
