@@ -1,8 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-var API='https://magasin.su';
-var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';
-var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';
-var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
+var API='https://magasin.su';var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=110,pinIdx=0,dragIdx=-1,typTmr=null,_wTmr=null,pollTmr=null;
 var st=document.getElementById('st');
 function el(id){return document.getElementById(id);}
@@ -29,26 +26,16 @@ function stDrag(e,i){
     }
   }
   async function onUp(){
-    document.removeEventListener('touchmove',onMv);document.removeEventListener('touchend',onUp);document.removeEventListener('touchcancel',onUp);
-    document.removeEventListener('mousemove',onMv);document.removeEventListener('mouseup',onUp);
+    document.removeEventListener('touchmove',onMv);document.removeEventListener('touchend',onUp);document.removeEventListener('touchcancel',onUp);document.removeEventListener('mousemove',onMv);document.removeEventListener('mouseup',onUp);
     dragIdx=-1;renderPts();var ap=pts[pinIdx]||pts[0];if(ap&&ap.lat){cLat=ap.lat;cLon=ap.lon;}draw();await calc();
   }
-  document.addEventListener('touchmove',onMv,{passive:false});document.addEventListener('touchend',onUp);document.removeEventListener('touchcancel',onUp);
-  document.addEventListener('mousemove',onMv);document.addEventListener('mouseup',onUp);
+  document.addEventListener('touchmove',onMv,{passive:false});document.addEventListener('touchend',onUp);document.removeEventListener('touchcancel',onUp);document.addEventListener('mousemove',onMv);document.addEventListener('mouseup',onUp);
 }
 
 function renderPts(){
   var box=el('ptsBox');if(!box)return;box.innerHTML='';
   pts.forEach(function(p,i){
-    var r=document.createElement('div');r.className='ir';r.style.alignItems='center';
-    var ph=i===0?'Откуда':(i===pts.length-1?'Куда':'Остановка '+i);
-    var v=(p&&p.txt?p.txt:'').replace(/"/g,''),dis=actId?'disabled':'',cc=(p&&p.ok)?'#dc2626':'#16a34a';
-    var stB='width:34px;min-width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;';
-    var plus=(!actId&&i===pts.length-1)?'<button type="button" class="sbtn" style="'+stB+'font-size:20px;font-weight:700;" onclick="addPt()">+</button>':'';
-    var del=(!actId&&i>0&&pts.length>2)?'<button type="button" class="sbtn" style="'+stB+'font-size:15px;" onclick="delPt('+i+')">✕</button>':'';
-    var grip=(!actId)?'<span class="sbtn" style="'+stB+'cursor:grab;touch-action:none;user-select:none;font-size:24px;line-height:1;" ontouchstart="stDrag(event,'+i+')" onmousedown="stDrag(event,'+i+')">≡</span>':'';
-    var dc=i===0?'#16a34a':(i===pts.length-1?'#dc2626':'#f59e0b');
-    r.innerHTML='<span style="width:10px;height:10px;border-radius:50%;background:'+dc+';flex-shrink:0;margin:0 8px 0 4px;"></span><input id="in'+i+'" oninput="onInp('+i+',this)" onblur="onBlurPt('+i+')" onfocus="window.kbLockUntil=Date.now()+700;setPinIdx('+i+')" class="inp" style="flex:1;min-width:0;" placeholder="'+ph+'" value="'+v+'" '+dis+'>'+plus+'<button type="button" class="sbtn" style="'+stB+'color:'+cc+';font-size:16px;" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+del+grip;
+    var r=document.createElement('div');r.className='ir';r.style.alignItems='center';var ph=i===0?'Откуда':(i===pts.length-1?'Куда':'Остановка '+i);var v=(p&&p.txt?p.txt:'').replace(/"/g,''),dis=actId?'disabled':'',cc=(p&&p.ok)?'#dc2626':'#16a34a';var stB='width:34px;min-width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;';var plus=(!actId&&i===pts.length-1)?'<button type="button" class="sbtn" style="'+stB+'font-size:20px;font-weight:700;" onclick="addPt()">+</button>':'';var del=(!actId&&i>0&&pts.length>2)?'<button type="button" class="sbtn" style="'+stB+'font-size:15px;" onclick="delPt('+i+')">✕</button>':'';var grip=(!actId)?'<span class="sbtn" style="'+stB+'cursor:grab;touch-action:none;user-select:none;font-size:24px;line-height:1;" ontouchstart="stDrag(event,'+i+')" onmousedown="stDrag(event,'+i+')">≡</span>':'';var dc=i===0?'#16a34a':(i===pts.length-1?'#dc2626':'#f59e0b');r.innerHTML='<span style="width:10px;height:10px;border-radius:50%;background:'+dc+';flex-shrink:0;margin:0 8px 0 4px;"></span><input id="in'+i+'" oninput="onInp('+i+',this)" onblur="onBlurPt('+i+')" onfocus="window.kbLockUntil=Date.now()+700;setPinIdx('+i+')" class="inp" style="flex:1;min-width:0;" placeholder="'+ph+'" value="'+v+'" '+dis+'>'+plus+'<button type="button" class="sbtn" style="'+stB+'color:'+cc+';font-size:16px;" onclick="findAdr('+i+')" '+dis+'>🔍</button>'+del+grip;
     box.appendChild(r);
   });
 }
@@ -57,8 +44,7 @@ function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)se
 function setT(n){tar=Number(n)||1;[1,2,3,4].forEach(function(k){var b=el('t'+k);if(b)b.classList.toggle('on',k===tar);});updPrices();}
 
 function updPrices(){
-  var p0=pts[0]||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);
-  var t3=el('t3'),t4=el('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';
+  var p0=pts[0]||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);var t3=el('t3'),t4=el('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';
   if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
   var ok=pts.filter(function(p){return p&&p.lat&&p.lon;}),ic=0;
   if(ok.length>=2&&lastKm>4){
@@ -70,35 +56,26 @@ function updPrices(){
   var v1=!pol?Math.max(125,r5(125+Math.max(0,cK-1)*13.9+ic*33+Math.max(0,lastMin-2.5)*3.6+st2*15)):Math.max(110,r5(110+Math.max(0,cK-0.5)*11.5+ic*33+Math.max(0,lastMin-1.5)*5.7+st2*10));
   var v2=!pol?Math.max(145,r5(145+Math.max(0,cK-1)*15+ic*38+Math.max(0,lastMin-2)*3.5+st2*18)):Math.max(125,r5(125+Math.max(0,cK-0.5)*13+ic*38+Math.max(0,lastMin-1.5)*6.4+st2*15));
   var v3=Math.max(195,r5(195+Math.max(0,cK-1)*18+ic*44+Math.max(0,lastMin-2)*8+st2*20)),v4=Math.max(135,r5(v1*1.2)),arr=[v1,v2,v3,v4];
-  [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});
-  if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';
-  var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
+  [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 
 async function findAdr(i,keepTxt){
-  var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;
-  if(st&&!actId)st.textContent='🔍 Ищу...';
-  var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();
-  var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
+  var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
   var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
   async function gs(qry,raw){
     try{
-  var polLoc=/зелен|ялунин|березов|черемуш|красн|горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
+  var r=await fetch('https://yandex.ru);
       var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;
       if(fm&&fm.length){
-        var g=fm[0].GeoObject,md=(g.metaDataProperty&&g.metaDataProperty.GeocoderMetaData)||{},kd=md.kind||'',pr=md.precision||'';
-        if(!raw&&qry.includes(',')&&(kd==='locality'||(/\d/.test(qry.split(',').slice(1).join(','))&&pr!=='exact')))return null;
-        var ps=g.Point.pos.split(' ');return {lat:parseFloat(ps[1]),lon:parseFloat(ps[0]),nm:g.name||qry};
+        var g=fm[0].GeoObject,md=(g.metaDataProperty&&g.metaDataProperty.GeocoderMetaData)||{},kd=md.kind||'',pr=md.precision||'';if(!raw&&qry.includes(',')&&(kd==='locality'||(/\d/.test(qry.split(',').slice(1).join(','))&&pr!=='exact')))return null;var ps=g.Point.pos.split(' ');return {lat:parseFloat(ps[1]),lon:parseFloat(ps[0]),nm:g.name||qry};
       }
     }catch(e){}return null;
   }
-  var hasCity=q.toLowerCase().includes('полевск')||q.toLowerCase().includes('екатеринбург');
-  var it=hasCity?await gs(q):(await gs(ct+', '+q)||await gs((altPol?'Полевской':'Екатеринбург')+', '+q)||await gs(q,1));
+  var hasCity=q.toLowerCase().includes('полевск')||q.toLowerCase().includes('екатеринбург');var it=hasCity?await gs(q):(await gs(ct+', '+q)||await gs((altPol?'Полевской':'Екатеринбург')+', '+q)||await gs(q,1));
   if(it){
     var nm=it.nm||q;pts[i].lat=it.lat;pts[i].lon=it.lon;pts[i].ok=!actId;window.kbLockUntil=Date.now()+700;
-    if(!keepTxt||document.activeElement!==el('in'+i))pts[i].txt=nm;
-    cLat=pts[i].lat;cLon=pts[i].lon;if(typeof saveLp==='function')saveLp(cLat,cLon);
+    if(!keepTxt||document.activeElement!==el('in'+i))pts[i].txt=nm;cLat=pts[i].lat;cLon=pts[i].lon;if(typeof saveLp==='function')saveLp(cLat,cLon);
     setPinIdx(i);renderPts();draw();await calc();
   }else if(st)st.textContent='Адрес не найден';
 }
@@ -113,8 +90,7 @@ async function revGeo(i){
   }catch(e){}
   if(!nm){
     try{
-      var r2=await fetch('https://openstreetmap.org,{signal:AbortSignal.timeout(2500)});
-      var j2=await r2.json();if(j2&&j2.address){var rd=j2.address.road||'',hn=j2.address.house_number||'';nm=(rd+(hn?', '+hn:''))||'Точка на карте';}
+      var r2=await fetch('https://openstreetmap.org,{signal:AbortSignal.timeout(2500)});var j2=await r2.json();if(j2&&j2.address){var rd=j2.address.road||'',hn=j2.address.house_number||'';nm=(rd+(hn?', '+hn:''))||'Точка на карте';}
     }catch(e){}
   }
   if(nm){p.txt=nm;renderPts();draw();calc();if(i===0)setPinIdx(1);}
@@ -134,11 +110,9 @@ async function calc(){
 }
 
 function setPinIdx(i){
-  var cp=el('cPin');if(cp)cp.style.display=actId?'none':'flex';
-  pinIdx=i;var lb=el('cPinLbl');if(!lb)return;
+  var cp=el('cPin');if(cp)cp.style.display=actId?'none':'flex';pinIdx=i;var lb=el('cPinLbl');if(!lb)return;
   var last=pts.length-1;
-  lb.textContent=i===0?'🟢 Подача сюда':((i===last?'🔴 Куда едем':'🟡 Остановка')+(lastKm>0&&!actId?' · '+lastP+' ₽':''));
-  lb.style.background=i===0?'#ffea00':(i===last?'#fee2e2':'#fef3c7');
+  lb.textContent=i===0?'🟢 Подача сюда':((i===last?'🔴 Куда едем':'🟡 Остановка')+(lastKm>0&&!actId?' · '+lastP+' ₽':''));lb.style.background=i===0?'#ffea00':(i===last?'#fee2e2':'#fef3c7');
 }
 function onPinMove(){
   if(actId)return;
@@ -163,8 +137,7 @@ function canPressOut(r){
 
 function calcWaitInfo(t0,tc){
   var s0=Number(t0)||Math.floor(Date.now()/1000),elap=Math.max(0,Math.floor(Date.now()/1000)-s0);
-  var freeSec=(tc==='comfort'||tc==='comfort_plus')?180:120;
-  var rate=(tc==='comfort_plus')?7:((tc==='comfort'||tc==='delivery'||tc==='courier')?6:5);
+  var freeSec=(tc==='comfort'||tc==='comfort_plus')?180:120;var rate=(tc==='comfort_plus')?7:((tc==='comfort'||tc==='delivery'||tc==='courier')?6:5);
   var paidMins=elap>=freeSec+30?Math.floor((elap-freeSec-30)/60)+1:0;
   return {elap:elap,freeSec:freeSec,rate:rate,paidMins:paidMins,fee:paidMins*rate};
 }
@@ -183,22 +156,13 @@ function startWaitTimer(t0,tc){
   tick();_wTmr=setInterval(tick,1000);
 }
 
-function loadRide(){try{var r=JSON.parse(localStorage.getItem('ns_ride')||'null');return r&&r.oid?r:null;}catch(e){return null;}}
-function saveRide(r){try{if(r)localStorage.setItem('ns_ride',JSON.stringify(r));else localStorage.removeItem('ns_ride');}catch(e){}}
+function loadRide(){try{var r=JSON.parse(localStorage.getItem('ns_ride')||'null');return r&&r.oid?r:null;}catch(e){return null;}}function saveRide(r){try{if(r)localStorage.setItem('ns_ride',JSON.stringify(r));else localStorage.removeItem('ns_ride');}catch(e){}}
 
 function clearRideUI(){
   saveRide(null);actId=null;
   if(pollTmr){clearInterval(pollTmr);pollTmr=null;}
   stopWaitTimer();
-  var cp=el('cPin');if(cp)cp.style.display='flex';
-  var tr=el('tarRow');if(tr)tr.style.display='flex';
-  var ob=el('obtn');if(ob)ob.style.display='block';
-  var bg=el('actPrc');if(bg)bg.style.display='none';
-  var cb=el('cancBtn');if(cb)cb.style.display='none';
-  var dc=el('drvCard');if(dc)dc.style.display='none';
-  var outB=el('outBtn');if(outB){outB.style.display='none';outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}
-  var rcb=el('rideCancBtn');if(rcb)rcb.style.display='none';
-  pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
+  var cp=el('cPin');if(cp)cp.style.display='flex';var tr=el('tarRow');if(tr)tr.style.display='flex';var ob=el('obtn');if(ob)ob.style.display='block';var bg=el('actPrc');if(bg)bg.style.display='none';var cb=el('cancBtn');if(cb)cb.style.display='none';var dc=el('drvCard');if(dc)dc.style.display='none';var outB=el('outBtn');if(outB){outB.style.display='none';outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}var rcb=el('rideCancBtn');if(rcb)rcb.style.display='none';pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
   lastKm=0;lastMin=0;setPinIdx(0);updPrices();renderPts();draw();
   if(st)st.textContent='Укажите адреса маршрута';
 }
@@ -211,46 +175,26 @@ function paintRide(r){
     pts[pts.length-1].txt=r.to;pts[pts.length-1].lat=r.lat2||0;pts[pts.length-1].lon=r.lon2||0;
     renderPts();
   }
-  var cp=el('cPin');if(cp)cp.style.display='none';
-  var tr=el('tarRow');if(tr)tr.style.display='none';
-  var ob=el('obtn');if(ob)ob.style.display='none';
-  var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}
-  var outB=el('outBtn');
+  var cp=el('cPin');if(cp)cp.style.display='none';var tr=el('tarRow');if(tr)tr.style.display='none';var ob=el('obtn');if(ob)ob.style.display='none';var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}var outB=el('outBtn');
   if(outB){
-    if(r.st==='arr'){
-      var ok3=canPressOut(r);outB.style.display='block';
-      if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 Вы дальше 300 м от точки подачи';}
-      else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}
-    }else outB.style.display='none';
+    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 Вы дальше 300 м от точки подачи';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
   }
-  var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';
-  if(r.st==='search'){
+  var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';if(r.st==='search'){
     stopWaitTimer();
-    var dc=el('drvCard');if(dc)dc.style.display='none';
-    var cb=el('cancBtn');if(cb)cb.style.display='block';
-    if(st)st.textContent='🔍 Ищем свободную машину...';
+    var dc=el('drvCard');if(dc)dc.style.display='none';var cb=el('cancBtn');if(cb)cb.style.display='block';if(st)st.textContent='🔍 Ищем свободную машину...';
     return;
   }
-  var cb=el('cancBtn');if(cb)cb.style.display='none';
-  var dc=el('drvCard');if(dc)dc.style.display='block';
-  var dcar=el('drvCar');if(dcar)dcar.textContent=r.car||'Назначен автомобиль';
-  var dinfo=el('drvInfo');if(dinfo){
-    var sub=r.st==='riding'?'В пути':(r.st==='arr'?'Ожидает':'Едет к вам');
-    dinfo.textContent=(r.dn||'Водитель')+' · '+sub;
+  var cb=el('cancBtn');if(cb)cb.style.display='none';var dc=el('drvCard');if(dc)dc.style.display='block';var dcar=el('drvCar');if(dcar)dcar.textContent=r.car||'Назначен автомобиль';var dinfo=el('drvInfo');if(dinfo){var sub=r.st==='riding'?'В пути':(r.st==='arr'?'Ожидает':'Едет к вам');dinfo.textContent=(r.dn||'Водитель')+' · '+sub;
   }
   var dtel=el('drvTel');
   if(dtel){
-    if(r.dp){dtel.href='tel:+'+String(r.dp).replace(/\D/g,'');dtel.style.display='inline-block';}
-    else dtel.style.display='none';
+    if(r.dp){dtel.href='tel:+'+String(r.dp).replace(/\D/g,'');dtel.style.display='inline-block';}else dtel.style.display='none';
   }
-  if(r.st==='acc'){stopWaitTimer();if(st)st.textContent='🚕 Водитель едет к вам';}
-  else if(r.st==='arr'){if(st)st.textContent='📍 Водитель на месте';startWaitTimer(r.wait_t0||Math.floor(Date.now()/1000),r.tc||'econom');}
-  else if(r.st==='riding'){stopWaitTimer();if(st)st.textContent='🛣 Вы в пути'+(r.p?' · '+r.p+' ₽':'');}
+  if(r.st==='acc'){stopWaitTimer();if(st)st.textContent='🚕 Водитель едет к вам';}else if(r.st==='arr'){if(st)st.textContent='📍 Водитель на месте';startWaitTimer(r.wait_t0||Math.floor(Date.now()/1000),r.tc||'econom');}else if(r.st==='riding'){stopWaitTimer();if(st)st.textContent='🛣 Вы в пути'+(r.p?' · '+r.p+' ₽':'');}
 }
 
 async function apiPost(pl){
-  var r=await fetch(API+'/',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pl),signal:AbortSignal.timeout(10000)});
-  if(!r.ok)throw new Error('HTTP '+r.status);
+  var r=await fetch(API+'/',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pl),signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
   return await r.json();
 }
 
@@ -263,9 +207,7 @@ async function pollRide(){
     var act=(j.active||[]).find(function(x){return String(x.oid)===oid;});
     var opn=(j.open||[]).find(function(x){return String(x.oid)===oid;});
     if(act){
-      var mp={taken:'acc',arrived:'arr',riding:'riding'},nst=mp[act.st]||act.st;
-      if(nst==='done'||nst==='canc'){clearRideUI();return;}
-      r.st=nst;r.dn=act.dn||'';r.dp=act.dp||'';r.car=act.car||'';
+      var mp={taken:'acc',arrived:'arr',riding:'riding'},nst=mp[act.st]||act.st;if(nst==='done'||nst==='canc'){clearRideUI();return;}r.st=nst;r.dn=act.dn||'';r.dp=act.dp||'';r.car=act.car||'';
       if(act.p)r.p=act.p;
       if(act.wait_t0)r.wait_t0=act.wait_t0;
       saveRide(r);paintRide(r);
@@ -284,16 +226,11 @@ async function sendOrder(){
     var inp=el('in'+idx),val=(inp?inp.value:(pts[idx]?pts[idx].txt:'')).trim();
     if(val&&(!pts[idx].lat||pts[idx].txt!==val)){pts[idx].txt=val;await findAdr(idx);}
   }
-  var ph=(localStorage.getItem('ns_ph')||'').trim();
-  if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}
-  var ok=pts.filter(function(p){return p&&(p.txt||(p.lat&&p.lon));}).map(function(p){if(!p.txt)p.txt='Точка на карте';return p;});
-  if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}
+  var ph=(localStorage.getItem('ns_ph')||'').trim();if(ph.replace(/\D/g,'').length<10){if(st)st.textContent='Войдите по номеру телефона';openCab();return;}var ok=pts.filter(function(p){return p&&(p.txt||(p.lat&&p.lon));}).map(function(p){if(!p.txt)p.txt='Точка на карте';return p;});if(ok.length<2){if(st)st.textContent='Укажите адреса Откуда и Куда';return;}
   var oid=Date.now()%90000+10000,tIdx=(Number(tar)||1)||1;
-  var tc=(['econom','comfort','comfort_plus','delivery'][tIdx-1])||'econom';
-  var tn=(['Эконом','Комфорт','Комфорт+','Доставка'][tIdx-1])||'Эконом';
+  var tc=(['econom','comfort','comfort_plus','delivery'][tIdx-1])||'econom';var tn=(['Эконом','Комфорт','Комфорт+','Доставка'][tIdx-1])||'Эконом';
   var pr=Number(lastP)||0,km=Number(lastKm)||0,mn=Number(lastMin)||0;
-  var fr=ok[0].txt,to=ok.slice(1).map(function(x){return x.txt;}).join(' -> ');
-  var r={oid:oid,st:'search',fr:fr,to:to,p:pr,km:km,tc:tc,tn:tn,ph:ph,lat1:ok[0].lat||0,lon1:ok[0].lon||0,lat2:ok[ok.length-1].lat||0,lon2:ok[ok.length-1].lon||0};
+  var fr=ok[0].txt,to=ok.slice(1).map(function(x){return x.txt;}).join(' -> ');var r={oid:oid,st:'search',fr:fr,to:to,p:pr,km:km,tc:tc,tn:tn,ph:ph,lat1:ok[0].lat||0,lon1:ok[0].lon||0,lat2:ok[ok.length-1].lat||0,lon2:ok[ok.length-1].lon||0};
   saveRide(r);paintRide(r);startPoll();
   try{
     await apiPost({act:'new',oid:oid,fr:fr,to:to,lat1:r.lat1,lon1:r.lon1,lat2:r.lat2,lon2:r.lon2,p:pr,pkm:pr,km:km,min:mn,tc:tc,tn:tn,ph:ph});
@@ -310,37 +247,24 @@ async function cancelOrder(){
 async function sendOut(){
   var r=loadRide();if(!r||r.st!=='arr'||!canPressOut(r))return;
   r.outSent=true;saveRide(r);
-  var outB=el('outBtn');if(outB){outB.disabled=true;outB.textContent='✅ Водитель уведомлён';}
-  try{await apiPost({act:'out',oid:r.oid});}catch(e){}
+  var outB=el('outBtn');if(outB){outB.disabled=true;outB.textContent='✅ Водитель уведомлён';}try{await apiPost({act:'out',oid:r.oid});}catch(e){}
 }
 
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',cb=el('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
 function openCab(){
-  var bg=el('cabBg'),pn=el('cabPane');if(bg)bg.style.display='block';if(pn)setTimeout(function(){pn.style.transform='translateX(0)';},10);
-  var sv=localStorage.getItem('ns_ph')||'',lr=el('cabLoginRow'),lo=el('cabLogoutBtn');
-  if(sv){el('cabPh').value=sv;if(lr)lr.style.display='none';if(lo)lo.style.display='block';var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&cch.data)renderCab(cch.data);loadCab();}
-  else{if(lr)lr.style.display='flex';if(lo)lo.style.display='none';}
+  var bg=el('cabBg'),pn=el('cabPane');if(bg)bg.style.display='block';if(pn)setTimeout(function(){pn.style.transform='translateX(0)';},10);var sv=localStorage.getItem('ns_ph')||'',lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(sv){el('cabPh').value=sv;if(lr)lr.style.display='none';if(lo)lo.style.display='block';var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&cch.data)renderCab(cch.data);loadCab();}else{if(lr)lr.style.display='flex';if(lo)lo.style.display='none';}
 }
 function closeCab(){var bg=el('cabBg'),pn=el('cabPane');if(pn)pn.style.transform='translateX(-105%)';setTimeout(function(){if(bg)bg.style.display='none';},220);syncAuthPhone();}
 function renderCab(cb){
   if(!cb)return;
-  var d10=(localStorage.getItem('ns_ph')||'').replace(/\D/g,'').slice(-10);
-  localStorage.setItem('ns_cab',JSON.stringify({d10:d10,data:cb}));
-  var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='none';if(lo)lo.style.display='block';
-  var b=el('cabBody');if(!b)return;b.innerHTML='';
-  var phf=d10.length>=10?'+7 ('+d10.slice(-10,-7)+') '+d10.slice(-7,-4)+'-'+d10.slice(-4,-2)+'-'+d10.slice(-2):d10;
-  var hdr=document.createElement('div');hdr.style.cssText='padding:8px 10px;margin-bottom:8px;background:#f5f6f8;border-radius:8px;font-size:13px;font-weight:600;';hdr.textContent='📱 '+phf;b.appendChild(hdr);
+  var d10=(localStorage.getItem('ns_ph')||'').replace(/\D/g,'').slice(-10);localStorage.setItem('ns_cab',JSON.stringify({d10:d10,data:cb}));var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='none';if(lo)lo.style.display='block';var b=el('cabBody');if(!b)return;b.innerHTML='';var phf=d10.length>=10?'+7 ('+d10.slice(-10,-7)+') '+d10.slice(-7,-4)+'-'+d10.slice(-4,-2)+'-'+d10.slice(-2):d10;var hdr=document.createElement('div');hdr.style.cssText='padding:8px 10px;margin-bottom:8px;background:#f5f6f8;border-radius:8px;font-size:13px;font-weight:600;';hdr.textContent='📱 '+phf;b.appendChild(hdr);
   if(cb.d){
-    var dv=document.createElement('div');dv.style.cssText='background:#111827;color:#fff;padding:10px;border-radius:12px;margin-bottom:8px;font-size:12px';
-    dv.innerHTML='<b>🚖 Водитель: '+(cb.d.n||'')+'</b><div style="color:#d1d5db;margin-top:3px">'+(cb.d.y||'')+': '+(cb.d.ok||0)+' поездок · '+(cb.d.s||0)+' ₽ · '+(cb.d.km||0)+' км</div>';
+    var dv=document.createElement('div');dv.style.cssText='background:#111827;color:#fff;padding:10px;border-radius:12px;margin-bottom:8px;font-size:12px';dv.innerHTML='<b>🚖 Водитель: '+(cb.d.n||'')+'</b><div style="color:#d1d5db;margin-top:3px">'+(cb.d.y||'')+': '+(cb.d.ok||0)+' поездок · '+(cb.d.s||0)+' ₽ · '+(cb.d.km||0)+' км</div>';
     b.appendChild(dv);
   }
   if(cb.p&&cb.p.length){
     cb.p.forEach(function(tr){
-      var row=document.createElement('div');row.style.cssText='border-bottom:1px solid #eee;padding:6px 0;font-size:13px';
-      row.innerHTML='<div><b>Заказ #'+(tr[0]||'')+'</b> · '+(tr[3]||'')+(tr[5]?' · 📏 '+tr[5]+' км':'')+'</div><div style="color:#555">'+(tr[1]||'')+' → '+(tr[2]||'')+'</div>';
-      var btn=document.createElement('button');btn.type='button';btn.style.cssText='margin-top:6px;padding:5px 10px;border-radius:8px;border:1px solid #eab308;background:#fef9c3;font-weight:700;font-size:12px;';btn.textContent='🔁 Повторить';
-      btn.addEventListener('click',function(){closeCab();pts=[{lat:0,lon:0,txt:tr[1]||''},{lat:0,lon:0,txt:tr[2]||''}];renderPts();if(pts[0].txt)findAdr(0,1);if(pts[1].txt)findAdr(1,1);});
+      var row=document.createElement('div');row.style.cssText='border-bottom:1px solid #eee;padding:6px 0;font-size:13px';row.innerHTML='<div><b>Заказ #'+(tr[0]||'')+'</b> · '+(tr[3]||'')+(tr[5]?' · 📏 '+tr[5]+' км':'')+'</div><div style="color:#555">'+(tr[1]||'')+' → '+(tr[2]||'')+'</div>';var btn=document.createElement('button');btn.type='button';btn.style.cssText='margin-top:6px;padding:5px 10px;border-radius:8px;border:1px solid #eab308;background:#fef9c3;font-weight:700;font-size:12px;';btn.textContent='🔁 Повторить';btn.addEventListener('click',function(){closeCab();pts=[{lat:0,lon:0,txt:tr[1]||''},{lat:0,lon:0,txt:tr[2]||''}];renderPts();if(pts[0].txt)findAdr(0,1);if(pts[1].txt)findAdr(1,1);});
       row.appendChild(btn);b.appendChild(row);
     });
   }else if(!cb.d){
@@ -350,9 +274,7 @@ function renderCab(cb){
 async function loadCab(){
   var elPh=el('cabPh'),ph=(elPh?elPh.value:(localStorage.getItem('ns_ph')||'')).trim(),d10=ph.replace(/\D/g,'').slice(-10);
   if(d10.length<10)return;
-  localStorage.setItem('ns_ph',ph);syncAuthPhone();
-  var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='none';if(lo)lo.style.display='block';
-  var b=el('cabBody');
+  localStorage.setItem('ns_ph',ph);syncAuthPhone();var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='none';if(lo)lo.style.display='block';var b=el('cabBody');
   try{
     var res=await apiPost({act:'cab',ph:ph});
     if(res&&res.cab){renderCab(res.cab);return;}
@@ -366,8 +288,7 @@ async function updFleet(){
     var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)return;
     var j=await r.json(),l=j.drivers||[],seenD={};
-    var cnt=l.filter(function(d){if(Number(d.on_line)!==1)return false;var k=String(d.ph||d.phone||d.code||'').replace(/\D/g,'').slice(-10)||String(d.code);if(seenD[k])return false;seenD[k]=1;return true;}).length;
-    var fc=el('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;
+    var cnt=l.filter(function(d){if(Number(d.on_line)!==1)return false;var k=String(d.ph||d.phone||d.code||'').replace(/\D/g,'').slice(-10)||String(d.code);if(seenD[k])return false;seenD[k]=1;return true;}).length;var fc=el('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;
   }catch(e){}
 }
 
