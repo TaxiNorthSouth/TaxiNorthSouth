@@ -328,3 +328,82 @@ window.revGeo = async function(i) {
     if (st) st.textContent = 'Укажите адреса маршрута'; setPinIdx(i); renderPts(); draw();
   }
 };
+
+
+window.revGeo = async function(i) {
+  if (Date.now() < (window.kbLockUntil || 0)) return;
+  var p = pts[i]; if (!p || !p.lat) return;
+  var nm = '', stFound = '';
+  try {
+    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
+    if (r1.ok) {
+      var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember || [];
+      for (var k = 0; k < fm.length; k++) {
+        var go = fm[k].GeoObject, gn = (go.name || '').replace(/^,\s*/, '').trim(), gd = (go.description || '').split(',')[0].trim();
+        if (!nm && gn) nm = gn;
+        if (!stFound && gd && !/полевской|свердловская/i.test(gd)) stFound = gd;
+        if (/[а-яё]{3,}/i.test(gn) && !/полевской|свердловская/i.test(gn)) { nm = gn; break; }
+      }
+      if (nm && !/[а-яё]{3,}/i.test(nm) && stFound) nm = stFound + ', ' + nm;
+      else if (!nm && stFound) nm = stFound;
+    }
+  } catch(e) {}
+  if (!nm || !/[а-яё]{3,}/i.test(nm)) {
+    try {
+      var r2 = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(6000)});
+      if (r2.ok) {
+        var j2 = await r2.json(), ad = j2.address || {};
+        var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || ad.village || '';
+        var hsA = (ad.house_number || nm || '').replace(/^,\s*/, '').trim();
+        if (stA && hsA) nm = stA + ', ' + hsA;
+        else if (stA) nm = stA;
+      }
+    } catch(e) {}
+  }
+  if (nm) {
+    pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
+    if (typeof saveIp === 'function') saveIp(p.lat, p.lon);
+    var stEl = document.getElementById('st'); if (stEl) stEl.textContent = 'Укажите адреса маршрута';
+    setPinIdx(i); renderPts(); draw();
+  }
+};
+
+window.findAdr = async function(i) {
+  var inp = document.getElementById('inp' + i);
+  var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
+  if (!q) return;
+  var stEl = document.getElementById('st');
+  if (stEl) stEl.textContent = '⏳ Ищем адрес...';
+  var fullQ = /полевской/i.test(q) ? q : ('Полевской, ' + q);
+  var lat = 0, lon = 0, foundName = q;
+  try {
+    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&rspn=1&geocode=' + encodeURIComponent(fullQ), {signal: AbortSignal.timeout(6000)});
+    if (r1.ok) {
+      var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember || [];
+      if (fm.length) {
+        var go = fm[0].GeoObject, pos = (go.Point && go.Point.pos || '').split(' ');
+        if (pos.length === 2) { lon = parseFloat(pos[0]); lat = parseFloat(pos[1]); }
+      }
+    }
+  } catch(e) {}
+  if (!lat) {
+    try {
+      var r2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(fullQ), {signal: AbortSignal.timeout(6000)});
+      if (r2.ok) {
+        var j2 = await r2.json();
+        if (j2 && j2.length) { lat = parseFloat(j2[0].lat); lon = parseFloat(j2[0].lon); }
+      }
+    } catch(e) {}
+  }
+  if (lat && lon) {
+    window.kbLockUntil = Date.now() + 2500;
+    pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = foundName;
+    if (typeof saveIp === 'function') saveIp(lat, lon);
+    if (stEl) stEl.textContent = 'Укажите адреса маршрута';
+    setPinIdx(i); renderPts();
+    if (window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+    draw();
+  } else {
+    if (stEl) stEl.textContent = 'Адрес не найден';
+  }
+};
