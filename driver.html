@@ -57,7 +57,7 @@
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then(function(r){ r.forEach(function(x){ x.unregister(); }); });
 }
-var API = "https://magasin.su";
+var API = "https://api.magasin.su";
 var drv = null, onLine = false, curLat = 0, curLon = 0, feedTimer = null, seen = {};
 
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
