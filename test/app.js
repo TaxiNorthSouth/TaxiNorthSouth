@@ -338,7 +338,7 @@ async function findAdr(i, silent){
     window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;pts[i].at=1;
     if(!silent)pts[i].txt=lbl||raw;
     if(stEl)stEl.textContent='Укажите адреса маршрута';
-    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();clat=lat;clon=lon;z=16;
+    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();clat=lat;clon=lon;z=16;setTimeout(function(){clat=lat;clon=lon;z=16;draw();},100);
     if(typeof map!=='undefined'&&map&&typeof map.setCenter==='function')map.setCenter([lat,lon],17);
     draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(lat,lon);
   }else if(stEl&&!silent)stEl.textContent='Адрес не найден';
