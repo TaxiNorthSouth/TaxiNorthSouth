@@ -477,3 +477,41 @@ window.sendCab = sendCab;
 window.savePaxCabPh = savePaxCabPh;
 window.logoutPaxCab = logoutPaxCab;
 window._fmtRuPhone = _fmtRuPhone;
+
+
+// === ЧИСТЫЙ МОДУЛЬ ОЖИДАНИЯ ПАССАЖИРА (С НУЛЯ) ===
+(function(){
+  function tickCleanPaxWait(){
+    var wb = document.getElementById('waitBox');
+    var r = null;
+    try{ r = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
+    if(!r || r.st !== 'arrived'){
+      if(wb) wb.style.display = 'none';
+      return;
+    }
+    if(!wb) return;
+    wb.style.display = 'block';
+    var wt0 = Number(r.wait_t0 || 0);
+    if(!wt0){
+      wb.innerHTML = '⏳ Водитель подъезжает к точке подачи<br><span style="font-size:12px;opacity:.85;">Ожидание запустится при подъезде ближе 200 м</span>';
+      return;
+    }
+    var elap = Math.max(0, Math.floor(Date.now() / 1000) - wt0);
+    var tc = String(r.tc || '');
+    var freeS = (tc === 'comfort' || tc === 'comfort_plus') ? 180 : 120;
+    var rate = (tc === 'comfort_plus') ? 7 : ((tc === 'comfort' || tc === 'delivery' || tc === 'courier') ? 6 : 5);
+    var wm = Math.floor(elap / 60), ws = elap % 60;
+    var timeStr = wm + ':' + (ws < 10 ? '0' : '') + ws;
+    if(elap <= freeS){
+      wb.innerHTML = '⏳ Бесплатное ожидание: <b>' + timeStr + '</b><br><span style="font-size:12px;opacity:.85;">(далее ' + rate + ' ₽/мин)</span>';
+    } else {
+      var pRub = Math.floor((elap - freeS) * rate / 60);
+      wb.innerHTML = '⏳ Платное ожидание: <b>' + timeStr + '</b><br><span style="font-size:12px;opacity:.9;">(+' + pRub + ' ₽ · ' + rate + ' ₽/мин)</span>';
+      var ap = document.getElementById('actPrc');
+      if(ap && r.p){
+        ap.textContent = '🚕 ' + (r.tn || '') + ' · ' + (Number(r.p) + pRub) + ' ₽';
+      }
+    }
+  }
+  setInterval(tickCleanPaxWait, 1000);
+})();
