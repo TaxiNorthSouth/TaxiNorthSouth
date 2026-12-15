@@ -76,7 +76,7 @@ async function _deadFindAdr(i,keepTxt){
   if(it){
     var nm=it.nm||q;pts[i].lat=it.lat;pts[i].lon=it.lon;pts[i].ok=!actId;window.kbLockUntil=Date.now()+700;
     if(!keepTxt||document.activeElement!==el('in'+i))pts[i].txt=nm;cLat=pts[i].lat;cLon=pts[i].lon;if(typeof saveLp==='function')saveLp(cLat,cLon);
-    setPinIdx(i);renderPts();draw();await calc();
+    pts[i].at=1;setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();draw();await calc();
   }else if(st)st.textContent='Адрес не найден';
 }
 
@@ -347,7 +347,7 @@ async function revGeo(i){
       if(r1.ok){var j1=await r1.json(),ft=j1.features||[];if(ft.length){var pr=ft[0].properties||{},sN=pr.street||pr.district||pr.locality||pr.name||'',hN=pr.housenumber||'';nm=(sN&&hN&&sN!==hN)?(sN+', '+hN):(sN||hN||nm);}}
     }catch(e){}
   }
-  if(nm){pts[i].txt=nm;renderPts();draw();updTar();saveIp(p.lat,p.lon);}
+  if(nm){pts[i].txt=nm;pts[i].at=1;if(i===0&&pts[1]&&!pts[1].lat&&typeof setPinIdx==='function')setPinIdx(1);renderPts();draw();updTar();saveIp(p.lat,p.lon);}
 }
 (function(){
   async function syncFreeFleet(){
