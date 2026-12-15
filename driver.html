@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}if(window.caches){caches.keys().then(function(k){k.forEach(function(x){caches.delete(x);});});}</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -102,6 +101,27 @@ function renderCab(){
   if(drv.t && drv.t.length){ h += "<div class='muted' style='margin-top:8px'>Выполненные заказы:</div>" + drv.t.map(function(x){ return "<div style='border-top:1px solid #334155;padding:6px 0;font-size:13px'><b>" + esc(x[3]) + " ₽</b> (" + esc(x[4]) + " км) · " + esc(String(x[0]||"").replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")) + "<br>" + esc(x[1]) + " → " + esc(x[2]) + "</div>"; }).join(""); }
   el.innerHTML = h;
 }
+var _waitInRange = {};
+function haversineM(lat1, lon1, lat2, lon2){
+  if(!lat1 || !lon1 || !lat2 || !lon2) return 0;
+  var R = 6371000, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
+  var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function fmtKmRate(ord){
+  var routeKm = Number(ord.km || 0);
+  if(routeKm <= 0) return '';
+  var podKm = 0;
+  if(curLat && curLon && Number(ord.lat1) && Number(ord.lon1)){
+    podKm = (haversineM(curLat, curLon, Number(ord.lat1), Number(ord.lon1)) * 1.28) / 1000;
+  }
+  var totKm = routeKm + podKm;
+  var rubKm = Math.round(Number(ord.p || 0) / totKm);
+  if(podKm >= 0.3){
+    return ' · подача ' + podKm.toFixed(1) + ' км + ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
+  }
+  return ' · ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
+}
 function chimeAndSpeak(text){ try{ if(localStorage.getItem("drv_snd") !== "0"){ var Ctx = window.AudioContext || window.webkitAudioContext; if(Ctx){ var c = window._wCtx || (window._wCtx = new Ctx()); if(c.state === "suspended") c.resume(); var g = c.createGain(), os = c.createOscillator(); os.connect(g); g.connect(c.destination); os.frequency.value = 880; g.gain.value = 0.25; os.start(); os.stop(c.currentTime + 0.25); } if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } if(localStorage.getItem("drv_tts") !== "0" && window.speechSynthesis){ var u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; speechSynthesis.cancel(); speechSynthesis.speak(u); } }catch(e){} }
 function openNavi(o){ var isB = (o.st === "riding"), lat = isB ? o.lat2 : o.lat1, lon = isB ? o.lon2 : o.lon1, addr = isB ? o.to : o.fr, href = ""; if(lat && lon && +lat !== 0 && +lon !== 0) href = "yandexnavi://build_route_on_map?lat_to=" + lat + "&lon_to=" + lon; else if(addr) href = "yandexnavi://map_search?text=" + encodeURIComponent(addr); if(!href) return; var a = document.createElement("a"); a.href = href; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
 function renderFeed(f){
@@ -110,21 +130,42 @@ function renderFeed(f){
   if(my){
     window._myOrder = my; fb.innerHTML = "";
     var outBanner = "";
-    if(my.pax_out){ outBanner = "<div style='background:#16a34a;color:#fff;padding:10px;border-radius:10px;font-weight:800;text-align:center;margin-bottom:8px'>🚶 ПАССАЖИР ВЫХОДИТ К МАШИНЕ!</div>"; if(!seen["out_" + my.oid]){ seen["out_" + my.oid] = 1; chimeAndSpeak("Пассажир выходит к машине"); } }
+    if(my.st === "arrived" && my.pax_out){ outBanner = "<div style='background:#16a34a;color:#fff;padding:10px;border-radius:10px;font-weight:800;text-align:center;margin-bottom:8px'>🚶 ПАССАЖИР ВЫХОДИТ К МАШИНЕ!</div>"; if(!seen["out_" + my.oid]){ seen["out_" + my.oid] = 1; chimeAndSpeak("Пассажир выходит к машине"); } }
     var waitHtml = "", noShowBtn = "";
-    if(my.st === "arrived" && my.wait_t0){ var elap = Math.max(0, Math.floor(Date.now()/1000) - Number(my.wait_t0)), freeS = (my.tc === "comfort" || my.tc === "comfort_plus") ? 180 : 120, rate = (my.tc === "comfort_plus") ? 7 : ((my.tc === "comfort" || my.tc === "delivery" || my.tc === "courier") ? 6 : 5), pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0, wm = Math.floor(elap/60), ws = elap%60; waitHtml = "<div style='background:#fef3c7;color:#92400e;padding:8px;border-radius:8px;font-weight:700;font-size:13px;margin:6px 0;text-align:center'>⏳ Ожидание: " + wm + ":" + (ws<10?"0":"") + ws + (pMins>0 ? " (+" + (pMins*rate) + " ₽)" : " (бесплатно)") + "</div>"; if(elap >= 600) noShowBtn = "<button class='rd' onclick='setSt(" + my.oid + ",\"noshow\")'>❌ Отменить (клиент не вышел)</button>"; }
+    if(my.st === "arrived"){
+      var freeS = (my.tc === "comfort" || my.tc === "comfort_plus") ? 180 : 120;
+      var rate = (my.tc === "comfort_plus") ? 7 : ((my.tc === "comfort" || my.tc === "delivery" || my.tc === "courier") ? 6 : 5);
+      var distA = haversineM(curLat, curLon, Number(my.lat1||0), Number(my.lon1||0));
+      var hasGps = (curLat && Number(my.lat1));
+      var wt0 = (hasGps && distA > 200) ? 0 : Number(my.wait_t0 || 0);
+      if(!wt0 && (!hasGps || distA <= 200)){
+        if(!_waitInRange[my.oid]){ _waitInRange[my.oid] = Math.floor(Date.now()/1000); apiPost({act:"wait_start", oid:Number(my.oid), did:drv.code}).catch(function(){}); }
+        wt0 = _waitInRange[my.oid];
+      }
+      if(!wt0){
+        waitHtml = "<div style='background:#fef3c7;color:#92400e;padding:8px;border-radius:8px;font-weight:700;font-size:13px;margin:6px 0;text-align:center'>⏳ Таймер ожидания запустится при подъезде ближе 200 м (сейчас " + Math.round(distA) + " м)</div>";
+      } else {
+        var elap = Math.max(0, Math.floor(Date.now()/1000) - wt0);
+        var pRub = elap > freeS ? Math.floor((elap - freeS) * rate / 60) : 0;
+        var wm = Math.floor(elap/60), ws = elap%60;
+        var lbl = elap > freeS ? "Платное ожидание: " : "Ожидание: ";
+        var tail = elap > freeS ? (" (+" + pRub + " ₽ · " + rate + " ₽/мин)") : " (бесплатно)";
+        waitHtml = "<div style='background:#fef3c7;color:#92400e;padding:8px;border-radius:8px;font-weight:700;font-size:13px;margin:6px 0;text-align:center'>⏳ " + lbl + wm + ":" + (ws<10?"0":"") + ws + tail + "</div>";
+        if(elap >= 600) noShowBtn = "<button class='rd' onclick='setSt(" + my.oid + ",\"noshow\")'>❌ Отменить (клиент не вышел)</button>";
+      }
+    }
     var nxt = my.st === "taken" ? "<button class='yb' onclick='setSt(" + my.oid + ",\"arrived\")'>📍 На месте</button>" : my.st === "arrived" ? "<button class='gr' onclick='setSt(" + my.oid + ",\"riding\")'>🚀 Поехали</button>" : "<button class='gr' onclick='setSt(" + my.oid + ",\"done\")'>🏁 Завершить</button>";
-    ab.innerHTML = "<div class='card' style='border:2px solid #eab308'>" + outBanner + "<div class='top'><b>Заказ #" + esc(my.oid) + "</b><span class='prc'>" + esc(my.p) + " ₽</span></div><div class='adr'>🅰️ " + esc(my.fr) + "</div><div class='adr'>🅱️ " + esc(my.to) + "</div><div class='muted'>" + esc(my.tn) + (my.km ? " · " + my.km + " км" : "") + "</div><button class='b' onclick='openNavi(window._myOrder)'>🧭 Яндекс.Навигатор</button>" + (my.ph ? "<button class='gy' onclick='location.href=\"tel:" + esc(my.ph) + "\"'>📞 Позвонить клиенту</button>" : "") + waitHtml + nxt + noShowBtn + "<button class='rd' onclick='setSt(" + my.oid + ",\"canc\")'>❌ Отмена</button></div>";
+    ab.innerHTML = "<div class='card' style='border:2px solid #eab308'>" + outBanner + "<div class='top'><b>Заказ #" + esc(my.oid) + "</b><span class='prc'>" + esc(my.p) + " ₽</span></div><div class='adr'>🅰️ " + esc(my.fr) + "</div><div class='adr'>🅱️ " + esc(my.to) + "</div><div class='muted'>" + esc(my.tn) + fmtKmRate(my) + "</div><button class='b' onclick='openNavi(window._myOrder)'>🧭 Яндекс.Навигатор</button>" + (my.ph ? "<button class='gy' onclick='location.href=\"tel:" + esc(my.ph) + "\"'>📞 Позвонить клиенту</button>" : "") + waitHtml + nxt + (noShowBtn ? noShowBtn : "<button class='rd' onclick='setSt(" + my.oid + ",\"canc\")'>❌ Отмена</button>") + "</div>";
     return;
   }
   ab.innerHTML = "";
   if(!onLine){ fb.innerHTML = "<div class='card muted'>Вы не на линии. Нажмите зелёную кнопку выше.</div>"; return; }
   var ops = Array.isArray(f.open) ? f.open : [];
   if(!ops.length){ fb.innerHTML = "<div class='card muted'>⏳ Свободных заказов пока нет...</div>"; return; }
-  fb.innerHTML = ops.map(function(o){ if(!seen[o.oid]){ seen[o.oid] = 1; chimeAndSpeak("Новый заказ! " + (o.tn||"") + ". Откуда: " + (o.fr||"") + ". Куда: " + (o.to||"")); } return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div><div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div><div class='muted'>" + esc(o.tn) + (o.km ? " · " + o.km + " км" : "") + "</div><button class='gr' onclick='takeOrd(" + o.oid + ")'>✅ Принять заказ</button></div>"; }).join("");
+  fb.innerHTML = ops.map(function(o){ if(!seen[o.oid]){ seen[o.oid] = 1; chimeAndSpeak("Новый заказ! " + (o.tn||"") + ". Откуда: " + (o.fr||"") + ". Куда: " + (o.to||"")); } return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div><div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div><div class='muted'>" + esc(o.tn) + fmtKmRate(o) + "</div><button class='gr' onclick='takeOrd(" + o.oid + ")'>✅ Принять заказ</button></div>"; }).join("");
 }
 async function takeOrd(oid){ if(!drv) return; try{ await apiPost({act:"drv_take", oid:Number(oid), did:drv.code}); }catch(e){} pollFeed(); }
-async function setSt(oid, st){ if(!drv) return; try{ await apiPost({act:"drv_st", oid:Number(oid), st:st, did:drv.code}); }catch(e){} pollFeed(); if(st === "done" || st === "canc" || st === "noshow") setTimeout(async function(){ await loadRoster(); renderCab(); }, 600); }
+async function setSt(oid, st){ if(!drv) return; try{ await apiPost({act:"drv_st", oid:Number(oid), st:st, did:drv.code, lat:curLat, lon:curLon}); }catch(e){} pollFeed(); if(st === "done" || st === "canc" || st === "noshow") setTimeout(async function(){ var keep=onLine; await loadRoster(); if(keep && !onLine){ onLine=true; drv.on_line=1; saveSession(); updateLineBtn(); apiPost({act:"drv_line",did:drv.code,on:1,lat:curLat,lon:curLon}).catch(function(){}); } renderCab(); }, 600); }
 async function pollFeed(){ try{ var r = await fetch(API + "/feed?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(4000)}); if(!r.ok) return; var f = await r.json(); if(f && (Array.isArray(f.open) || Array.isArray(f.active))) renderFeed(f); }catch(e){} }
 if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curLat = p.coords.latitude; curLon = p.coords.longitude; }, null, {enableHighAccuracy:true}); }
 (function restore(){ var so = ""; try{ so = localStorage.getItem("ns_drv_obj") || ""; }catch(e){} if(so){ try{ var d = JSON.parse(so); if(d && d.code){ drv = d; onLine = (localStorage.getItem("ns_drv_on") === "1") || !!drv.on_line; showWork(); return; } }catch(e){} } var sp = ""; try{ sp = localStorage.getItem("ns_drv_ph") || ""; }catch(e){} var p = normPh(sp); if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); } })();
