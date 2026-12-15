@@ -1,3 +1,47 @@
+
+window.paxOutSent = window.paxOutSent || {};
+window.sendPaxOut = async function(oid){
+  if(window.paxOutSent[oid]) return;
+  window.paxOutSent[oid] = 1;
+  var b = document.getElementById('paxOutBtn');
+  if(b){ b.textContent = '✅ Водитель предупреждён'; b.disabled = true; b.style.opacity = '0.7'; }
+  try{ await fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(oid)})}); }catch(e){}
+};
+function _syncRideUI(r){
+  ['obtn','trow','ptsBox'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display = r ? 'none' : ''; });
+  if(!r) return;
+  var cancelBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return /Отменить заказ/.test(b.textContent); });
+  var oldOut = document.getElementById('paxOutBtn');
+  if(r.st === 'arrived' && cancelBtn){
+    if(!oldOut){
+      var btn = document.createElement('button');
+      btn.id = 'paxOutBtn';
+      btn.type = 'button';
+      btn.style.cssText = 'width:100%;padding:13px;margin-bottom:8px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
+      btn.textContent = window.paxOutSent[r.oid] ? '✅ Водитель предупреждён' : '👋 Выхожу';
+      btn.onclick = function(){ window.sendPaxOut(r.oid); };
+      cancelBtn.parentNode.insertBefore(btn, cancelBtn);
+    }
+  } else if(oldOut){
+    oldOut.remove();
+  }
+  // Слово "Платное ожидание" у пассажира, когда пошло платное время
+  if(r.st === 'arrived' && r.wait_t0){
+    var elap = Math.max(0, Math.floor(Date.now()/1000) - Number(r.wait_t0));
+    var freeS = (r.tc === 'comfort' || r.tc === 'comfort_plus') ? 180 : 120;
+    var rate = (r.tc === 'comfort_plus') ? 7 : ((r.tc === 'comfort' || r.tc === 'delivery' || r.tc === 'courier') ? 6 : 5);
+    var pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0;
+    document.querySelectorAll('div,span,b').forEach(function(el){
+      if(el.children.length === 0 && /Ожидание:/.test(el.textContent)){
+        if(pMins > 0){
+          el.textContent = el.textContent.replace(/⏳\s*(?:Платное\s+)?Ожидание:/, '⏳ Платное ожидание:');
+          if(el.textContent.indexOf('₽') === -1) el.textContent += ' (+' + (pMins*rate) + ' ₽)';
+        }
+      }
+    });
+  }
+}
+
 (function(){
 var API='https://api.magasin.su',KEY='ns_ride',miss=0,busy=false;
 function el(id){return document.getElementById(id);}
@@ -37,6 +81,8 @@ function paint(r){['obtn','trow','ptsBox'].forEach(function(id){var e=document.g
     if(typeof stopWaitTimer==='function')stopWaitTimer();
     say('🛣 Вы в пути');
   }
+
+  try{_syncRideUI(r);}catch(e){}
 }
 
 function clearRide(msg){
@@ -147,55 +193,4 @@ if(init){
   pollRide();
 }
 setInterval(pollRide,2500);
-})();
-
-(function(){
-  window.paxOutSent = window.paxOutSent || {};
-  window.sendPaxOut = async function(oid){
-    if(window.paxOutSent[oid]) return;
-    window.paxOutSent[oid] = 1;
-    var b = document.getElementById('paxOutBtn');
-    if(b){ b.textContent = '✅ Водитель предупреждён'; b.disabled = true; b.style.opacity = '0.7'; }
-    try{
-      await fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(oid)})});
-    }catch(e){}
-  };
-  setInterval(function(){
-    var cur = null;
-    try{ cur = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
-    var ob = document.getElementById('obtn'), tb = document.getElementById('trow'), pb = document.getElementById('ptsBox');
-    if(cur && cur.oid){
-      if(ob) ob.style.display = 'none';
-      if(tb) tb.style.display = 'none';
-      if(pb) pb.style.display = 'none';
-    }
-    // Замена текста "Ожидает у подачи" -> "Ожидает" и "Ожидание" -> "Платное ожидание"
-    document.querySelectorAll('div,span,b').forEach(function(el){
-      if(el.children.length === 0){
-        var tx = el.textContent;
-        if(tx.indexOf('Ожидает у подачи') !== -1) el.textContent = tx.replace('Ожидает у подачи', 'Ожидает');
-        if(tx.indexOf('⏳ Ожидание:') !== -1 && tx.indexOf('+') !== -1) el.textContent = tx.replace('⏳ Ожидание:', '⏳ Платное ожидание:');
-        if(cur && cur.p && /·\s*\d+\s*₽/.test(tx)){
-          var nt = tx.replace(/·\s*\d+\s*₽/, '· ' + cur.p + ' ₽');
-          if(nt !== tx) el.textContent = nt;
-        }
-      }
-    });
-    // Кнопка "Выхожу" над кнопкой отмены при статусе arrived
-    var cancelBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return /Отменить заказ/.test(b.textContent); });
-    var oldOut = document.getElementById('paxOutBtn');
-    if(cur && cur.st === 'arrived' && cancelBtn){
-      if(!oldOut){
-        var btn = document.createElement('button');
-        btn.id = 'paxOutBtn';
-        btn.type = 'button';
-        btn.style.cssText = 'width:100%;padding:13px;margin-bottom:8px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
-        btn.textContent = window.paxOutSent[cur.oid] ? '✅ Водитель предупреждён' : '👋 Выхожу';
-        btn.onclick = function(){ window.sendPaxOut(cur.oid); };
-        cancelBtn.parentNode.insertBefore(btn, cancelBtn);
-      }
-    } else if(oldOut){
-      oldOut.remove();
-    }
-  }, 600);
 })();
