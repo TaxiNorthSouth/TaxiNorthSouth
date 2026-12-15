@@ -148,9 +148,9 @@ function startWaitTimer(t0,tc){
     var inf=calcWaitInfo(t0,tc),m=Math.floor(inf.elap/60),sc=inf.elap%60,ts=m+':'+(sc<10?'0':'')+sc;
     if(inf.elap<inf.freeSec){
       var rem=inf.freeSec-inf.elap,rm=Math.floor(rem/60),rs=rem%60;
-      wb.textContent='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+' (далее '+inf.rate+' ₽/мин)';
+      wb.innerHTML='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+'<br>(далее '+inf.rate+' ₽/мин)';
     }else{
-      wb.textContent='⏳ Платное ожидание: '+ts+' (+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
+      wb.innerHTML='⏳ Платное ожидание: '+ts+'<br>(+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
     }
   };
   tick();_wTmr=setInterval(tick,1000);
@@ -280,14 +280,7 @@ async function loadCab(){
 }
 function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='flex';if(lo)lo.style.display='none';var b=el('cabBody');if(b)b.textContent='Введите номер телефона для просмотра истории поездок.';var ci=el('cabPh');if(ci)ci.value='+7';syncAuthPhone();}
 
-async function updFleet(){
-  try{
-    var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
-    if(!r.ok)return;
-    var j=await r.json(),l=j.drivers||[],seenD={};
-    var cnt=l.filter(function(d){if(Number(d.on_line)!==1)return false;var k=String(d.ph||d.phone||d.code||'').replace(/\D/g,'').slice(-10)||String(d.code);if(seenD[k])return false;seenD[k]=1;return true;}).length;var fc=el('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;
-  }catch(e){}
-}
+async function updFleet(){}
 
 renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
@@ -354,5 +347,37 @@ var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();
       if(typeof saveIp === 'function') saveIp(p.lat, p.lon);
       setPinIdx(i); renderPts(); draw();
     }
+  };
+})();
+
+
+(function(){
+  var _origFind = window.findAdr;
+  window.findAdr = async function(i){
+    var inp = document.getElementById('t' + i);
+    var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
+    if(!q) return;
+    var normQ = q.replace(/\bмкр\.?\s*/gi, 'микрорайон ');
+    if(!/полевской/i.test(normQ)) normQ = 'Полевской, ' + normQ;
+    try{
+      var r = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&rspn=1&geocode=' + encodeURIComponent(normQ), {signal: AbortSignal.timeout(6000)});
+      if(r.ok){
+        var j = await r.json(), fm = j.response.GeoObjectCollection.featureMember || [];
+        if(fm.length){
+          var pos = (fm[0].GeoObject.Point.pos || '').split(' ');
+          if(pos.length === 2){
+            var lon = parseFloat(pos[0]), lat = parseFloat(pos[1]);
+            window.kbLockUntil = Date.now() + 2500;
+            pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = q;
+            var stEl = document.getElementById('st'); if(stEl) stEl.textContent = 'Укажите адреса маршрута';
+            setPinIdx(i); renderPts();
+            if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+            draw();
+            return;
+          }
+        }
+      }
+    }catch(e){}
+    if(typeof _origFind === 'function') return _origFind.apply(this, arguments);
   };
 })();
