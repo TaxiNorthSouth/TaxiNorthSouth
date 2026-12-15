@@ -39,7 +39,7 @@ function paint(r){
   }
 }
 
-function clearRide(msg){
+function clearRide(msg){try{if(msg&&/заверш/i.test(String(msg))){['t0','t1'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});if(Array.isArray(window.pts)){window.pts=[{txt:'',lat:0,lon:0},{txt:'',lat:0,lon:0}];if(typeof draw==='function')draw();}if(typeof sendCab==='function')sendCab();}}catch(e){}
   miss=0;save(null);actOrds=[];
   try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');}catch(e){}
   paint(null);
