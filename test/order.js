@@ -112,7 +112,7 @@ var cb=document.getElementById('chatBox');if(cb){cb.innerHTML='';cb.style.displa
 pts=new Array({lat:0,lon:0,txt:'',ok:false},{lat:0,lon:0,txt:'',ok:false});
 lastKm=0;lastMin=0;lastP=110;setPinIdx(0);updPrices();renderPts();draw();
 if(st)st.textContent=msg||'Укажите адреса маршрута';}
-async function sendOrder(){var st=document.getElementById('ordSt')||document.getElementById('st');
+async function sendOrder(){['obtn','trow','ptsBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var st=document.getElementById('ordSt')||document.getElementById('st');
 cleanGhostOrds();
 if(actOrds.length>=2){if(st)st.textContent='Максимум 2 заказа';return;}
 for(var idx=0;idx<pts.length;idx++){var inp=document.getElementById('in'+idx),val=(inp?inp.value:(pts.at(idx)?pts.at(idx).txt:'')).trim();if(val&&!pts.at(idx).lat){if(pts.at(idx))pts.at(idx).txt=val;await findAdr(idx);}}
