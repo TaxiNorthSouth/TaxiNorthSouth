@@ -323,6 +323,7 @@ async function findAdr(i, silent){
       if(r1.ok){var j1=await r1.json(),ft=j1.features||[];for(var k=0;k<ft.length;k++){var g=ft[k].geometry&&ft[k].geometry.coordinates,pr=ft[k].properties||{};if(g&&g.length===2&&g[1]>56.30&&g[1]<56.60&&g[0]>59.95&&g[0]<60.40){lon=g[0];lat=g[1];var sN=pr.street||pr.district||pr.locality||pr.name||'',hN=pr.housenumber||'';lbl=(sN&&hN&&sN!==hN)?(sN+', '+hN):(sN||raw);break;}}}
     }catch(e){}
   }
+  if(!lat){try{var r2=await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&q='+encodeURIComponent(b.q),{headers:{'Accept-Language':'ru'},signal:AbortSignal.timeout(4500)});if(r2.ok){var j2=await r2.json();if(j2&&j2.length){lat=parseFloat(j2[0].lat);lon=parseFloat(j2[0].lon);var ad=j2[0].address||{},sA=ad.road||ad.suburb||ad.quarter||ad.neighbourhood||'',hA=ad.house_number||'';lbl=(sA&&hA)?(sA+', '+hA):(sA||raw);}}}catch(e){}}
   if(!lat&&b.fb){lat=b.fb.lat;lon=b.fb.lon;lbl=raw;}
   if(lat&&lon){
     window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;if(!silent)pts[i].txt=lbl||raw;
