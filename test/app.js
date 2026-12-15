@@ -258,16 +258,13 @@ function closeCab(){var bg=el('cabBg'),pn=el('cabPane');if(pn)pn.style.transform
 function renderCab(cb){
   if(!cb)return;
   var d10=(localStorage.getItem('ns_ph')||'').replace(/\D/g,'').slice(-10);localStorage.setItem('ns_cab',JSON.stringify({d10:d10,data:cb}));var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='none';if(lo)lo.style.display='block';var b=el('cabBody');if(!b)return;b.innerHTML='';var phf=d10.length>=10?'+7 ('+d10.slice(-10,-7)+') '+d10.slice(-7,-4)+'-'+d10.slice(-4,-2)+'-'+d10.slice(-2):d10;var hdr=document.createElement('div');hdr.style.cssText='padding:8px 10px;margin-bottom:8px;background:#f5f6f8;border-radius:8px;font-size:13px;font-weight:600;';hdr.textContent='📱 '+phf;b.appendChild(hdr);
-  if(cb.d){
-    var dv=document.createElement('div');dv.style.cssText='background:#111827;color:#fff;padding:10px;border-radius:12px;margin-bottom:8px;font-size:12px';dv.innerHTML='<b>🚖 Водитель: '+(cb.d.n||'')+'</b><div style="color:#d1d5db;margin-top:3px">'+(cb.d.y||'')+': '+(cb.d.ok||0)+' поездок · '+(cb.d.s||0)+' ₽ · '+(cb.d.km||0)+' км</div>';
-    b.appendChild(dv);
-  }
+  
   if(cb.p&&cb.p.length){
     cb.p.forEach(function(tr){
       var row=document.createElement('div');row.style.cssText='border-bottom:1px solid #eee;padding:6px 0;font-size:13px';row.innerHTML='<div><b>Заказ #'+(tr[0]||'')+'</b> · '+(tr[3]||'')+(tr[5]?' · 📏 '+tr[5]+' км':'')+'</div><div style="color:#555">'+(tr[1]||'')+' → '+(tr[2]||'')+'</div>';var btn=document.createElement('button');btn.type='button';btn.style.cssText='margin-top:6px;padding:5px 10px;border-radius:8px;border:1px solid #eab308;background:#fef9c3;font-weight:700;font-size:12px;';btn.textContent='🔁 Повторить';btn.addEventListener('click',function(){closeCab();pts=[{lat:0,lon:0,txt:tr[1]||''},{lat:0,lon:0,txt:tr[2]||''}];renderPts();if(pts[0].txt)findAdr(0,1);if(pts[1].txt)findAdr(1,1);});
       row.appendChild(btn);b.appendChild(row);
     });
-  }else if(!cb.d){
+  }else{
     var emp=document.createElement('div');emp.style.cssText='color:#777;font-size:13px';emp.textContent='История поездок пока пуста';b.appendChild(emp);
   }
 }
@@ -294,3 +291,27 @@ async function updFleet(){
 
 renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
+
+
+(function(){
+  async function syncFreeFleet(){
+    try{
+      var [r1, r2] = await Promise.all([
+        fetch('https://api.magasin.su/roster?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)}),
+        fetch('https://api.magasin.su/feed?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)})
+      ]);
+      if(!r1.ok) return;
+      var j1 = await r1.json(), l = j1.drivers || [], busy = {};
+      if(r2.ok){
+        var j2 = await r2.json();
+        (j2.active || []).forEach(function(o){ if(o.did) busy[String(o.did)] = 1; });
+      }
+      var cnt = l.filter(function(x){ return Number(x.on_line) === 1 && !busy[String(x.code)]; }).length;
+      document.querySelectorAll('div,span,b').forEach(function(n){
+        if(n.children.length === 0 && /На линии:/.test(n.textContent)) n.textContent = 'На линии: ' + cnt;
+      });
+    }catch(e){}
+  }
+  syncFreeFleet();
+  setInterval(syncFreeFleet, 4000);
+})();
