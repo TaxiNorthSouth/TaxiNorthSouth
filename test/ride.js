@@ -1,59 +1,3 @@
-
-window.paxOutSent = window.paxOutSent || {};
-window.sendPaxOut = function(oid){
-  if(window.paxOutSent[oid]) return;
-  window.paxOutSent[oid] = 1;
-  var b = document.getElementById('paxOutBtn');
-  if(b){ b.textContent = '✅ Водитель предупреждён'; b.disabled = true; b.style.opacity = '0.7'; }
-  fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(oid)})}).catch(function(){});
-};
-function _syncRideUI(r){
-  ['obtn','trow','ptsBox'].forEach(function(id){
-    var e = document.getElementById(id);
-    if(e){ if(r) e.style.setProperty('display','none','important'); else e.style.removeProperty('display'); }
-  });
-  if(!r) return;
-  // Подставляем актуальную цену с сервера в жёлтую плашку
-  if(r.p){
-    document.querySelectorAll('div,span,b').forEach(function(el){
-      if(el.children.length === 0 && /·\s*\d+\s*₽/.test(el.textContent)){
-        el.textContent = el.textContent.replace(/·\s*\d+\s*₽/, '· ' + r.p + ' ₽');
-      }
-    });
-  }
-  // Кнопка "Выхожу" над кнопкой отмены при статусе arrived
-  var cancelBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return /Отменить заказ/.test(b.textContent); });
-  var oldOut = document.getElementById('paxOutBtn');
-  if(r.st === 'arrived' && cancelBtn){
-    if(!oldOut){
-      var btn = document.createElement('button');
-      btn.id = 'paxOutBtn';
-      btn.type = 'button';
-      btn.style.cssText = 'width:100%;padding:13px;margin-bottom:8px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
-      btn.textContent = window.paxOutSent[r.oid] ? '✅ Водитель предупреждён' : '👋 Выхожу';
-      btn.onclick = function(){ window.sendPaxOut(r.oid); };
-      cancelBtn.parentNode.insertBefore(btn, cancelBtn);
-    }
-  } else if(oldOut){
-    oldOut.remove();
-  }
-  // Надпись "Платное ожидание" и начисление платы после freeS (120с / 180с)
-  if(r.st === 'arrived' && r.wait_t0){
-    var elap = Math.max(0, Math.floor(Date.now()/1000) - Number(r.wait_t0));
-    var freeS = (r.tc === 'comfort' || r.tc === 'comfort_plus') ? 180 : 120;
-    var rate = (r.tc === 'comfort_plus') ? 7 : ((r.tc === 'comfort' || r.tc === 'delivery' || r.tc === 'courier') ? 6 : 5);
-    var pMins = elap > freeS ? Math.floor((elap - freeS - 1)/60) + 1 : 0;
-    document.querySelectorAll('div,span,b').forEach(function(el){
-      if(el.children.length === 0 && /Ожидание:/.test(el.textContent)){
-        if(elap > freeS){
-          el.textContent = el.textContent.replace(/⏳\s*(?:Платное\s+)?Ожидание:/, '⏳ Платное ожидание:');
-          if(pMins > 0 && el.textContent.indexOf('₽') === -1) el.textContent += ' (+' + (pMins*rate) + ' ₽)';
-        }
-      }
-    });
-  }
-}
-
 (function(){
 var API='https://api.magasin.su',KEY='ns_ride',miss=0,busy=false;
 function el(id){return document.getElementById(id);}
@@ -93,19 +37,9 @@ function paint(r){
     if(typeof stopWaitTimer==='function')stopWaitTimer();
     say('🛣 Вы в пути');
   }
-
-  try{_syncRideUI(r);}catch(e){}
 }
 
 function clearRide(msg){
-  ['obtn','trow','ptsBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.removeProperty('display');});
-  if(msg && /заверш/i.test(String(msg))){
-    try{
-      if(typeof initPts==='function') initPts();
-      ['t0','t1','p0','p1','inp0','inp1'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});if(Array.isArray(window.pts)){window.pts=[{txt:'',lat:0,lon:0},{txt:'',lat:0,lon:0}];if(typeof draw==='function')draw();}
-      if(typeof sendCab==='function') sendCab();
-    }catch(e){}
-  }
   miss=0;save(null);actOrds=[];
   try{localStorage.removeItem('ns_ords');localStorage.removeItem('ns_ord');}catch(e){}
   paint(null);
