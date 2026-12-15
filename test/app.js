@@ -149,7 +149,7 @@ function startWaitTimer(t0,tc){
     var inf=calcWaitInfo(t0,tc),m=Math.floor(inf.elap/60),sc=inf.elap%60,ts=m+':'+(sc<10?'0':'')+sc;
     if(inf.elap<inf.freeSec){
       var rem=inf.freeSec-inf.elap,rm=Math.floor(rem/60),rs=rem%60;
-      wb.textContent='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+'<br>(далее '+inf.rate+' ₽/мин)';
+      wb.innerHTML='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+'<br>(далее '+inf.rate+' ₽/мин)';
     }else{
       wb.innerHTML='⏳ Платное ожидание: '+ts+'<br>(+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
     }
@@ -350,7 +350,7 @@ async function revGeo(i){
   var nm='',stF='';
   try{
     var ry=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=4&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(4500)});
-    if(ry.ok){var jy=await ry.json(),fm=jy.response.GeoObjectCollection.featureMember||[];for(var k=0;k<fm.length;k++){var go=fm[k].GeoObject,gn=(go.name||'').replace(/^,\s*/,'').trim(),gd=(go.description||'').split(',')[0].trim();if(!nm&&gn)nm=gn;if(!stF&&gd&&!/полевской|свердловская/i.test(gd))stF=gd;if(/[а-яё]{3,}/i.test(gn)&&!/полевской|свердловская/i.test(gn)){nm=gn;break;}}if(nm&&!/[а-яё]{3,}/i.test(nm)&&stF)nm=stF+', '+nm;else if(!nm&&stF)nm=stF;}
+    if(ry.ok){var jy=await ry.json(),fm=jy.response.GeoObjectCollection.featureMember||[];for(var k=0;k<fm.length;k++){var go=fm[k].GeoObject,gn=(go.name||'').replace(/^,\s*/,'').trim();var comps=(go.metaDataProperty&&go.metaDataProperty.GeocoderMetaData&&go.metaDataProperty.GeocoderMetaData.Address&&go.metaDataProperty.GeocoderMetaData.Address.Components)||[];var distN='',houseN='';for(var c=0;c<comps.length;c++){if(comps[c].kind==='district'||comps[c].kind==='street')distN=comps[c].name;if(comps[c].kind==='house')houseN=comps[c].name;}if(!distN&&p.lat>56.444&&p.lat<56.451&&p.lon>60.188&&p.lon<60.198)distN='микрорайон Ялунина';if(distN&&houseN){nm=distN+', '+houseN;break;}if(!nm&&gn)nm=gn;if(/[а-яё]{3,}/i.test(gn)&&!/полевской|свердловская/i.test(gn)){nm=gn;break;}}if(nm&&!/[а-яё]{3,}/i.test(nm)&&p.lat>56.444&&p.lat<56.451&&p.lon>60.188&&p.lon<60.198)nm='микрорайон Ялунина, '+nm;}
   }catch(e){}
   if(!nm||!/[а-яё]{3,}/i.test(nm)){
     try{
