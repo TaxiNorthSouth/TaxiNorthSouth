@@ -361,33 +361,42 @@ window.updFleet = function(){};
       setPinIdx(i); renderPts(); draw();
     }
   };
+})();
 
-  var _origFind = window.findAdr;
-  window.findAdr = async function(i){
+
+(function(){
+  var _prevFind = window.findAdr;
+  window.findAdr = function(i){
     var inp = document.getElementById('t' + i);
     var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
     if(!q) return;
-    var normQ = q.replace(/\bмкр\.?\s*/gi, 'микрорайон ');
-    if(!/полевской/i.test(normQ)) normQ = 'Полевской, ' + normQ;
-    try{
-      var r = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&rspn=1&geocode=' + encodeURIComponent(normQ), {signal: AbortSignal.timeout(6000)});
-      if(r.ok){
-        var j = await r.json(), fm = j.response.GeoObjectCollection.featureMember || [];
-        if(fm.length){
-          var pos = (fm[0].GeoObject.Point.pos || '').split(' ');
-          if(pos.length === 2){
-            var lon = parseFloat(pos[0]), lat = parseFloat(pos[1]);
-            window.kbLockUntil = Date.now() + 2500;
-            pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = q;
-            var stEl = document.getElementById('st'); if(stEl) stEl.textContent = 'Укажите адреса маршрута';
-            setPinIdx(i); renderPts();
-            if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
-            draw();
-            return;
-          }
+    var stEl = document.getElementById('st');
+    if(stEl) stEl.textContent = '⏳ Ищем адрес...';
+    var fullQ = /полевской/i.test(q) ? q : ('Полевской, ' + q);
+    if(window.ymaps && typeof ymaps.geocode === 'function'){
+      ymaps.geocode(fullQ, { boundedBy: [[56.35, 60.05], [56.55, 60.30]], strictBounds: false, results: 1 }).then(function(res){
+        var obj = res.geoObjects.get(0);
+        if(obj){
+          var coords = obj.geometry.getCoordinates();
+          var lat = coords[0], lon = coords[1];
+          var addrLine = (typeof obj.getAddressLine === 'function' ? obj.getAddressLine() : '') || '';
+          var cleanName = addrLine.replace(/^Россия,\s*Свердловская область,\s*Полевской,\s*/i, '').trim() || q;
+          window.kbLockUntil = Date.now() + 2500;
+          pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = cleanName;
+          if(stEl) stEl.textContent = 'Укажите адреса маршрута';
+          setPinIdx(i); renderPts();
+          if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+          draw();
+          if(typeof calcRoute === 'function') calcRoute();
+          else if(typeof updTar === 'function') updTar();
+        } else {
+          if(stEl) stEl.textContent = 'Адрес не найден';
         }
-      }
-    }catch(e){}
-    if(typeof _origFind === 'function') return _origFind.apply(this, arguments);
+      }, function(){
+        if(typeof _prevFind === 'function') _prevFind(i);
+      });
+    } else if(typeof _prevFind === 'function'){
+      _prevFind(i);
+    }
   };
 })();
