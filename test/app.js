@@ -391,6 +391,8 @@ window.updFleet = function(){};
             setPinIdx(i); renderPts();
             if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
             draw();
+            if(typeof calcRoute === 'function') calcRoute();
+            else if(typeof updTar === 'function') updTar();
             return;
           }
         }
