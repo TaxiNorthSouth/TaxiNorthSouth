@@ -8,7 +8,7 @@ window.sendPaxOut = async function(oid){
   try{ await fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(oid)})}); }catch(e){}
 };
 function _syncRideUI(r){
-  ['obtn','trow','ptsBox'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display = r ? 'none' : ''; });
+  ['obtn','trow','ptsBox'].forEach(function(id){ var e=document.getElementById(id); if(e){ if(r) e.style.setProperty('display','none','important'); else e.style.removeProperty('display'); } });
   if(!r) return;
   var cancelBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return /Отменить заказ/.test(b.textContent); });
   var oldOut = document.getElementById('paxOutBtn');
@@ -30,12 +30,12 @@ function _syncRideUI(r){
     var elap = Math.max(0, Math.floor(Date.now()/1000) - Number(r.wait_t0));
     var freeS = (r.tc === 'comfort' || r.tc === 'comfort_plus') ? 180 : 120;
     var rate = (r.tc === 'comfort_plus') ? 7 : ((r.tc === 'comfort' || r.tc === 'delivery' || r.tc === 'courier') ? 6 : 5);
-    var pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0;
+    var isPaid = elap > freeS; var pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0;
     document.querySelectorAll('div,span,b').forEach(function(el){
       if(el.children.length === 0 && /Ожидание:/.test(el.textContent)){
-        if(pMins > 0){
+        if(isPaid){
           el.textContent = el.textContent.replace(/⏳\s*(?:Платное\s+)?Ожидание:/, '⏳ Платное ожидание:');
-          if(el.textContent.indexOf('₽') === -1) el.textContent += ' (+' + (pMins*rate) + ' ₽)';
+          if(pMins > 0 && el.textContent.indexOf('₽') === -1) el.textContent += ' (+' + (pMins*rate) + ' ₽)';
         }
       }
     });
@@ -52,7 +52,7 @@ window.sendPaxOut = async function(oid){
   try{ await fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(oid)})}); }catch(e){}
 };
 function _syncRideUI(r){
-  ['obtn','trow','ptsBox'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display = r ? 'none' : ''; });
+  ['obtn','trow','ptsBox'].forEach(function(id){ var e=document.getElementById(id); if(e){ if(r) e.style.setProperty('display','none','important'); else e.style.removeProperty('display'); } });
   if(!r) return;
   var cancelBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return /Отменить заказ/.test(b.textContent); });
   var oldOut = document.getElementById('paxOutBtn');
@@ -74,12 +74,12 @@ function _syncRideUI(r){
     var elap = Math.max(0, Math.floor(Date.now()/1000) - Number(r.wait_t0));
     var freeS = (r.tc === 'comfort' || r.tc === 'comfort_plus') ? 180 : 120;
     var rate = (r.tc === 'comfort_plus') ? 7 : ((r.tc === 'comfort' || r.tc === 'delivery' || r.tc === 'courier') ? 6 : 5);
-    var pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0;
+    var isPaid = elap > freeS; var pMins = elap >= freeS + 30 ? Math.floor((elap - freeS - 30)/60) + 1 : 0;
     document.querySelectorAll('div,span,b').forEach(function(el){
       if(el.children.length === 0 && /Ожидание:/.test(el.textContent)){
-        if(pMins > 0){
+        if(isPaid){
           el.textContent = el.textContent.replace(/⏳\s*(?:Платное\s+)?Ожидание:/, '⏳ Платное ожидание:');
-          if(el.textContent.indexOf('₽') === -1) el.textContent += ' (+' + (pMins*rate) + ' ₽)';
+          if(pMins > 0 && el.textContent.indexOf('₽') === -1) el.textContent += ' (+' + (pMins*rate) + ' ₽)';
         }
       }
     });
@@ -227,7 +227,17 @@ async function pollRide(){
       save(r);paint(r);return;
     }
     miss+=1;
-    if(miss>=2)clearRide('Поездка завершена');
+    if(miss>=2){
+      var finMsg = 'Поездка завершена';
+      try{
+        var ph = String(r.ph||'').replace(/\D+/g,'');
+        if(ph.length>=10){
+          var cr = await fetch(API+'/',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({act:'cab',ph:ph})});
+          if(cr.ok){ var cj = await cr.json(), hitH = (cj.p||[]).find(function(x){return String(x.oid)===String(r.oid);}); if(hitH && /canc|отмен/i.test(String(hitH.st||''))) finMsg = 'Заказ отменён'; }
+        }
+      }catch(e){}
+      clearRide(finMsg);
+    }
   }catch(e){}
 }
 
