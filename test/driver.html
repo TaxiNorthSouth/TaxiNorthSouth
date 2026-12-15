@@ -118,7 +118,7 @@ function fmtKmRate(ord){
   var totKm = routeKm + podKm;
   var rubKm = Math.round(Number(ord.p || 0) / totKm);
   if(podKm >= 0.3){
-    return ' · под. ' + podKm.toFixed(1) + ' км + ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
+    return ' · подача ' + podKm.toFixed(1) + ' км + ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
   }
   return ' · ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
 }
