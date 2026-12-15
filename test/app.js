@@ -380,33 +380,46 @@ function _getPaxPhone(){
 function _escH(s){
   return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+function _fmtRuPhone(val){
+  var d = String(val||'').replace(/\D+/g, '');
+  if(!d) return '+7 ';
+  if(d[0] === '8') d = '7' + d.slice(1);
+  if(d[0] !== '7') d = '7' + d;
+  d = d.slice(0, 11);
+  var out = '+7';
+  if(d.length > 1) out += ' (' + d.slice(1, 4);
+  if(d.length >= 4) out += ') ' + d.slice(4, 7);
+  if(d.length >= 7) out += '-' + d.slice(7, 9);
+  if(d.length >= 9) out += '-' + d.slice(9, 11);
+  return out;
+}
 function openCab(){
   var ov = document.getElementById('paxCabModal');
   if(!ov){
     ov = document.createElement('div');
     ov.id = 'paxCabModal';
-    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;justify-content:flex-start;';
     ov.onclick = function(e){ if(e.target === ov) ov.style.display = 'none'; };
     document.body.appendChild(ov);
   }
   ov.style.display = 'flex';
   var ph = _getPaxPhone();
   if(ph.length < 10){
-    ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;box-sizing:border-box;">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><b style="font-size:18px;">👤 Кабинет пассажира</b><button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:32px;height:32px;font-size:16px;">✕</button></div>'
-      + '<div style="font-size:14px;color:#4b5563;margin-bottom:10px;">Введите номер телефона для просмотра статистики и поездок:</div>'
-      + '<input id="paxCabPhInp" type="tel" placeholder="+7 9XX XXX-XX-XX" style="width:100%;padding:12px;border:1px solid #d1d5db;border-radius:12px;font-size:16px;box-sizing:border-box;margin-bottom:10px;">'
+    ov.innerHTML = '<div style="background:#fff;width:86%;max-width:360px;height:100%;padding:20px 16px;box-sizing:border-box;box-shadow:4px 0 24px rgba(0,0,0,.22);display:flex;flex-direction:column;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><b style="font-size:18px;">👤 Кабинет</b><button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:32px;height:32px;font-size:16px;">✕</button></div>'
+      + '<div style="font-size:13px;color:#4b5563;margin-bottom:10px;">Введите номер телефона для просмотра истории и статистики:</div>'
+      + '<input id="paxCabPhInp" type="tel" value="+7 " oninput="this.value=_fmtRuPhone(this.value)" style="width:100%;padding:12px;border:1px solid #d1d5db;border-radius:12px;font-size:16px;font-weight:600;box-sizing:border-box;margin-bottom:12px;">'
       + '<button type="button" onclick="savePaxCabPh()" style="width:100%;padding:13px;border:none;border-radius:12px;background:#facc15;font-weight:700;font-size:16px;">Войти</button>'
       + '</div>';
+    setTimeout(function(){ var el=document.getElementById('paxCabPhInp'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 50);
     return;
   }
-  ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:24px;text-align:center;">⏳ Загружаем историю поездок...</div>';
+  ov.innerHTML = '<div style="background:#fff;width:86%;max-width:360px;height:100%;padding:24px 16px;box-sizing:border-box;box-shadow:4px 0 24px rgba(0,0,0,.22);">⏳ Загружаем историю...</div>';
   sendCab();
 }
 function savePaxCabPh(){
   var v = (document.getElementById('paxCabPhInp').value || '').replace(/\D+/g, '');
-  if(v.length < 10){ alert('Введите 10 или 11 цифр номера телефона'); return; }
-  if(v.length === 10) v = '7' + v;
+  if(v.length < 11){ alert('Введите полный 10-значный номер после +7'); return; }
   localStorage.setItem('ns_ph', v);
   openCab();
 }
@@ -426,36 +439,34 @@ async function sendCab(){
     var j = await r.json();
     var ov = document.getElementById('paxCabModal');
     if(!ov || ov.style.display === 'none') return;
-    if(!j.ok){
-      ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;">Ошибка: ' + _escH(j.err) + '</div>';
-      return;
-    }
+    var cnt = Number(j.cnt || 0), sum = Number(j.sum || 0), km = Number(j.km || 0);
+    var dispPh = j.ph || ('+7' + ph.slice(-10));
     var listHtml = '';
     if(!j.trips || !j.trips.length){
       listHtml = '<div style="text-align:center;color:#6b7280;padding:24px 0;">Поездок пока нет</div>';
     } else {
       listHtml = j.trips.map(function(t){
         var stBadge = t.st === 'done' ? '<span style="color:#16a34a;font-weight:700;">✅ Завершена</span>' : '<span style="color:#dc2626;font-weight:700;">❌ Отменена</span>';
-        return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f9fafb;">'
-          + '<div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-bottom:4px;"><span>' + _escH(t.ts) + ' · #' + t.oid + '</span>' + stBadge + '</div>'
+        return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:8px;background:#f9fafb;">'
+          + '<div style="display:flex;justify-content:space-between;font-size:11px;color:#6b7280;margin-bottom:4px;"><span>' + _escH(t.ts) + ' · #' + t.oid + '</span>' + stBadge + '</div>'
           + '<div style="font-size:13px;font-weight:600;color:#111827;">🟢 ' + _escH(t.fr) + '</div>'
           + '<div style="font-size:13px;font-weight:600;color:#111827;margin-top:2px;">🔴 ' + _escH(t.to) + '</div>'
-          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;">'
           + '<span>' + _escH(t.tar) + (t.km ? ' · ' + t.km + ' км' : '') + '</span>'
-          + '<b style="font-size:15px;">' + t.fare + ' ₽</b>'
+          + '<b style="font-size:14px;">' + t.fare + ' ₽</b>'
           + '</div></div>';
       }).join('');
     }
-    ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;max-height:85vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:18px;box-sizing:border-box;">'
+    ov.innerHTML = '<div style="background:#fff;width:86%;max-width:360px;height:100%;display:flex;flex-direction:column;padding:18px 14px;box-sizing:border-box;box-shadow:4px 0 24px rgba(0,0,0,.22);">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'
-      + '<div><b style="font-size:18px;">👤 ' + _escH(j.ph) + '</b></div>'
-      + '<div style="display:flex;gap:8px;"><button type="button" onclick="logoutPaxCab()" style="border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;">Выйти</button>'
-      + '<button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:32px;height:32px;font-size:16px;">✕</button></div>'
+      + '<b style="font-size:16px;">👤 ' + _escH(dispPh) + '</b>'
+      + '<div style="display:flex;gap:6px;"><button type="button" onclick="logoutPaxCab()" style="border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:5px 9px;font-size:12px;">Выйти</button>'
+      + '<button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:30px;height:30px;font-size:15px;">✕</button></div>'
       + '</div>'
-      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#fefce8;border:1px solid #fef08a;border-radius:12px;padding:10px;text-align:center;margin-bottom:12px;">'
-      + '<div><div style="font-size:11px;color:#713f12;">Поездок</div><b style="font-size:16px;">' + j.cnt + '</b></div>'
-      + '<div><div style="font-size:11px;color:#713f12;">Потрачено</div><b style="font-size:16px;">' + j.sum + ' ₽</b></div>'
-      + '<div><div style="font-size:11px;color:#713f12;">Пробег</div><b style="font-size:16px;">' + j.km + ' км</b></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#fefce8;border:1px solid #fef08a;border-radius:12px;padding:9px 6px;text-align:center;margin-bottom:12px;">'
+      + '<div><div style="font-size:11px;color:#713f12;">Поездок</div><b style="font-size:15px;">' + cnt + '</b></div>'
+      + '<div><div style="font-size:11px;color:#713f12;">Потрачено</div><b style="font-size:15px;">' + sum + ' ₽</b></div>'
+      + '<div><div style="font-size:11px;color:#713f12;">Пробег</div><b style="font-size:15px;">' + km + ' км</b></div>'
       + '</div>'
       + '<div style="overflow-y:auto;flex:1;">' + listHtml + '</div>'
       + '</div>';
@@ -465,3 +476,4 @@ window.openCab = openCab;
 window.sendCab = sendCab;
 window.savePaxCabPh = savePaxCabPh;
 window.logoutPaxCab = logoutPaxCab;
+window._fmtRuPhone = _fmtRuPhone;
