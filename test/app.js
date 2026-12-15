@@ -310,7 +310,7 @@ function _normQ(raw){
   return {q:q,fb:fb};
 }
 async function findAdr(i, silent){
-  var inp=document.getElementById('t'+i),raw=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!raw)return;
+  var inp=document.getElementById('in'+i),raw=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!raw)return;
   var stEl=document.getElementById('st');if(stEl)stEl.textContent='⏳ Ищем адрес...';
   var b=_normQ(raw),lat=0,lon=0,lbl='';
   try{
