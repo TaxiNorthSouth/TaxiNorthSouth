@@ -6,7 +6,7 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(
 function save(r){try{if(r)localStorage.setItem(KEY,JSON.stringify(r));else localStorage.removeItem(KEY);}catch(e){}}
 function mapSt(s){return ({taken:'acc',arrived:'arr',riding:'riding',search:'search',open:'search',new:'search'})[s]||s||'search';}
 
-function paint(r){['obtn','tars','ptsBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=r?'none':'';});
+function paint(r){['obtn','trow','ptsBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=r?'none':'';});
   var ob=el('ordsBar');if(ob)ob.style.display='none';
   if(!r){
     actId=null;
@@ -40,13 +40,13 @@ function paint(r){['obtn','tars','ptsBox'].forEach(function(id){var e=document.g
 }
 
 function clearRide(msg){
-  ['obtn','tars','ptsBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='';});
+  ['obtn','trow','ptsBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='';});
   if(msg && /заверш/i.test(String(msg))){
     try{
       if(typeof initPts==='function') initPts();
       else if(Array.isArray(window.pts)){ window.pts=[{txt:'',lat:0,lon:0},{txt:'',lat:0,lon:0}]; if(typeof renderPts==='function')renderPts(); if(typeof draw==='function')draw(); }
       ['p0','p1','inp0','inp1'].forEach(function(id){ var el=document.getElementById(id); if(el)el.value=''; });
-      if(typeof updCab==='function') updCab();
+      if(typeof sendCab==='function') sendCab();
     }catch(e){}
   }
   miss=0;save(null);actOrds=[];
