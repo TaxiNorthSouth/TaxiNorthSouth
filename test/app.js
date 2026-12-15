@@ -160,6 +160,7 @@ function startWaitTimer(t0,tc){
 function loadRide(){try{var r=JSON.parse(localStorage.getItem('ns_ride')||'null');return r&&r.oid?r:null;}catch(e){return null;}}function saveRide(r){try{if(r)localStorage.setItem('ns_ride',JSON.stringify(r));else localStorage.removeItem('ns_ride');}catch(e){}}
 
 function clearRideUI(){
+  try{ var _fin=loadRide(), _p10=_getPaxPhone().slice(-10); if(_fin && _fin.oid && _fin.st && _fin.st!=='search' && _p10.length===10){ var _k='ns_my_trips_'+_p10, _arr=JSON.parse(localStorage.getItem(_k)||'[]'); if(!_arr.some(function(x){return String(x.oid)===String(_fin.oid);})){ _arr.unshift({oid:_fin.oid, fr:_fin.fr||'', to:_fin.to||'', tar:_fin.tn||'', fare:Number(_fin.p||0), km:Number(_fin.km||0), st:'done', ts:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}); localStorage.setItem(_k, JSON.stringify(_arr.slice(0,30))); } } }catch(e){}
   saveRide(null);actId=null;
   if(pollTmr){clearInterval(pollTmr);pollTmr=null;}
   stopWaitTimer();
@@ -178,7 +179,7 @@ function paintRide(r){
   }
   var cp=el('cPin');if(cp)cp.style.display='none';var tr=el('tarRow');if(tr)tr.style.display='none';var ob=el('obtn');if(ob)ob.style.display='none';var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}var outB=el('outBtn');
   if(outB){
-    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=false;outB.style.opacity='0.55';outB.textContent='📍 👋 Выхожу';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
+    if(r.st==='arr'){outB.style.display='block';outB.disabled=false;outB.style.opacity='1';outB.style.pointerEvents='auto';if(!r.outSent)outB.textContent='👋 Выхожу';}else outB.style.display='none';
   }
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';if(r.st==='search'){
     stopWaitTimer();
@@ -191,7 +192,7 @@ function paintRide(r){
   if(dtel){
     if(r.dp){dtel.href='tel:+'+String(r.dp).replace(/\D/g,'');dtel.style.display='inline-block';}else dtel.style.display='none';
   }
-  if(r.st==='acc'){stopWaitTimer();if(st)st.textContent='🚕 Водитель едет к вам';}else if(r.st==='arr'){if(st)st.textContent='📍 Водитель на месте';startWaitTimer(r.wait_t0||Math.floor(Date.now()/1000),r.tc||'econom');}else if(r.st==='riding'){stopWaitTimer();if(st)st.textContent='🛣 Вы в пути'+(r.p?' · '+r.p+' ₽':'');}
+  if(r.st==='acc'){stopWaitTimer();if(st)st.textContent='🚕 Водитель едет к вам';}else if(r.st==='arr'){if(st)st.textContent='📍 Водитель на месте';startWaitTimer(Number(r.wait_t0||0),r.tc||'econom');}else if(r.st==='riding'){stopWaitTimer();if(st)st.textContent='🛣 Вы в пути'+(r.p?' · '+r.p+' ₽':'');}
 }
 
 async function apiPost(pl){
@@ -246,7 +247,7 @@ async function cancelOrder(){
   try{await apiPost({act:'canc',oid:oid});}catch(e){}
 }
 async function sendOut(){
-  var r=loadRide();if(!r||r.st!=='arr'||!canPressOut(r))return;
+  var r=loadRide();if(!r||r.st!=='arr')return;
   r.outSent=true;saveRide(r);
   var outB=el('outBtn');if(outB){outB.disabled=false;outB.textContent='✅ Водитель уведомлён';}try{await apiPost({act:'out',oid:r.oid});}catch(e){}
 }
@@ -338,7 +339,7 @@ async function findAdr(i, silent){
     window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;pts[i].at=1;
     if(!silent)pts[i].txt=lbl||raw;
     if(stEl)stEl.textContent='Укажите адреса маршрута';
-    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();clat=lat;clon=lon;z=16;setTimeout(function(){clat=lat;clon=lon;z=16;draw();},100);
+    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();cLat=lat;cLon=lon;z=16;if(typeof saveLp==='function')saveLp(cLat,cLon);
     if(typeof map!=='undefined'&&map&&typeof map.setCenter==='function')map.setCenter([lat,lon],17);
     draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(lat,lon);
   }else if(stEl&&!silent)stEl.textContent='Адрес не найден';
@@ -435,12 +436,12 @@ async function sendCab(){
     var r = await fetch('https://api.magasin.su/', {
       method: 'POST',
       headers: {'Content-Type': 'text/plain;charset=UTF-8'},
-      body: JSON.stringify({act: 'pax_cab', ph: ph})
+      body: JSON.stringify({act: 'cab', ph: ph})
     });
     var j = await r.json();
     var ov = document.getElementById('paxCabModal');
     if(!ov || ov.style.display === 'none') return;
-    var cnt = Number(j.cnt || 0), sum = Number(j.sum || 0), km = Number(j.km || 0);
+    var rawP = (j && j.cab && Array.isArray(j.cab.p)) ? j.cab.p : [];var locP = []; try{ locP = JSON.parse(localStorage.getItem('ns_my_trips_' + ph.slice(-10)) || '[]'); }catch(e){}var seenOid = {}, merged = [];rawP.forEach(function(tr){ var id=String(tr[0]||''); if(id && !seenOid[id]){ seenOid[id]=1; merged.push({oid:tr[0], fr:tr[1]||'', to:tr[2]||'', tar:tr[3]||'', fare:Number(tr[4]||0), km:Number(tr[5]||0), st:'done', ts:tr[6]||''}); } });locP.forEach(function(tr){ var id=String(tr.oid||''); if(id && !seenOid[id]){ seenOid[id]=1; merged.unshift(tr); } });var cnt = merged.length, sum = merged.reduce(function(a,x){return a+Number(x.fare||0);},0), km = Math.round(merged.reduce(function(a,x){return a+Number(x.km||0);},0)*10)/10;j.trips = merged;
     var dispPh = j.ph || ('+7' + ph.slice(-10));
     var listHtml = '';
     if(!j.trips || !j.trips.length){
