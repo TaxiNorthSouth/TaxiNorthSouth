@@ -149,9 +149,7 @@ if(init){
 setInterval(pollRide,2500);
 })();
 
-
 (function(){
-  var _p2 = window.paint;
   window.paxOutSent = window.paxOutSent || {};
   window.sendPaxOut = async function(oid){
     if(window.paxOutSent[oid]) return;
@@ -162,37 +160,42 @@ setInterval(pollRide,2500);
       await fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(oid)})});
     }catch(e){}
   };
-  if(typeof _p2 === 'function'){
-    window.paint = function(r){
-      _p2.apply(this, arguments);
-      if(!r) return;
-      var box = document.getElementById('rbox') || document.getElementById('rideBox') || document.querySelector('.rbox');
-      if(!box) return;
-      // Обновляем цену с учётом платного ожидания с сервера
-      if(r.p){
-        box.querySelectorAll('div,span,b').forEach(function(el){
-          if(el.children.length === 0 && /·\s*\d+\s*₽/.test(el.textContent)){
-            el.textContent = el.textContent.replace(/·\s*\d+\s*₽/, '· ' + r.p + ' ₽');
-          }
-        });
-      }
-      // Добавляем кнопку "Выхожу" при статусе arrived
-      var oldBtn = document.getElementById('paxOutBtn');
-      if(r.st === 'arrived'){
-        if(!oldBtn){
-          var btn = document.createElement('button');
-          btn.id = 'paxOutBtn';
-          btn.type = 'button';
-          btn.style.cssText = 'width:100%;padding:12px;margin-top:8px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-size:15px;font-weight:700;cursor:pointer;';
-          btn.textContent = window.paxOutSent[r.oid] ? '✅ Водитель предупреждён' : '👋 Выхожу';
-          btn.onclick = function(){ window.sendPaxOut(r.oid); };
-          var cancelBtn = box.querySelector('button');
-          if(cancelBtn) cancelBtn.parentNode.insertBefore(btn, cancelBtn);
-          else box.appendChild(btn);
+  setInterval(function(){
+    var cur = null;
+    try{ cur = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
+    var ob = document.getElementById('obtn'), tb = document.getElementById('trow'), pb = document.getElementById('ptsBox');
+    if(cur && cur.oid){
+      if(ob) ob.style.display = 'none';
+      if(tb) tb.style.display = 'none';
+      if(pb) pb.style.display = 'none';
+    }
+    // Замена текста "Ожидает у подачи" -> "Ожидает" и "Ожидание" -> "Платное ожидание"
+    document.querySelectorAll('div,span,b').forEach(function(el){
+      if(el.children.length === 0){
+        var tx = el.textContent;
+        if(tx.indexOf('Ожидает у подачи') !== -1) el.textContent = tx.replace('Ожидает у подачи', 'Ожидает');
+        if(tx.indexOf('⏳ Ожидание:') !== -1 && tx.indexOf('+') !== -1) el.textContent = tx.replace('⏳ Ожидание:', '⏳ Платное ожидание:');
+        if(cur && cur.p && /·\s*\d+\s*₽/.test(tx)){
+          var nt = tx.replace(/·\s*\d+\s*₽/, '· ' + cur.p + ' ₽');
+          if(nt !== tx) el.textContent = nt;
         }
-      } else if(oldBtn){
-        oldBtn.remove();
       }
-    };
-  }
+    });
+    // Кнопка "Выхожу" над кнопкой отмены при статусе arrived
+    var cancelBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return /Отменить заказ/.test(b.textContent); });
+    var oldOut = document.getElementById('paxOutBtn');
+    if(cur && cur.st === 'arrived' && cancelBtn){
+      if(!oldOut){
+        var btn = document.createElement('button');
+        btn.id = 'paxOutBtn';
+        btn.type = 'button';
+        btn.style.cssText = 'width:100%;padding:13px;margin-bottom:8px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
+        btn.textContent = window.paxOutSent[cur.oid] ? '✅ Водитель предупреждён' : '👋 Выхожу';
+        btn.onclick = function(){ window.sendPaxOut(cur.oid); };
+        cancelBtn.parentNode.insertBefore(btn, cancelBtn);
+      }
+    } else if(oldOut){
+      oldOut.remove();
+    }
+  }, 600);
 })();
