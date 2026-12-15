@@ -38,7 +38,7 @@ async function findAdr(i){
   var built = _buildPolevQuery(raw), lat = 0, lon = 0, label = '';
   if(typeof YG_KEY !== 'undefined' && YG_KEY){
     try{
-      var ry = await fetch('https://yandex.ru' + YG_KEY + '&format=json&results=3&bbox=59.95,56.30~60.35,56.60&geocode=' + encodeURIComponent(built.query), {signal: AbortSignal.timeout(4500)});
+      var ry = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&results=3&bbox=59.95,56.30~60.35,56.60&geocode=' + encodeURIComponent(built.query), {signal: AbortSignal.timeout(4500)});
       if(ry.ok){
         var jy = await ry.json(), fmy = jy.response.GeoObjectCollection.featureMember || [];
         if(fmy.length){
@@ -54,7 +54,7 @@ async function findAdr(i){
   }
   if(!lat){
     try{
-      var r1 = await fetch('https://komoot.io' + encodeURIComponent(built.query), {signal: AbortSignal.timeout(5000)});
+      var r1 = await fetch('https://photon.komoot.io/api/?limit=5&lat=56.44&lon=60.18&q=' + encodeURIComponent(built.query), {signal: AbortSignal.timeout(5000)});
       if(r1.ok){
         var j1 = await r1.json(), feats = j1.features || [];
         for(var k=0; k<feats.length; k++){
@@ -80,7 +80,7 @@ async function revGeo(i){
   var nm = '', stFound = '';
   if(typeof YG_KEY !== 'undefined' && YG_KEY){
     try{
-      var ry = await fetch('https://yandex.ru' + YG_KEY + '&format=json&results=4&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(4500)});
+      var ry = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&results=4&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(4500)});
       if(ry.ok){
         var jy = await ry.json(), fmy = jy.response.GeoObjectCollection.featureMember || [];
         for(var k=0; k<fmy.length; k++){
@@ -96,7 +96,7 @@ async function revGeo(i){
   }
   if(!nm || !/[а-яё]{3,}/i.test(nm)){
     try{
-      var r1 = await fetch('https://komoot.io' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(4500)});
+      var r1 = await fetch('https://photon.komoot.io/reverse?lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(4500)});
       if(r1.ok){
         var j1 = await r1.json(), feats = j1.features || [];
         if(feats.length){
@@ -511,4 +511,22 @@ var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();
       setPinIdx(i); renderPts(); draw();
     }
   };
+})();
+
+
+(function(){
+  setInterval(function(){
+    var mapObj = (typeof m !== 'undefined' && m && typeof m.getCenter === 'function') ? m : window.map;
+    if(!mapObj || typeof mapObj.getCenter !== 'function' || !Array.isArray(pts)) return;
+    if(Date.now() < (window.kbLockUntil || 0)) return;
+    var idx = (typeof pinIdx === 'number') ? pinIdx : 0;
+    var c = mapObj.getCenter();
+    if(c && c.length === 2 && pts[idx]){
+      if(Math.abs(pts[idx].lat - c[0]) > 0.00002 || Math.abs(pts[idx].lon - c[1]) > 0.00002){
+        pts[idx].lat = c[0];
+        pts[idx].lon = c[1];
+        if(typeof draw === 'function') draw();
+      }
+    }
+  }, 250);
 })();
