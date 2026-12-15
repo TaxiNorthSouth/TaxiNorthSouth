@@ -375,29 +375,44 @@ window.updFleet = function(){};
     var inp = document.getElementById('t' + i);
     var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
     if(!q) return;
-    var normQ = q.replace(/\bмкр\.?\s*/gi, 'микрорайон ');
+    var normQ = q
+      .replace(/\bмкр\.?\s*/gi, 'микрорайон ')
+      .replace(/\bялунина\b/gi, 'микрорайон Ялунина')
+      .replace(/\bзеленый\s*бор\b/gi, 'микрорайон Зелёный Бор')
+      .replace(/\bзелёный\s*бор\b/gi, 'микрорайон Зелёный Бор')
+      .replace(/\bмаркса\b/gi, 'Карла Маркса');
     if(!/полевской/i.test(normQ)) normQ = 'Полевской, ' + normQ;
+    var lat = 0, lon = 0;
     try{
-      var r = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&rspn=1&geocode=' + encodeURIComponent(normQ), {signal: AbortSignal.timeout(6000)});
+      var r = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&geocode=' + encodeURIComponent(normQ), {signal: AbortSignal.timeout(6000)});
       if(r.ok){
         var j = await r.json(), fm = j.response.GeoObjectCollection.featureMember || [];
         if(fm.length){
           var pos = (fm[0].GeoObject.Point.pos || '').split(' ');
-          if(pos.length === 2){
-            var lon = parseFloat(pos[0]), lat = parseFloat(pos[1]);
-            window.kbLockUntil = Date.now() + 2500;
-            pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = q;
-            var stEl = document.getElementById('st'); if(stEl) stEl.textContent = 'Укажите адреса маршрута';
-            setPinIdx(i); renderPts();
-            if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
-            draw();
-            if(typeof calcRoute === 'function') calcRoute();
-            else if(typeof updTar === 'function') updTar();
-            return;
-          }
+          if(pos.length === 2){ lon = parseFloat(pos[0]); lat = parseFloat(pos[1]); }
         }
       }
     }catch(e){}
+    if(!lat){
+      try{
+        var r2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(normQ), {signal: AbortSignal.timeout(6000)});
+        if(r2.ok){
+          var j2 = await r2.json();
+          if(j2 && j2.length){ lat = parseFloat(j2[0].lat); lon = parseFloat(j2[0].lon); }
+        }
+      }catch(e){}
+    }
+    if(lat && lon){
+      window.kbLockUntil = Date.now() + 2500;
+      pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = q;
+      var stEl = document.getElementById('st'); if(stEl) stEl.textContent = 'Укажите адреса маршрута';
+      setPinIdx(i); renderPts();
+      if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+      draw();
+      if(typeof calcRoute === 'function') calcRoute();
+      else if(typeof updTar === 'function') updTar();
+      return;
+    }
     if(typeof _origFind === 'function') return _origFind.apply(this, arguments);
   };
 })();
