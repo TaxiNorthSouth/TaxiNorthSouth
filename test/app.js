@@ -67,7 +67,7 @@ function _normPolevQ(q){
   var s = String(q || '').trim()
     .replace(/\bмкр\.?\s*/gi, 'микрорайон ')
     .replace(/\bялунина\b/gi, 'микрорайон Ялунина')
-    .replace(/\bелунина\b/gi, 'микрорайон Ялунина')
+    .replace(/\bелунина\b/gi, 'микрорайон Ялунина').replace(/\bимени\s+ялунина\b/gi, 'микрорайон Ялунина')
     .replace(/\bзеленый\s*бор\s*-?\s*1\b/gi, 'микрорайон Зелёный Бор-1')
     .replace(/\bзелёный\s*бор\s*-?\s*1\b/gi, 'микрорайон Зелёный Бор-1')
     .replace(/\bзеленый\s*бор\s*-?\s*2\b/gi, 'микрорайон Зелёный Бор-2')
@@ -155,7 +155,7 @@ async function findAdr(i){
     pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = label || q;
     if(stEl) stEl.textContent = 'Укажите адреса маршрута';
     setPinIdx(i); renderPts();
-    if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+    var _mp = (typeof m !== 'undefined' && m && typeof m.setCenter === 'function') ? m : window.map; if(_mp && typeof _mp.setCenter === 'function') _mp.setCenter([lat, lon], 17);
     draw();
     if(typeof calcRoute === 'function') calcRoute();
     else if(typeof updTar === 'function') updTar();
@@ -166,6 +166,7 @@ async function findAdr(i){
 
 async function revGeo(i){
   if(Date.now() < (window.kbLockUntil || 0)) return;
+  if(pts[i] && pts[i].lat && typeof draw === 'function') draw();
   var p = pts[i]; if(!p || !p.lat) return;
   var nm = '', stFound = '';
 
@@ -247,7 +248,7 @@ function _deadFindAdr(i){
         pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = cleanName;
         if(stEl) stEl.textContent = 'Укажите адреса маршрута';
         setPinIdx(i); renderPts();
-        if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+        var _mp = (typeof m !== 'undefined' && m && typeof m.setCenter === 'function') ? m : window.map; if(_mp && typeof _mp.setCenter === 'function') _mp.setCenter([lat, lon], 17);
         draw();
         if(typeof calcRoute === 'function') calcRoute();
         else if(typeof updTar === 'function') updTar();
