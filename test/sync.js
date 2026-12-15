@@ -16,23 +16,26 @@ async function syncChannel(){try{var od=await readFeedPax();if(!od)return;var cu
 cleanGhostOrds();if(!actId&&actOrds.length){selOrd(actOrds.at(0).id);}else{renderPts();syncAuthPhone();updPrices();draw();}getGps(true);syncChannel();setInterval(syncChannel,2500);
 async function repTrip(raw){try{var tr=JSON.parse(decodeURIComponent(raw));if(typeof closeCab==='function')closeCab();var cm=document.getElementById('cabModal'),co=document.getElementById('cabOverlay');if(cm)cm.classList.remove('open');if(co)co.style.display='none';if(actId&&typeof new2ndOrd==='function')new2ndOrd();pts=new Array({lat:0,lon:0,txt:tr.at(1)||'',ok:false},{lat:0,lon:0,txt:tr.at(2)||'',ok:false});renderPts();if(pts.at(0).txt)await findAdr(0,1);if(pts.at(1).txt)await findAdr(1,1);}catch(e){}}
 
-
 (function(){
   async function updFleetTest(){
     try{
-      var r = await fetch('https://api.magasin.su/roster?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)});
-      if(!r.ok) return;
-      var j = await r.json(), l = j.drivers || [];
-      var cnt = l.filter(function(x){ return Number(x.on_line) === 1; }).length;
-      var el = document.getElementById('onCnt') || document.querySelector('.on-cnt');
-      if(el) el.textContent = cnt;
-      else {
-        document.querySelectorAll('div,span,b').forEach(function(n){
-          if(n.children.length === 0 && /На линии:/.test(n.textContent)) n.textContent = 'На линии: ' + cnt;
-        });
+      var [r1, r2] = await Promise.all([
+        fetch('https://api.magasin.su/roster?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)}),
+        fetch('https://api.magasin.su/feed?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)})
+      ]);
+      if(!r1.ok) return;
+      var j1 = await r1.json(), l = j1.drivers || [];
+      var busy = {};
+      if(r2.ok){
+        var j2 = await r2.json();
+        (j2.active || []).forEach(function(o){ if(o.did) busy[String(o.did)] = 1; });
       }
+      var cnt = l.filter(function(x){ return Number(x.on_line) === 1 && !busy[String(x.code)]; }).length;
+      document.querySelectorAll('div,span,b').forEach(function(n){
+        if(n.children.length === 0 && /На линии:/.test(n.textContent)) n.textContent = 'На линии: ' + cnt;
+      });
     }catch(e){}
   }
   updFleetTest();
-  setInterval(updFleetTest, 5000);
+  setInterval(updFleetTest, 4000);
 })();
