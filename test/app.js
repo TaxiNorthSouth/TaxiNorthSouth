@@ -251,7 +251,7 @@ async function sendOut(){
 }
 
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',cb=el('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
-function openCab(){
+function _old_openCab(){
   var bg=el('cabBg'),pn=el('cabPane');if(bg)bg.style.display='block';if(pn)setTimeout(function(){pn.style.transform='translateX(0)';},10);var sv=localStorage.getItem('ns_ph')||'',lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(sv){el('cabPh').value=sv;if(lr)lr.style.display='none';if(lo)lo.style.display='block';var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&cch.data)renderCab(cch.data);loadCab();}else{if(lr)lr.style.display='flex';if(lo)lo.style.display='none';}
 }
 function closeCab(){var bg=el('cabBg'),pn=el('cabPane');if(pn)pn.style.transform='translateX(-105%)';setTimeout(function(){if(bg)bg.style.display='none';},220);syncAuthPhone();}
@@ -369,3 +369,99 @@ async function revGeo(i){
     renderPts();draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(p.lat,p.lon);
   }
 }
+
+
+// === ЧИСТЫЙ КАБИНЕТ ПАССАЖИРА (С НУЛЯ) ===
+function _getPaxPhone(){
+  var p = localStorage.getItem('ns_ph') || '';
+  if(!p){ try{ var u = JSON.parse(localStorage.getItem('ns_user')||'null'); if(u && u.ph) p = u.ph; }catch(e){} }
+  return String(p || '').replace(/\D+/g, '');
+}
+function _escH(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function openCab(){
+  var ov = document.getElementById('paxCabModal');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'paxCabModal';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;';
+    ov.onclick = function(e){ if(e.target === ov) ov.style.display = 'none'; };
+    document.body.appendChild(ov);
+  }
+  ov.style.display = 'flex';
+  var ph = _getPaxPhone();
+  if(ph.length < 10){
+    ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;box-sizing:border-box;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><b style="font-size:18px;">👤 Кабинет пассажира</b><button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:32px;height:32px;font-size:16px;">✕</button></div>'
+      + '<div style="font-size:14px;color:#4b5563;margin-bottom:10px;">Введите номер телефона для просмотра статистики и поездок:</div>'
+      + '<input id="paxCabPhInp" type="tel" placeholder="+7 9XX XXX-XX-XX" style="width:100%;padding:12px;border:1px solid #d1d5db;border-radius:12px;font-size:16px;box-sizing:border-box;margin-bottom:10px;">'
+      + '<button type="button" onclick="savePaxCabPh()" style="width:100%;padding:13px;border:none;border-radius:12px;background:#facc15;font-weight:700;font-size:16px;">Войти</button>'
+      + '</div>';
+    return;
+  }
+  ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:24px;text-align:center;">⏳ Загружаем историю поездок...</div>';
+  sendCab();
+}
+function savePaxCabPh(){
+  var v = (document.getElementById('paxCabPhInp').value || '').replace(/\D+/g, '');
+  if(v.length < 10){ alert('Введите 10 или 11 цифр номера телефона'); return; }
+  if(v.length === 10) v = '7' + v;
+  localStorage.setItem('ns_ph', v);
+  openCab();
+}
+function logoutPaxCab(){
+  localStorage.removeItem('ns_ph');
+  openCab();
+}
+async function sendCab(){
+  var ph = _getPaxPhone();
+  if(ph.length < 10) return;
+  try{
+    var r = await fetch('https://api.magasin.su/', {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=UTF-8'},
+      body: JSON.stringify({act: 'pax_cab', ph: ph})
+    });
+    var j = await r.json();
+    var ov = document.getElementById('paxCabModal');
+    if(!ov || ov.style.display === 'none') return;
+    if(!j.ok){
+      ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;">Ошибка: ' + _escH(j.err) + '</div>';
+      return;
+    }
+    var listHtml = '';
+    if(!j.trips || !j.trips.length){
+      listHtml = '<div style="text-align:center;color:#6b7280;padding:24px 0;">Поездок пока нет</div>';
+    } else {
+      listHtml = j.trips.map(function(t){
+        var stBadge = t.st === 'done' ? '<span style="color:#16a34a;font-weight:700;">✅ Завершена</span>' : '<span style="color:#dc2626;font-weight:700;">❌ Отменена</span>';
+        return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f9fafb;">'
+          + '<div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-bottom:4px;"><span>' + _escH(t.ts) + ' · #' + t.oid + '</span>' + stBadge + '</div>'
+          + '<div style="font-size:13px;font-weight:600;color:#111827;">🟢 ' + _escH(t.fr) + '</div>'
+          + '<div style="font-size:13px;font-weight:600;color:#111827;margin-top:2px;">🔴 ' + _escH(t.to) + '</div>'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;">'
+          + '<span>' + _escH(t.tar) + (t.km ? ' · ' + t.km + ' км' : '') + '</span>'
+          + '<b style="font-size:15px;">' + t.fare + ' ₽</b>'
+          + '</div></div>';
+      }).join('');
+    }
+    ov.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;max-height:85vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:18px;box-sizing:border-box;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'
+      + '<div><b style="font-size:18px;">👤 ' + _escH(j.ph) + '</b></div>'
+      + '<div style="display:flex;gap:8px;"><button type="button" onclick="logoutPaxCab()" style="border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;">Выйти</button>'
+      + '<button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:32px;height:32px;font-size:16px;">✕</button></div>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#fefce8;border:1px solid #fef08a;border-radius:12px;padding:10px;text-align:center;margin-bottom:12px;">'
+      + '<div><div style="font-size:11px;color:#713f12;">Поездок</div><b style="font-size:16px;">' + j.cnt + '</b></div>'
+      + '<div><div style="font-size:11px;color:#713f12;">Потрачено</div><b style="font-size:16px;">' + j.sum + ' ₽</b></div>'
+      + '<div><div style="font-size:11px;color:#713f12;">Пробег</div><b style="font-size:16px;">' + j.km + ' км</b></div>'
+      + '</div>'
+      + '<div style="overflow-y:auto;flex:1;">' + listHtml + '</div>'
+      + '</div>';
+  }catch(e){}
+}
+window.openCab = openCab;
+window.sendCab = sendCab;
+window.savePaxCabPh = savePaxCabPh;
+window.logoutPaxCab = logoutPaxCab;
