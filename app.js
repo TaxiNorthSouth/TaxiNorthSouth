@@ -59,7 +59,7 @@ function updPrices(){
   [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 
-async function findAdr(i,keepTxt){
+async function _old_findAdr(i,keepTxt){
   var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
   var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
@@ -80,13 +80,13 @@ async function findAdr(i,keepTxt){
   }else if(st)st.textContent='Адрес не найден';
 }
 
-async function revGeo(i){
+async function _old_revGeo(i){
   if(Date.now()<(window.kbLockUntil||0))return;
   var p=pts[i];if(!p||!p.lat)return;
   var nm='';
   try{
-    var r1=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(6000)});
-    if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length){var go=fm[0].GeoObject,gn=go.name||'',gd=(go.description||'').split(',')[0].trim();nm=(!/[а-яё]{3,}/i.test(gn)&&gd)?(gd+', '+gn.replace(/^,\s*/,'')):gn.replace(/^,\s*/,'');}}
+    var r1=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(2000)});
+    if(r1.ok){var j1=await r1.json(),fm=j1.response.GeoObjectCollection.featureMember;if(fm&&fm.length)nm=fm[0].GeoObject.name;}
   }catch(e){}
   if(!nm){
     try{
@@ -138,19 +138,20 @@ function canPressOut(r){
 function calcWaitInfo(t0,tc){
   var s0=Number(t0)||Math.floor(Date.now()/1000),elap=Math.max(0,Math.floor(Date.now()/1000)-s0);
   var freeSec=(tc==='comfort'||tc==='comfort_plus')?180:120;var rate=(tc==='comfort_plus')?7:((tc==='comfort'||tc==='delivery'||tc==='courier')?6:5);
-  var paidMins=elap>=freeSec+30?Math.floor((elap-freeSec-30)/60)+1:0;
-  return {elap:elap,freeSec:freeSec,rate:rate,paidMins:paidMins,fee:paidMins*rate};
+  var pFee=elap>freeSec?Math.floor((elap-freeSec)*rate/60):0;
+  return {elap:elap,freeSec:freeSec,rate:rate,paidMins:Math.ceil(pFee/rate),fee:pFee};
 }
-function stopWaitTimer(){if(_wTmr){clearInterval(_wTmr);_wTmr=null;}var wb=el('waitBox');if(wb)wb.style.display='none';}
+function stopWaitTimer(){if(_wTmr){clearInterval(_wTmr);_wTmr=null;}var wb=el('waitBox');if(wb)/* keep waitBox */;}
 function startWaitTimer(t0,tc){
   stopWaitTimer();var wb=el('waitBox');if(!wb)return;wb.style.display='block';
+  if(!Number(t0||0)){wb.innerHTML='⏳ Водитель подъезжает к точке подачи<br>(ожидание запустится при подъезде ближе 200 м)';return;}
   var tick=function(){
     var inf=calcWaitInfo(t0,tc),m=Math.floor(inf.elap/60),sc=inf.elap%60,ts=m+':'+(sc<10?'0':'')+sc;
     if(inf.elap<inf.freeSec){
       var rem=inf.freeSec-inf.elap,rm=Math.floor(rem/60),rs=rem%60;
-      wb.textContent='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+' (далее '+inf.rate+' ₽/мин)';
+      wb.innerHTML='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+'<br>(далее '+inf.rate+' ₽/мин)';
     }else{
-      wb.textContent='⏳ Платное ожидание: '+ts+' (+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
+      wb.innerHTML='⏳ Платное ожидание: '+ts+'<br>(+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
     }
   };
   tick();_wTmr=setInterval(tick,1000);
@@ -159,6 +160,7 @@ function startWaitTimer(t0,tc){
 function loadRide(){try{var r=JSON.parse(localStorage.getItem('ns_ride')||'null');return r&&r.oid?r:null;}catch(e){return null;}}function saveRide(r){try{if(r)localStorage.setItem('ns_ride',JSON.stringify(r));else localStorage.removeItem('ns_ride');}catch(e){}}
 
 function clearRideUI(){
+  try{ var _fin=loadRide(), _p10=_getPaxPhone().slice(-10); if(_fin && _fin.oid && _fin.st && _fin.st!=='search' && _p10.length===10){ var _k='ns_my_trips_'+_p10, _arr=JSON.parse(localStorage.getItem(_k)||'[]'); if(!_arr.some(function(x){return String(x.oid)===String(_fin.oid);})){ _arr.unshift({oid:_fin.oid, fr:_fin.fr||'', to:_fin.to||'', tar:_fin.tn||'', fare:Number(_fin.p||0), km:Number(_fin.km||0), st:'done', ts:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}); localStorage.setItem(_k, JSON.stringify(_arr.slice(0,30))); } } }catch(e){}
   saveRide(null);actId=null;
   if(pollTmr){clearInterval(pollTmr);pollTmr=null;}
   stopWaitTimer();
@@ -177,7 +179,7 @@ function paintRide(r){
   }
   var cp=el('cPin');if(cp)cp.style.display='none';var tr=el('tarRow');if(tr)tr.style.display='none';var ob=el('obtn');if(ob)ob.style.display='none';var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}var outB=el('outBtn');
   if(outB){
-    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 Вы дальше 300 м от точки подачи';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
+    if(r.st==='arr'){outB.style.display='block';outB.disabled=false;outB.style.opacity='1';outB.style.pointerEvents='auto';if(!r.outSent)outB.textContent='👋 Выхожу';}else outB.style.display='none';
   }
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';if(r.st==='search'){
     stopWaitTimer();
@@ -190,7 +192,7 @@ function paintRide(r){
   if(dtel){
     if(r.dp){dtel.href='tel:+'+String(r.dp).replace(/\D/g,'');dtel.style.display='inline-block';}else dtel.style.display='none';
   }
-  if(r.st==='acc'){stopWaitTimer();if(st)st.textContent='🚕 Водитель едет к вам';}else if(r.st==='arr'){if(st)st.textContent='📍 Водитель на месте';startWaitTimer(r.wait_t0||Math.floor(Date.now()/1000),r.tc||'econom');}else if(r.st==='riding'){stopWaitTimer();if(st)st.textContent='🛣 Вы в пути'+(r.p?' · '+r.p+' ₽':'');}
+  if(r.st==='acc'){stopWaitTimer();if(st)st.textContent='🚕 Водитель едет к вам';}else if(r.st==='arr'){if(st)st.textContent='📍 Водитель на месте';startWaitTimer(Number(r.wait_t0||0),r.tc||'econom');}else if(r.st==='riding'){stopWaitTimer();if(st)st.textContent='🛣 Вы в пути'+(r.p?' · '+r.p+' ₽':'');}
 }
 
 async function apiPost(pl){
@@ -245,13 +247,13 @@ async function cancelOrder(){
   try{await apiPost({act:'canc',oid:oid});}catch(e){}
 }
 async function sendOut(){
-  var r=loadRide();if(!r||r.st!=='arr'||!canPressOut(r))return;
+  var r=loadRide();if(!r||r.st!=='arr')return;
   r.outSent=true;saveRide(r);
-  var outB=el('outBtn');if(outB){outB.disabled=true;outB.textContent='✅ Водитель уведомлён';}try{await apiPost({act:'out',oid:r.oid});}catch(e){}
+  var outB=el('outBtn');if(outB){outB.disabled=false;outB.textContent='✅ Водитель уведомлён';}try{await apiPost({act:'out',oid:r.oid});}catch(e){}
 }
 
 function syncAuthPhone(){var sv=localStorage.getItem('ns_ph')||'',cb=el('cabBtn');if(cb)cb.textContent=sv?'👤 '+sv.slice(-4):'👤 Кабинет';}
-function openCab(){
+function _old_openCab(){
   var bg=el('cabBg'),pn=el('cabPane');if(bg)bg.style.display='block';if(pn)setTimeout(function(){pn.style.transform='translateX(0)';},10);var sv=localStorage.getItem('ns_ph')||'',lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(sv){el('cabPh').value=sv;if(lr)lr.style.display='none';if(lo)lo.style.display='block';var cch=JSON.parse(localStorage.getItem('ns_cab')||'null');if(cch&&cch.data)renderCab(cch.data);loadCab();}else{if(lr)lr.style.display='flex';if(lo)lo.style.display='none';}
 }
 function closeCab(){var bg=el('cabBg'),pn=el('cabPane');if(pn)pn.style.transform='translateX(-105%)';setTimeout(function(){if(bg)bg.style.display='none';},220);syncAuthPhone();}
@@ -283,7 +285,7 @@ async function loadCab(){
 }
 function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='flex';if(lo)lo.style.display='none';var b=el('cabBody');if(b)b.textContent='Введите номер телефона для просмотра истории поездок.';var ci=el('cabPh');if(ci)ci.value='+7';syncAuthPhone();}
 
-async function updFleet(){
+async function updFleet(){return;return;
   try{
     var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)return;
@@ -295,115 +297,239 @@ async function updFleet(){
 renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
 
+var POLEV_D=[
+  {re:/ялунина/i,full:'микрорайон Ялунина',lat:56.4475,lon:60.1930},
+  {re:/зел[её]ный\s*бор\s*-?\s*1/i,full:'микрорайон Зелёный Бор-1',lat:56.4335,lon:60.1985},
+  {re:/зел[её]ный\s*бор\s*-?\s*2/i,full:'микрорайон Зелёный Бор-2',lat:56.4285,lon:60.2010},
+  {re:/зел[её]ный\s*бор/i,full:'микрорайон Зелёный Бор-1',lat:56.4335,lon:60.1985},
+  {re:/бер[её]зовая\s*роща/i,full:'микрорайон Берёзовая Роща',lat:56.4530,lon:60.1890},
+  {re:/чер[её]мушки/i,full:'микрорайон Черёмушки',lat:56.4420,lon:60.1750},
+  {re:/южн(?:ый|ом)\s*(?:мкр\.?|микрорайон[еа]?)?|микрорайон\s*южный/i,full:'Южный микрорайон',lat:56.4215,lon:60.1825},
+  {re:/(?:второй|2-?й?|2)\s*(?:мкр\.?|микрорайон[еа]?)|микрорайон\s*(?:второй|2-?й?|2)/i,full:'2-й микрорайон',lat:56.4275,lon:60.1865}
+];
+function _normQ(raw){
+  var q=String(raw||'').trim().replace(/\bмкр\.?\s*/gi,'микрорайон ').replace(/\bмаркса\b/gi,'улица Карла Маркса'),fb=null;
+  for(var d=0;d<POLEV_D.length;d++){if(POLEV_D[d].re.test(q)){q=q.replace(POLEV_D[d].re,POLEV_D[d].full);fb=POLEV_D[d];break;}}
+  q=q.replace(/([а-яё])\s+(\d+[а-яё\/\-]*)$/i,'$1, $2');
+  if(!/полевской/i.test(q))q='Полевской, '+q;
+  return {q:q,fb:fb};
+}
+async function findAdr(i, silent){
+  var inp=document.getElementById('in'+i),raw=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!raw)return;
+  var stEl=document.getElementById('st');if(stEl&&!silent)stEl.textContent='⏳ Ищем адрес...';
+  var b=_normQ(raw),lat=0,lon=0,lbl='';
+  try{
+    var ry=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=3&bbox=59.95,56.35~60.35,56.55&geocode='+encodeURIComponent(b.q),{signal:AbortSignal.timeout(4500)});
+    if(ry.ok){var jy=await ry.json(),fm=jy.response.GeoObjectCollection.featureMember||[];if(fm.length){var go=fm[0].GeoObject,pos=(go.Point.pos||'').split(' ');if(pos.length===2){lon=parseFloat(pos[0]);lat=parseFloat(pos[1]);var gn=(go.name||'').replace(/^,\s*/,'').trim(),gd=(go.description||'').split(',')[0].trim();lbl=(gn&&!/[а-яё]{3,}/i.test(gn)&&gd&&!/полевской|свердловская/i.test(gd))?(gd+', '+gn):(gn||raw);}}}
+  }catch(e){}
+  if(!lat){
+    try{
+      var r1=await fetch('https://photon.komoot.io/api/?limit=5&lat=56.44&lon=60.18&q='+encodeURIComponent(b.q),{signal:AbortSignal.timeout(4500)});
+      if(r1.ok){var j1=await r1.json(),ft=j1.features||[];for(var k=0;k<ft.length;k++){var g=ft[k].geometry&&ft[k].geometry.coordinates,pr=ft[k].properties||{};if(g&&g.length===2&&g[1]>56.35&&g[1]<56.55&&g[0]>59.95&&g[0]<60.35){lon=g[0];lat=g[1];var sN=pr.street||pr.district||pr.locality||pr.name||'',hN=pr.housenumber||'';lbl=(sN&&hN&&sN!==hN)?(sN+', '+hN):(sN||raw);break;}}}
+    }catch(e){}
+  }
+  if(!lat){
+    try{
+      var r2=await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&q='+encodeURIComponent(b.q),{headers:{'Accept-Language':'ru'},signal:AbortSignal.timeout(4500)});
+      if(r2.ok){var j2=await r2.json();if(j2&&j2.length){lat=parseFloat(j2[0].lat);lon=parseFloat(j2[0].lon);var ad=j2[0].address||{},sA=ad.road||ad.suburb||ad.quarter||ad.neighbourhood||'',hA=ad.house_number||'';lbl=(sA&&hA)?(sA+', '+hA):(sA||raw);}}
+    }catch(e){}
+  }
+  if(!lat&&b.fb){lat=b.fb.lat;lon=b.fb.lon;lbl=raw;}
+  if(lat&&lon){
+    window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;pts[i].at=1;
+    if(!silent)pts[i].txt=lbl||raw;
+    if(stEl)stEl.textContent='Укажите адреса маршрута';
+    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();cLat=lat;cLon=lon;z=16;if(typeof saveLp==='function')saveLp(cLat,cLon);
+    if(typeof map!=='undefined'&&map&&typeof map.setCenter==='function')map.setCenter([lat,lon],17);
+    draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(lat,lon);
+  }else if(stEl&&!silent)stEl.textContent='Адрес не найден';
+}
+async function revGeo(i){
+  if(Date.now()<(window.kbLockUntil||0))return;
+  var p=pts[i];if(!p||!p.lat)return;
+  draw();
+  var nm='',stF='';
+  try{
+    var ry=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=4&geocode='+p.lon+','+p.lat,{signal:AbortSignal.timeout(4500)});
+    if(ry.ok){var jy=await ry.json(),fm=jy.response.GeoObjectCollection.featureMember||[];for(var k=0;k<fm.length;k++){var go=fm[k].GeoObject,gn=(go.name||'').replace(/^,\s*/,'').trim();var comps=(go.metaDataProperty&&go.metaDataProperty.GeocoderMetaData&&go.metaDataProperty.GeocoderMetaData.Address&&go.metaDataProperty.GeocoderMetaData.Address.Components)||[];var distN='',houseN='';for(var c=0;c<comps.length;c++){if(comps[c].kind==='district'||comps[c].kind==='street')distN=comps[c].name;if(comps[c].kind==='house')houseN=comps[c].name;}if(!distN&&p.lat>56.444&&p.lat<56.451&&p.lon>60.188&&p.lon<60.198)distN='микрорайон Ялунина';if(distN&&houseN){nm=distN+', '+houseN;break;}if(!nm&&gn)nm=gn;if(/[а-яё]{3,}/i.test(gn)&&!/полевской|свердловская/i.test(gn)){nm=gn;break;}}if(nm&&!/[а-яё]{3,}/i.test(nm)&&p.lat>56.444&&p.lat<56.451&&p.lon>60.188&&p.lon<60.198)nm='микрорайон Ялунина, '+nm;}
+  }catch(e){}
+  if(!nm||!/[а-яё]{3,}/i.test(nm)){
+    try{
+      var r1=await fetch('https://photon.komoot.io/reverse?lat='+p.lat+'&lon='+p.lon,{signal:AbortSignal.timeout(4500)});
+      if(r1.ok){var j1=await r1.json(),ft=j1.features||[];if(ft.length){var pr=ft[0].properties||{},sN=pr.street||pr.district||pr.locality||pr.name||'',hN=pr.housenumber||'';nm=(sN&&hN&&sN!==hN)?(sN+', '+hN):(sN||hN||nm);}}
+    }catch(e){}
+  }
+  if(!nm||!/[а-яё]{3,}/i.test(nm)){
+    try{
+      var r2=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat='+p.lat+'&lon='+p.lon,{headers:{'Accept-Language':'ru'},signal:AbortSignal.timeout(4500)});
+      if(r2.ok){var j2=await r2.json(),ad=j2.address||{},sA=ad.road||ad.suburb||ad.quarter||ad.neighbourhood||ad.village||'',hA=ad.house_number||'';if(sA&&hA)nm=sA+', '+hA;else if(sA)nm=sA;}
+    }catch(e){}
+  }
+  if(nm){
+    pts[i].txt=nm;pts[i].at=1;
+    if(i===0&&pts[1]&&!pts[1].lat&&typeof setPinIdx==='function')setPinIdx(1);
+    renderPts();draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(p.lat,p.lon);
+  }
+}
 
-window.revGeo = async function(i) {
-  if (Date.now() < (window.kbLockUntil || 0)) return;
-  var p = pts[i]; if (!p || !p.lat) return;
-  var nm = '';
-  try {
-    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
-    if (r1.ok) {
-      var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember;
-      if (fm && fm.length) {
-        var go = fm[0].GeoObject, gn = (go.name || '').replace(/^,\s*/, '').trim(), gd = (go.description || '').split(',')[0].trim();
-        nm = (!/[а-яё]{3,}/i.test(gn) && gd && !/полевской/i.test(gd)) ? (gd + (gn ? ', ' + gn : '')) : gn;
+
+// === ЧИСТЫЙ КАБИНЕТ ПАССАЖИРА (С НУЛЯ) ===
+function _getPaxPhone(){
+  var p = localStorage.getItem('ns_ph') || '';
+  if(!p){ try{ var u = JSON.parse(localStorage.getItem('ns_user')||'null'); if(u && u.ph) p = u.ph; }catch(e){} }
+  return String(p || '').replace(/\D+/g, '');
+}
+function _escH(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function _fmtRuPhone(val){
+  var d = String(val||'').replace(/\D+/g, '');
+  if(!d) return '+7 ';
+  if(d[0] === '8') d = '7' + d.slice(1);
+  if(d[0] !== '7') d = '7' + d;
+  d = d.slice(0, 11);
+  var out = '+7';
+  if(d.length > 1) out += ' (' + d.slice(1, 4);
+  if(d.length >= 4) out += ') ' + d.slice(4, 7);
+  if(d.length >= 7) out += '-' + d.slice(7, 9);
+  if(d.length >= 9) out += '-' + d.slice(9, 11);
+  return out;
+}
+function openCab(){
+  var ov = document.getElementById('paxCabModal');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'paxCabModal';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;justify-content:flex-start;';
+    ov.onclick = function(e){ if(e.target === ov) ov.style.display = 'none'; };
+    document.body.appendChild(ov);
+  }
+  ov.style.display = 'flex';
+  var ph = _getPaxPhone();
+  if(ph.length < 10){
+    ov.innerHTML = '<div style="background:#fff;width:86%;max-width:360px;height:100%;padding:20px 16px;box-sizing:border-box;box-shadow:4px 0 24px rgba(0,0,0,.22);display:flex;flex-direction:column;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><b style="font-size:18px;">👤 Кабинет</b><button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:32px;height:32px;font-size:16px;">✕</button></div>'
+      + '<div style="font-size:13px;color:#4b5563;margin-bottom:10px;">Введите номер телефона для просмотра истории и статистики:</div>'
+      + '<input id="paxCabPhInp" type="tel" value="+7 " oninput="this.value=_fmtRuPhone(this.value)" style="width:100%;padding:12px;border:1px solid #d1d5db;border-radius:12px;font-size:16px;font-weight:600;box-sizing:border-box;margin-bottom:12px;">'
+      + '<button type="button" onclick="savePaxCabPh()" style="width:100%;padding:13px;border:none;border-radius:12px;background:#facc15;font-weight:700;font-size:16px;">Войти</button>'
+      + '</div>';
+    setTimeout(function(){ var el=document.getElementById('paxCabPhInp'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 50);
+    return;
+  }
+  ov.innerHTML = '<div style="background:#fff;width:86%;max-width:360px;height:100%;padding:24px 16px;box-sizing:border-box;box-shadow:4px 0 24px rgba(0,0,0,.22);">⏳ Загружаем историю...</div>';
+  sendCab();
+}
+function savePaxCabPh(){
+  var v = (document.getElementById('paxCabPhInp').value || '').replace(/\D+/g, '');
+  if(v.length < 11){ alert('Введите полный 10-значный номер после +7'); return; }
+  localStorage.setItem('ns_ph', v);
+  openCab();
+}
+function logoutPaxCab(){
+  localStorage.removeItem('ns_ph');
+  openCab();
+}
+async function sendCab(){
+  var ph = _getPaxPhone();
+  if(ph.length < 10) return;
+  try{
+    var r = await fetch('https://api.magasin.su/', {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=UTF-8'},
+      body: JSON.stringify({act: 'cab', ph: ph})
+    });
+    var j = await r.json();
+    var ov = document.getElementById('paxCabModal');
+    if(!ov || ov.style.display === 'none') return;
+    var rawP = (j && j.cab && Array.isArray(j.cab.p)) ? j.cab.p : [];var locP = []; try{ locP = JSON.parse(localStorage.getItem('ns_my_trips_' + ph.slice(-10)) || '[]'); }catch(e){}var seenOid = {}, merged = [];rawP.forEach(function(tr){ var id=String(tr[0]||''); if(id && !seenOid[id]){ seenOid[id]=1; merged.push({oid:tr[0], fr:tr[1]||'', to:tr[2]||'', tar:tr[3]||'', fare:Number(tr[4]||0), km:Number(tr[5]||0), st:'done', ts:tr[6]||''}); } });locP.forEach(function(tr){ var id=String(tr.oid||''); if(id && !seenOid[id]){ seenOid[id]=1; merged.unshift(tr); } });var cnt = merged.length, sum = merged.reduce(function(a,x){return a+Number(x.fare||0);},0), km = Math.round(merged.reduce(function(a,x){return a+Number(x.km||0);},0)*10)/10;j.trips = merged;
+    var dispPh = j.ph || ('+7' + ph.slice(-10));
+    var listHtml = '';
+    if(!j.trips || !j.trips.length){
+      listHtml = '<div style="text-align:center;color:#6b7280;padding:24px 0;">Поездок пока нет</div>';
+    } else {
+      listHtml = j.trips.map(function(t){
+        var stBadge = t.st === 'done' ? '<span style="color:#16a34a;font-weight:700;">✅ Завершена</span>' : '<span style="color:#dc2626;font-weight:700;">❌ Отменена</span>';
+        return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:8px;background:#f9fafb;">'
+          + '<div style="display:flex;justify-content:space-between;font-size:11px;color:#6b7280;margin-bottom:4px;"><span>' + _escH(t.ts) + ' · #' + t.oid + '</span>' + stBadge + '</div>'
+          + '<div style="font-size:13px;font-weight:600;color:#111827;">🟢 ' + _escH(t.fr) + '</div>'
+          + '<div style="font-size:13px;font-weight:600;color:#111827;margin-top:2px;">🔴 ' + _escH(t.to) + '</div>'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;">'
+          + '<span>' + _escH(t.tar) + (t.km ? ' · ' + t.km + ' км' : '') + '</span>'
+          + '<b style="font-size:14px;">' + t.fare + ' ₽</b>'
+          + '</div></div>';
+      }).join('');
+    }
+    ov.innerHTML = '<div style="background:#fff;width:86%;max-width:360px;height:100%;display:flex;flex-direction:column;padding:18px 14px;box-sizing:border-box;box-shadow:4px 0 24px rgba(0,0,0,.22);">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'
+      + '<b style="font-size:16px;">👤 ' + _escH(dispPh) + '</b>'
+      + '<div style="display:flex;gap:6px;"><button type="button" onclick="logoutPaxCab()" style="border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:5px 9px;font-size:12px;">Выйти</button>'
+      + '<button type="button" onclick="document.getElementById(\'paxCabModal\').style.display=\'none\'" style="border:none;background:#f3f4f6;border-radius:50%;width:30px;height:30px;font-size:15px;">✕</button></div>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#fefce8;border:1px solid #fef08a;border-radius:12px;padding:9px 6px;text-align:center;margin-bottom:12px;">'
+      + '<div><div style="font-size:11px;color:#713f12;">Поездок</div><b style="font-size:15px;">' + cnt + '</b></div>'
+      + '<div><div style="font-size:11px;color:#713f12;">Потрачено</div><b style="font-size:15px;">' + sum + ' ₽</b></div>'
+      + '<div><div style="font-size:11px;color:#713f12;">Пробег</div><b style="font-size:15px;">' + km + ' км</b></div>'
+      + '</div>'
+      + '<div style="overflow-y:auto;flex:1;">' + listHtml + '</div>'
+      + '</div>';
+  }catch(e){}
+}
+window.openCab = openCab;
+window.sendCab = sendCab;
+window.savePaxCabPh = savePaxCabPh;
+window.logoutPaxCab = logoutPaxCab;
+window._fmtRuPhone = _fmtRuPhone;
+
+
+// === ЖИВОЙ СЧЁТЧИК СВОБОДНЫХ МАШИН ===
+(function(){
+  async function syncFreeFleet(){
+    try{
+      var [r1,r2]=await Promise.all([fetch('https://api.magasin.su/roster?t='+Date.now(),{cache:'no-store'}),fetch('https://api.magasin.su/feed?t='+Date.now(),{cache:'no-store'})]);
+      if(!r1.ok)return;var j1=await r1.json(),l=j1.drivers||[],busy={};
+      if(r2.ok){var j2=await r2.json();(j2.active||[]).forEach(function(o){if(o.did)busy[String(o.did)]=1;});}
+      var cnt=l.filter(function(x){return Number(x.on_line)===1&&!busy[String(x.code)];}).length;
+      document.querySelectorAll('div,span,b').forEach(function(n){if(n.children.length===0&&/На линии:/.test(n.textContent))n.textContent='На линии: '+cnt;});
+    }catch(e){}
+  }
+  syncFreeFleet();setInterval(syncFreeFleet,4000);
+})();
+
+
+(function(){
+  var _lastSavedOid = 0;
+  setInterval(function(){
+    var r = null;
+    try{ r = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
+    if(r && r.oid && (r.st === 'done' || r.st === 'canc' || r.st === 'noshow') && Number(r.oid) !== _lastSavedOid){
+      _lastSavedOid = Number(r.oid);
+      var ph = _getPaxPhone();
+      if(ph.length >= 10){
+        fetch('https://api.magasin.su/', {
+          method: 'POST',
+          headers: {'Content-Type': 'text/plain;charset=UTF-8'},
+          body: JSON.stringify({act: 'pax_save_trip', ph: ph, oid: Number(r.oid), fr: r.fr || '', to: r.to || '', tar: r.tn || '', fare: Number(r.p || 0), km: Number(r.km || 0), st: r.st})
+        }).catch(function(){});
       }
     }
-  } catch(e) {}
-  if (!nm || !/[а-яё]{3,}/i.test(nm)) {
-    try {
-      var r2 = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(6000)});
-      if (r2.ok) {
-        var j2 = await r2.json(), ad = j2.address || {};
-        var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || ad.village || '';
-        var hsA = (ad.house_number || nm || '').replace(/^,\s*/, '').trim();
-        if (stA && hsA) nm = stA + ', ' + hsA;
-        else if (stA) nm = stA;
-      }
-    } catch(e) {}
-  }
-  if (nm) {
-    pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
-    if (typeof saveIp === 'function') saveIp(p.lat, p.lon);
-    if (st) st.textContent = 'Укажите адреса маршрута'; setPinIdx(i); renderPts(); draw();
-  }
-};
+  }, 1500);
+})();
 
 
-window.revGeo = async function(i) {
-  if (Date.now() < (window.kbLockUntil || 0)) return;
-  var p = pts[i]; if (!p || !p.lat) return;
-  var nm = '', stFound = '';
-  try {
-    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
-    if (r1.ok) {
-      var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember || [];
-      for (var k = 0; k < fm.length; k++) {
-        var go = fm[k].GeoObject, gn = (go.name || '').replace(/^,\s*/, '').trim(), gd = (go.description || '').split(',')[0].trim();
-        if (!nm && gn) nm = gn;
-        if (!stFound && gd && !/полевской|свердловская/i.test(gd)) stFound = gd;
-        if (/[а-яё]{3,}/i.test(gn) && !/полевской|свердловская/i.test(gn)) { nm = gn; break; }
-      }
-      if (nm && !/[а-яё]{3,}/i.test(nm) && stFound) nm = stFound + ', ' + nm;
-      else if (!nm && stFound) nm = stFound;
+(function(){
+  setInterval(function(){
+    var r = null;
+    try{ r = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
+    var wb = document.getElementById('waitBox');
+    if(wb && (!r || (r.st !== 'arr' && r.st !== 'arrived'))){
+      if(typeof stopWaitTimer === 'function') stopWaitTimer();
+      wb.style.display = 'none';
     }
-  } catch(e) {}
-  if (!nm || !/[а-яё]{3,}/i.test(nm)) {
-    try {
-      var r2 = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(6000)});
-      if (r2.ok) {
-        var j2 = await r2.json(), ad = j2.address || {};
-        var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || ad.village || '';
-        var hsA = (ad.house_number || nm || '').replace(/^,\s*/, '').trim();
-        if (stA && hsA) nm = stA + ', ' + hsA;
-        else if (stA) nm = stA;
-      }
-    } catch(e) {}
-  }
-  if (nm) {
-    pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
-    if (typeof saveIp === 'function') saveIp(p.lat, p.lon);
-    var stEl = document.getElementById('st'); if (stEl) stEl.textContent = 'Укажите адреса маршрута';
-    setPinIdx(i); renderPts(); draw();
-  }
-};
-
-window.findAdr = async function(i) {
-  var inp = document.getElementById('inp' + i);
-  var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
-  if (!q) return;
-  var stEl = document.getElementById('st');
-  if (stEl) stEl.textContent = '⏳ Ищем адрес...';
-  var fullQ = /полевской/i.test(q) ? q : ('Полевской, ' + q);
-  var lat = 0, lon = 0, foundName = q;
-  try {
-    var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&rspn=1&geocode=' + encodeURIComponent(fullQ), {signal: AbortSignal.timeout(6000)});
-    if (r1.ok) {
-      var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember || [];
-      if (fm.length) {
-        var go = fm[0].GeoObject, pos = (go.Point && go.Point.pos || '').split(' ');
-        if (pos.length === 2) { lon = parseFloat(pos[0]); lat = parseFloat(pos[1]); }
-      }
+    var ob = document.getElementById('outBtn');
+    if(ob && r && (r.st === 'arr' || r.st === 'arrived')){
+      ob.disabled = false;
+      ob.style.opacity = '1';
+      ob.style.pointerEvents = 'auto';
     }
-  } catch(e) {}
-  if (!lat) {
-    try {
-      var r2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(fullQ), {signal: AbortSignal.timeout(6000)});
-      if (r2.ok) {
-        var j2 = await r2.json();
-        if (j2 && j2.length) { lat = parseFloat(j2[0].lat); lon = parseFloat(j2[0].lon); }
-      }
-    } catch(e) {}
-  }
-  if (lat && lon) {
-    window.kbLockUntil = Date.now() + 2500;
-    pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = foundName;
-    if (typeof saveIp === 'function') saveIp(lat, lon);
-    if (stEl) stEl.textContent = 'Укажите адреса маршрута';
-    setPinIdx(i); renderPts();
-    if (window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
-    draw();
-  } else {
-    if (stEl) stEl.textContent = 'Адрес не найден';
-  }
-};
+  }, 500);
+})();
