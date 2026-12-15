@@ -118,7 +118,7 @@ function fmtKmRate(ord){
   var totKm = routeKm + podKm;
   var rubKm = Math.round(Number(ord.p || 0) / totKm);
   if(podKm >= 0.3){
-    return ' · ' + routeKm.toFixed(1) + ' км + под. ' + podKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
+    return ' · под. ' + podKm.toFixed(1) + ' км + ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
   }
   return ' · ' + routeKm.toFixed(1) + ' км (' + rubKm + ' ₽/км)';
 }
@@ -137,7 +137,7 @@ function renderFeed(f){
       var rate = (my.tc === "comfort_plus") ? 7 : ((my.tc === "comfort" || my.tc === "delivery" || my.tc === "courier") ? 6 : 5);
       var distA = haversineM(curLat, curLon, Number(my.lat1||0), Number(my.lon1||0));
       var hasGps = (curLat && Number(my.lat1));
-      var wt0 = Number(my.wait_t0 || 0);
+      var wt0 = (hasGps && distA > 200) ? 0 : Number(my.wait_t0 || 0);
       if(!wt0 && (!hasGps || distA <= 200)){
         if(!_waitInRange[my.oid]){ _waitInRange[my.oid] = Math.floor(Date.now()/1000); apiPost({act:"wait_start", oid:Number(my.oid), did:drv.code}).catch(function(){}); }
         wt0 = _waitInRange[my.oid];
