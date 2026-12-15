@@ -138,19 +138,20 @@ function canPressOut(r){
 function calcWaitInfo(t0,tc){
   var s0=Number(t0)||Math.floor(Date.now()/1000),elap=Math.max(0,Math.floor(Date.now()/1000)-s0);
   var freeSec=(tc==='comfort'||tc==='comfort_plus')?180:120;var rate=(tc==='comfort_plus')?7:((tc==='comfort'||tc==='delivery'||tc==='courier')?6:5);
-  var paidMins=elap>=freeSec+30?Math.floor((elap-freeSec-30)/60)+1:0;
-  return {elap:elap,freeSec:freeSec,rate:rate,paidMins:paidMins,fee:paidMins*rate};
+  var pFee=elap>freeSec?Math.floor((elap-freeSec)*rate/60):0;
+  return {elap:elap,freeSec:freeSec,rate:rate,paidMins:Math.ceil(pFee/rate),fee:pFee};
 }
 function stopWaitTimer(){if(_wTmr){clearInterval(_wTmr);_wTmr=null;}var wb=el('waitBox');if(wb)/* keep waitBox */;}
 function startWaitTimer(t0,tc){
   stopWaitTimer();var wb=el('waitBox');if(!wb)return;wb.style.display='block';
+  if(!Number(t0||0)){wb.innerHTML='⏳ Водитель подъезжает к точке подачи<br>(ожидание запустится при подъезде ближе 200 м)';return;}
   var tick=function(){
     var inf=calcWaitInfo(t0,tc),m=Math.floor(inf.elap/60),sc=inf.elap%60,ts=m+':'+(sc<10?'0':'')+sc;
     if(inf.elap<inf.freeSec){
       var rem=inf.freeSec-inf.elap,rm=Math.floor(rem/60),rs=rem%60;
       wb.textContent='⏳ Бесплатное ожидание: '+rm+':'+(rs<10?'0':'')+rs+' (далее '+inf.rate+' ₽/мин)';
     }else{
-      wb.textContent='⏳ Платное ожидание: '+ts+' (+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
+      wb.innerHTML='⏳ Платное ожидание: '+ts+'<br>(+'+inf.fee+' ₽ · '+inf.rate+' ₽/мин)';
     }
   };
   tick();_wTmr=setInterval(tick,1000);
@@ -337,7 +338,7 @@ async function findAdr(i, silent){
     window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;pts[i].at=1;
     if(!silent)pts[i].txt=lbl||raw;
     if(stEl)stEl.textContent='Укажите адреса маршрута';
-    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();window.lat=lat;window.lon=lon;if(typeof z!=='undefined')z=16;
+    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();clat=lat;clon=lon;z=16;
     if(typeof map!=='undefined'&&map&&typeof map.setCenter==='function')map.setCenter([lat,lon],17);
     draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(lat,lon);
   }else if(stEl&&!silent)stEl.textContent='Адрес не найден';
@@ -477,44 +478,6 @@ window.sendCab = sendCab;
 window.savePaxCabPh = savePaxCabPh;
 window.logoutPaxCab = logoutPaxCab;
 window._fmtRuPhone = _fmtRuPhone;
-
-
-// === ЧИСТЫЙ МОДУЛЬ ОЖИДАНИЯ ПАССАЖИРА (С НУЛЯ) ===
-(function(){
-  function tickCleanPaxWait(){
-    var wb = document.getElementById('waitBox');
-    var r = null;
-    try{ r = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
-    if(!r || r.st !== 'arrived'){
-      if(wb) wb.style.display = 'none';
-      return;
-    }
-    if(!wb) return;
-    wb.style.display = 'block';
-    var wt0 = Number(r.wait_t0 || 0);
-    if(!wt0){
-      wb.innerHTML = '⏳ Водитель подъезжает к точке подачи<br><span style="font-size:12px;opacity:.85;">Ожидание запустится при подъезде ближе 200 м</span>';
-      return;
-    }
-    var elap = Math.max(0, Math.floor(Date.now() / 1000) - wt0);
-    var tc = String(r.tc || '');
-    var freeS = (tc === 'comfort' || tc === 'comfort_plus') ? 180 : 120;
-    var rate = (tc === 'comfort_plus') ? 7 : ((tc === 'comfort' || tc === 'delivery' || tc === 'courier') ? 6 : 5);
-    var wm = Math.floor(elap / 60), ws = elap % 60;
-    var timeStr = wm + ':' + (ws < 10 ? '0' : '') + ws;
-    if(elap <= freeS){
-      wb.innerHTML = '⏳ Бесплатное ожидание: <b>' + timeStr + '</b><br><span style="font-size:12px;opacity:.85;">(далее ' + rate + ' ₽/мин)</span>';
-    } else {
-      var pRub = Math.floor((elap - freeS) * rate / 60);
-      wb.innerHTML = '⏳ Платное ожидание: <b>' + timeStr + '</b><br><span style="font-size:12px;opacity:.9;">(+' + pRub + ' ₽ · ' + rate + ' ₽/мин)</span>';
-      var ap = document.getElementById('actPrc');
-      if(ap && r.p){
-        ap.textContent = '🚕 ' + (r.tn || '') + ' · ' + (Number(r.p) + pRub) + ' ₽';
-      }
-    }
-  }
-  setInterval(tickCleanPaxWait, 1000);
-})();
 
 
 // === ЖИВОЙ СЧЁТЧИК СВОБОДНЫХ МАШИН ===
