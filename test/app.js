@@ -59,25 +59,36 @@ function updPrices(){
   [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 
-async function findAdr(i,keepTxt){
-  var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
-  var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
-  var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
-  async function gs(qry,raw){
-    try{
-  var r=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));
-      var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;
-      if(fm&&fm.length){
-        var g=fm[0].GeoObject,md=(g.metaDataProperty&&g.metaDataProperty.GeocoderMetaData)||{},kd=md.kind||'',pr=md.precision||'';if(!raw&&qry.includes(',')&&(kd==='locality'||(/\d/.test(qry.split(',').slice(1).join(','))&&pr!=='exact')))return null;var ps=g.Point.pos.split(' ');return {lat:parseFloat(ps[1]),lon:parseFloat(ps[0]),nm:g.name||qry};
+function findAdr(i){
+  var inp = document.getElementById('t' + i);
+  var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
+  if(!q) return;
+  var stEl = document.getElementById('st');
+  if(stEl) stEl.textContent = '⏳ Ищем адрес...';
+  var fullQ = /полевской/i.test(q) ? q : ('Полевской, ' + q);
+  if(window.ymaps && typeof ymaps.geocode === 'function'){
+    ymaps.geocode(fullQ, { boundedBy: [[56.35, 60.05], [56.55, 60.30]], strictBounds: false, results: 1 }).then(function(res){
+      var obj = res.geoObjects.get(0);
+      if(obj){
+        var coords = obj.geometry.getCoordinates();
+        var lat = coords[0], lon = coords[1];
+        var addrLine = (typeof obj.getAddressLine === 'function' ? obj.getAddressLine() : '') || '';
+        var cleanName = addrLine.replace(/^Россия,\s*Свердловская область,\s*Полевской,\s*/i, '').trim() || q;
+        window.kbLockUntil = Date.now() + 2500;
+        pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = cleanName;
+        if(stEl) stEl.textContent = 'Укажите адреса маршрута';
+        setPinIdx(i); renderPts();
+        if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+        draw();
+        if(typeof calcRoute === 'function') calcRoute();
+        else if(typeof updTar === 'function') updTar();
+      } else {
+        if(stEl) stEl.textContent = 'Адрес не найден';
       }
-    }catch(e){}return null;
+    }, function(){
+      if(stEl) stEl.textContent = 'Ошибка поиска адреса';
+    });
   }
-  var hasCity=q.toLowerCase().includes('полевск')||q.toLowerCase().includes('екатеринбург');var it=hasCity?await gs(q):(await gs(ct+', '+q)||await gs((altPol?'Полевской':'Екатеринбург')+', '+q)||await gs(q,1));
-  if(it){
-    var nm=it.nm||q;pts[i].lat=it.lat;pts[i].lon=it.lon;pts[i].ok=!actId;window.kbLockUntil=Date.now()+700;
-    if(!keepTxt||document.activeElement!==el('in'+i))pts[i].txt=nm;cLat=pts[i].lat;cLon=pts[i].lon;if(typeof saveLp==='function')saveLp(cLat,cLon);
-    setPinIdx(i);renderPts();draw();await calc();
-  }else if(st)st.textContent='Адрес не найден';
 }
 
 async function revGeo(i){
@@ -280,7 +291,7 @@ async function loadCab(){
 }
 function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='flex';if(lo)lo.style.display='none';var b=el('cabBody');if(b)b.textContent='Введите номер телефона для просмотра истории поездок.';var ci=el('cabPh');if(ci)ci.value='+7';syncAuthPhone();}
 
-async function updFleet(){
+async function {
   try{
     var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)return;
@@ -289,7 +300,7 @@ async function updFleet(){
   }catch(e){}
 }
 
-renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
+renderPts();syncAuthPhone();updPrices();draw();getGps(true);
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
 
 
@@ -365,38 +376,4 @@ window.updFleet = function(){};
 
 
 (function(){
-  var _prevFind = window.findAdr;
-  window.findAdr = function(i){
-    var inp = document.getElementById('t' + i);
-    var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
-    if(!q) return;
-    var stEl = document.getElementById('st');
-    if(stEl) stEl.textContent = '⏳ Ищем адрес...';
-    var fullQ = /полевской/i.test(q) ? q : ('Полевской, ' + q);
-    if(window.ymaps && typeof ymaps.geocode === 'function'){
-      ymaps.geocode(fullQ, { boundedBy: [[56.35, 60.05], [56.55, 60.30]], strictBounds: false, results: 1 }).then(function(res){
-        var obj = res.geoObjects.get(0);
-        if(obj){
-          var coords = obj.geometry.getCoordinates();
-          var lat = coords[0], lon = coords[1];
-          var addrLine = (typeof obj.getAddressLine === 'function' ? obj.getAddressLine() : '') || '';
-          var cleanName = addrLine.replace(/^Россия,\s*Свердловская область,\s*Полевской,\s*/i, '').trim() || q;
-          window.kbLockUntil = Date.now() + 2500;
-          pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = cleanName;
-          if(stEl) stEl.textContent = 'Укажите адреса маршрута';
-          setPinIdx(i); renderPts();
-          if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
-          draw();
-          if(typeof calcRoute === 'function') calcRoute();
-          else if(typeof updTar === 'function') updTar();
-        } else {
-          if(stEl) stEl.textContent = 'Адрес не найден';
-        }
-      }, function(){
-        if(typeof _prevFind === 'function') _prevFind(i);
-      });
-    } else if(typeof _prevFind === 'function'){
-      _prevFind(i);
-    }
-  };
 })();
