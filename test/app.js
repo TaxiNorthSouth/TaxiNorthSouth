@@ -177,7 +177,7 @@ function paintRide(r){
   }
   var cp=el('cPin');if(cp)cp.style.display='none';var tr=el('tarRow');if(tr)tr.style.display='none';var ob=el('obtn');if(ob)ob.style.display='none';var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}var outB=el('outBtn');
   if(outB){
-    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 Вы дальше 300 м от точки подачи';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
+    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 ';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
   }
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';if(r.st==='search'){
     stopWaitTimer();
@@ -292,6 +292,14 @@ async function updFleet(){
 renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
 
+
+
+(function(){
+  var maxId = setInterval(function(){}, 99999);
+  for(var i = 1; i < maxId; i++){
+    clearInterval(i);
+  }
+})();
 
 window.updFleet = function(){};
 (function(){
