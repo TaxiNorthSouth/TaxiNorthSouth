@@ -28,7 +28,7 @@ async function repTrip(raw){try{var tr=JSON.parse(decodeURIComponent(raw));if(ty
       if(el) el.textContent = cnt;
       else {
         document.querySelectorAll('div,span,b').forEach(function(n){
-          if(n.children.length === 0 && /^На линии:/.test(n.textContent.trim())) n.textContent = 'На линии: ' + cnt;
+          if(n.children.length === 0 && /На линии:/.test(n.textContent)) n.textContent = 'На линии: ' + cnt;
         });
       }
     }catch(e){}
