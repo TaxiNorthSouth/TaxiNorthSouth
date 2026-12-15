@@ -306,10 +306,10 @@ var POLEV_D=[
 function _normQ(raw){
   var q=String(raw||'').trim().replace(/\bмкр\.?\s*/gi,'микрорайон ').replace(/\bмаркса\b/gi,'улица Карла Маркса'),fb=null;
   for(var d=0;d<POLEV_D.length;d++){if(POLEV_D[d].re.test(q)){q=q.replace(POLEV_D[d].re,POLEV_D[d].full);fb=POLEV_D[d];break;}}
-  if(!/полевской/i.test(q))q='Полевской, '+q;
+  q=q.replace(/([а-яё])\s+(\d+[а-яё\/\-]*)$/i,'$1, $2');if(!/полевской/i.test(q))q='Полевской, '+q;
   return {q:q,fb:fb};
 }
-async function findAdr(i){
+async function findAdr(i, silent){
   var inp=document.getElementById('t'+i),raw=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!raw)return;
   var stEl=document.getElementById('st');if(stEl)stEl.textContent='⏳ Ищем адрес...';
   var b=_normQ(raw),lat=0,lon=0,lbl='';
@@ -325,13 +325,14 @@ async function findAdr(i){
   }
   if(!lat&&b.fb){lat=b.fb.lat;lon=b.fb.lon;lbl=raw;}
   if(lat&&lon){
-    window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;pts[i].txt=lbl||raw;
+    window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;if(!silent)pts[i].txt=lbl||raw;
     if(stEl)stEl.textContent='Укажите адреса маршрута';
     setPinIdx(i);renderPts();
     if(typeof map!=='undefined'&&map&&typeof map.setCenter==='function')map.setCenter([lat,lon],17);
     draw();updTar();saveIp(lat,lon);
   }else if(stEl)stEl.textContent='Адрес не найден';
 }
+window.findAdr = findAdr;
 async function revGeo(i){
   if(Date.now()<(window.kbLockUntil||0))return;
   var p=pts[i];if(!p||!p.lat)return;
@@ -348,6 +349,7 @@ async function revGeo(i){
     }catch(e){}
   }
   if(!nm||!/[а-яё]{3,}/i.test(nm)){try{var r2=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat='+p.lat+'&lon='+p.lon,{headers:{'Accept-Language':'ru'},signal:AbortSignal.timeout(4500)});if(r2.ok){var j2=await r2.json(),ad=j2.address||{};var sA=ad.road||ad.suburb||ad.quarter||ad.neighbourhood||ad.village||'',hA=ad.house_number||'';if(sA&&hA)nm=sA+', '+hA;else if(sA)nm=sA;}}catch(e){}}
+  window.revGeo = revGeo;
   if(nm){pts[i].txt=nm;pts[i].at=1;if(i===0&&pts[1]&&!pts[1].lat&&typeof setPinIdx==='function')setPinIdx(1);renderPts();draw();updTar();saveIp(p.lat,p.lon);}
 }
 (function(){
