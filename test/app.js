@@ -513,3 +513,22 @@ window._fmtRuPhone = _fmtRuPhone;
     }
   }, 1500);
 })();
+
+
+(function(){
+  setInterval(function(){
+    var r = null;
+    try{ r = JSON.parse(localStorage.getItem('ns_ride') || 'null'); }catch(e){}
+    var wb = document.getElementById('waitBox');
+    if(wb && (!r || r.st !== 'arrived')){
+      if(typeof stopWaitTimer === 'function') stopWaitTimer();
+      wb.style.display = 'none';
+    }
+    var ob = document.getElementById('outBtn');
+    if(ob && r && r.st === 'arrived'){
+      ob.disabled = false;
+      ob.style.opacity = '1';
+      ob.style.pointerEvents = 'auto';
+    }
+  }, 500);
+})();
