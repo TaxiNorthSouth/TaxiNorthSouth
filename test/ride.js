@@ -102,7 +102,7 @@ function clearRide(msg){
   if(msg && /заверш/i.test(String(msg))){
     try{
       if(typeof initPts==='function') initPts();
-      ['p0','p1','inp0','inp1'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+      ['t0','t1','p0','p1','inp0','inp1'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});if(Array.isArray(window.pts)){window.pts=[{txt:'',lat:0,lon:0},{txt:'',lat:0,lon:0}];if(typeof draw==='function')draw();}
       if(typeof sendCab==='function') sendCab();
     }catch(e){}
   }
