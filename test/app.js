@@ -141,7 +141,7 @@ function calcWaitInfo(t0,tc){
   var paidMins=elap>=freeSec+30?Math.floor((elap-freeSec-30)/60)+1:0;
   return {elap:elap,freeSec:freeSec,rate:rate,paidMins:paidMins,fee:paidMins*rate};
 }
-function stopWaitTimer(){if(_wTmr){clearInterval(_wTmr);_wTmr=null;}var wb=el('waitBox');if(wb)wb.style.display='none';}
+function stopWaitTimer(){if(_wTmr){clearInterval(_wTmr);_wTmr=null;}var wb=el('waitBox');if(wb)/* keep waitBox */;}
 function startWaitTimer(t0,tc){
   stopWaitTimer();var wb=el('waitBox');if(!wb)return;wb.style.display='block';
   var tick=function(){
@@ -177,7 +177,7 @@ function paintRide(r){
   }
   var cp=el('cPin');if(cp)cp.style.display='none';var tr=el('tarRow');if(tr)tr.style.display='none';var ob=el('obtn');if(ob)ob.style.display='none';var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}var outB=el('outBtn');
   if(outB){
-    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 Вы дальше 300 м от точки подачи';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
+    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 👋 Выхожу';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
   }
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';if(r.st==='search'){
     stopWaitTimer();
@@ -283,7 +283,7 @@ async function loadCab(){
 }
 function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='flex';if(lo)lo.style.display='none';var b=el('cabBody');if(b)b.textContent='Введите номер телефона для просмотра истории поездок.';var ci=el('cabPh');if(ci)ci.value='+7';syncAuthPhone();}
 
-async function updFleet(){
+async function updFleet(){return;return;
   try{
     var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)return;
@@ -337,7 +337,7 @@ async function findAdr(i, silent){
     window.kbLockUntil=Date.now()+3000;pts[i].lat=lat;pts[i].lon=lon;pts[i].at=1;
     if(!silent)pts[i].txt=lbl||raw;
     if(stEl)stEl.textContent='Укажите адреса маршрута';
-    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();
+    setPinIdx((i===0&&pts[1]&&!pts[1].lat)?1:i);renderPts();window.lat=lat;window.lon=lon;if(typeof z!=='undefined')z=16;
     if(typeof map!=='undefined'&&map&&typeof map.setCenter==='function')map.setCenter([lat,lon],17);
     draw();if(typeof calc==='function')calc();if(typeof updPrices==='function')updPrices();saveIp(lat,lon);
   }else if(stEl&&!silent)stEl.textContent='Адрес не найден';
@@ -514,4 +514,19 @@ window._fmtRuPhone = _fmtRuPhone;
     }
   }
   setInterval(tickCleanPaxWait, 1000);
+})();
+
+
+// === ЖИВОЙ СЧЁТЧИК СВОБОДНЫХ МАШИН ===
+(function(){
+  async function syncFreeFleet(){
+    try{
+      var [r1,r2]=await Promise.all([fetch('https://api.magasin.su/roster?t='+Date.now(),{cache:'no-store'}),fetch('https://api.magasin.su/feed?t='+Date.now(),{cache:'no-store'})]);
+      if(!r1.ok)return;var j1=await r1.json(),l=j1.drivers||[],busy={};
+      if(r2.ok){var j2=await r2.json();(j2.active||[]).forEach(function(o){if(o.did)busy[String(o.did)]=1;});}
+      var cnt=l.filter(function(x){return Number(x.on_line)===1&&!busy[String(x.code)];}).length;
+      document.querySelectorAll('div,span,b').forEach(function(n){if(n.children.length===0&&/На линии:/.test(n.textContent))n.textContent='На линии: '+cnt;});
+    }catch(e){}
+  }
+  syncFreeFleet();setInterval(syncFreeFleet,4000);
 })();
