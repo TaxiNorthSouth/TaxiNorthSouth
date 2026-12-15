@@ -1,5 +1,120 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
 var API='https://api.magasin.su';var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
+
+var POLEV_DISTRICTS = [
+  { re: /(?:ялунина|елунина)/i, full: 'микрорайон Ялунина', lat: 56.4475, lon: 60.1930 },
+  { re: /зел[её]ный\s*бор\s*-?\s*1/i, full: 'микрорайон Зелёный Бор-1', lat: 56.4335, lon: 60.1985 },
+  { re: /зел[её]ный\s*бор\s*-?\s*2/i, full: 'микрорайон Зелёный Бор-2', lat: 56.4285, lon: 60.2010 },
+  { re: /зел[её]ный\s*бор/i, full: 'микрорайон Зелёный Бор-1', lat: 56.4335, lon: 60.1985 },
+  { re: /бер[её]зовая\s*роща/i, full: 'микрорайон Берёзовая Роща', lat: 56.4530, lon: 60.1890 },
+  { re: /чер[её]мушки/i, full: 'микрорайон Черёмушки', lat: 56.4420, lon: 60.1750 },
+  { re: /южный/i, full: 'Южный микрорайон', lat: 56.4240, lon: 60.1850 },
+  { re: /(?:второй|2-?й?)\s*микрорайон/i, full: '2-й микрорайон', lat: 56.4490, lon: 60.1840 }
+];
+function _buildPolevQuery(raw){
+  var q = String(raw||'').trim().replace(/\bмкр\.?\s*/gi,'микрорайон ').replace(/\bмаркса\b/gi,'улица Карла Маркса'), fb = null;
+  for(var d=0; d<POLEV_DISTRICTS.length; d++){
+    if(POLEV_DISTRICTS[d].re.test(q)){ q = q.replace(POLEV_DISTRICTS[d].re, POLEV_DISTRICTS[d].full); fb = POLEV_DISTRICTS[d]; break; }
+  }
+  if(!/полевской/i.test(q)) q = 'Полевской, ' + q;
+  return { query: q, fallback: fb };
+}
+function _moveMapAndPoint(i, lat, lon, label){
+  window.kbLockUntil = Date.now() + 3000;
+  pts[i].lat = Number(lat); pts[i].lon = Number(lon); pts[i].txt = label;
+  var stEl = document.getElementById('st'); if(stEl) stEl.textContent = 'Укажите адреса маршрута';
+  if(typeof setPinIdx === 'function') setPinIdx(i);
+  if(typeof renderPts === 'function') renderPts();
+  var mapObj = (typeof m !== 'undefined' && m && typeof m.setCenter === 'function') ? m : window.map;
+  if(mapObj && typeof mapObj.setCenter === 'function') mapObj.setCenter([Number(lat), Number(lon)], 17);
+  if(typeof draw === 'function') draw();
+  if(typeof updTar === 'function') updTar();
+  if(typeof saveIp === 'function') saveIp(Number(lat), Number(lon));
+}
+async function findAdr(i){
+  var inp = document.getElementById('t' + i), raw = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
+  if(!raw) return;
+  var stEl = document.getElementById('st'); if(stEl) stEl.textContent = '⏳ Ищем адрес...';
+  var built = _buildPolevQuery(raw), lat = 0, lon = 0, label = '';
+  if(typeof YG_KEY !== 'undefined' && YG_KEY){
+    try{
+      var ry = await fetch('https://yandex.ru' + YG_KEY + '&format=json&results=3&bbox=59.95,56.30~60.35,56.60&geocode=' + encodeURIComponent(built.query), {signal: AbortSignal.timeout(4500)});
+      if(ry.ok){
+        var jy = await ry.json(), fmy = jy.response.GeoObjectCollection.featureMember || [];
+        if(fmy.length){
+          var go = fmy[0].GeoObject, pos = (go.Point.pos || '').split(' ');
+          if(pos.length === 2){
+            lon = parseFloat(pos[0]); lat = parseFloat(pos[1]);
+            var gn = (go.name || '').replace(/^,\s*/, '').trim(), gd = (go.description || '').split(',')[0].trim();
+            label = (gn && !/[а-яё]{3,}/i.test(gn) && gd && !/полевской|свердловская/i.test(gd)) ? (gd + ', ' + gn) : (gn || raw);
+          }
+        }
+      }
+    }catch(e){}
+  }
+  if(!lat){
+    try{
+      var r1 = await fetch('https://komoot.io' + encodeURIComponent(built.query), {signal: AbortSignal.timeout(5000)});
+      if(r1.ok){
+        var j1 = await r1.json(), feats = j1.features || [];
+        for(var k=0; k<feats.length; k++){
+          var g = feats[k].geometry && feats[k].geometry.coordinates, pr = feats[k].properties || {};
+          if(g && g.length===2 && g[1]>56.30 && g[1]<56.60 && g[0]>59.95 && g[0]<60.40){
+            lon = g[0]; lat = g[1];
+            var stN = pr.street || pr.district || pr.locality || pr.name || '', hsN = pr.housenumber || '';
+            label = (stN && hsN && stN!==hsN) ? (stN + ', ' + hsN) : (stN || raw);
+            break;
+          }
+        }
+      }
+    }catch(e){}
+  }
+  if(!lat && built.fallback){ lat = built.fallback.lat; lon = built.fallback.lon; label = raw; }
+  if(lat && lon) _moveMapAndPoint(i, lat, lon, label || raw);
+  else if(stEl) stEl.textContent = 'Адрес не найден';
+}
+async function revGeo(i){
+  if(Date.now() < (window.kbLockUntil || 0)) return;
+  var p = pts[i]; if(!p || !p.lat) return;
+  if(typeof draw === 'function') draw();
+  var nm = '', stFound = '';
+  if(typeof YG_KEY !== 'undefined' && YG_KEY){
+    try{
+      var ry = await fetch('https://yandex.ru' + YG_KEY + '&format=json&results=4&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(4500)});
+      if(ry.ok){
+        var jy = await ry.json(), fmy = jy.response.GeoObjectCollection.featureMember || [];
+        for(var k=0; k<fmy.length; k++){
+          var go = fmy[k].GeoObject, gn = (go.name||'').replace(/^,\s*/,'').trim(), gd = (go.description||'').split(',')[0].trim();
+          if(!nm && gn) nm = gn;
+          if(!stFound && gd && !/полевской|свердловская/i.test(gd)) stFound = gd;
+          if(/[а-яё]{3,}/i.test(gn) && !/полевской|свердловская/i.test(gn)){ nm = gn; break; }
+        }
+        if(nm && !/[а-яё]{3,}/i.test(nm) && stFound) nm = stFound + ', ' + nm;
+        else if(!nm && stFound) nm = stFound;
+      }
+    }catch(e){}
+  }
+  if(!nm || !/[а-яё]{3,}/i.test(nm)){
+    try{
+      var r1 = await fetch('https://komoot.io' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(4500)});
+      if(r1.ok){
+        var j1 = await r1.json(), feats = j1.features || [];
+        if(feats.length){
+          var pr = feats[0].properties || {}, stN = pr.street || pr.district || pr.locality || pr.name || '', hsN = pr.housenumber || '';
+          nm = (stN && hsN && stN!==hsN) ? (stN + ', ' + hsN) : (stN || hsN || nm);
+        }
+      }
+    }catch(e){}
+  }
+  if(nm){
+    pts[i].txt = nm;
+    if(typeof renderPts === 'function') renderPts();
+    if(typeof draw === 'function') draw();
+    if(typeof updTar === 'function') updTar();
+    if(typeof saveIp === 'function') saveIp(p.lat, p.lon);
+  }
+}
+
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=110,pinIdx=0,dragIdx=-1,typTmr=null,_wTmr=null,pollTmr=null;
 var st=document.getElementById('st');
 function el(id){return document.getElementById(id);}
@@ -61,175 +176,7 @@ function updPrices(){
 
 
 
-window._ygExhausted = false;
-
-function _normPolevQ(q){
-  var s = String(q || '').trim()
-    .replace(/\bмкр\.?\s*/gi, 'микрорайон ')
-    .replace(/\bялунина\b/gi, 'микрорайон Ялунина')
-    .replace(/\bелунина\b/gi, 'микрорайон Ялунина').replace(/\bимени\s+ялунина\b/gi, 'микрорайон Ялунина')
-    .replace(/\bзеленый\s*бор\s*-?\s*1\b/gi, 'микрорайон Зелёный Бор-1')
-    .replace(/\bзелёный\s*бор\s*-?\s*1\b/gi, 'микрорайон Зелёный Бор-1')
-    .replace(/\bзеленый\s*бор\s*-?\s*2\b/gi, 'микрорайон Зелёный Бор-2')
-    .replace(/\bзелёный\s*бор\s*-?\s*2\b/gi, 'микрорайон Зелёный Бор-2')
-    .replace(/\bзеленый\s*бор\b/gi, 'микрорайон Зелёный Бор')
-    .replace(/\bзелёный\s*бор\b/gi, 'микрорайон Зелёный Бор')
-    .replace(/\bберезовая\s*роща\b/gi, 'микрорайон Берёзовая Роща')
-    .replace(/\bберёзовая\s*роща\b/gi, 'микрорайон Берёзовая Роща')
-    .replace(/\bчеремушки\b/gi, 'микрорайон Черёмушки')
-    .replace(/\bчерёмушки\b/gi, 'микрорайон Черёмушки')
-    .replace(/\bюжный\b/gi, 'Южный микрорайон')
-    .replace(/\bвторой\s*микрорайон\b/gi, '2-й микрорайон')
-    .replace(/\b2\s*микрорайон\b/gi, '2-й микрорайон')
-    .replace(/\bмаркса\b/gi, 'Карла Маркса');
-  if(!/полевской/i.test(s)) s = 'Полевской, ' + s;
-  return s;
-}
-
-async function findAdr(i){
-  var inp = document.getElementById('t' + i);
-  var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
-  if(!q) return;
-  var stEl = document.getElementById('st');
-  if(stEl) stEl.textContent = '⏳ Ищем адрес...';
-  var fullQ = _normPolevQ(q);
-  var lat = 0, lon = 0, label = '';
-
-  if(!window._ygExhausted && typeof YG_KEY !== 'undefined' && YG_KEY){
-    try{
-      var ry = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&geocode=' + encodeURIComponent(fullQ), {signal: AbortSignal.timeout(4000)});
-      if(ry.status === 403 || ry.status === 429){
-        window._ygExhausted = true;
-      } else if(ry.ok){
-        var jy = await ry.json(), fmy = jy.response.GeoObjectCollection.featureMember || [];
-        if(fmy.length){
-          var go = fmy[0].GeoObject, pos = (go.Point.pos || '').split(' ');
-          if(pos.length === 2){
-            lon = parseFloat(pos[0]); lat = parseFloat(pos[1]);
-            var gn = (go.name || '').trim(), gd = (go.description || '').split(',')[0].trim();
-            label = (gn && !/[а-яё]{3,}/i.test(gn) && gd && !/полевской/i.test(gd)) ? (gd + ', ' + gn) : (gn || q);
-          }
-        }
-      }
-    }catch(e){}
-  }
-
-  if(!lat){
-    try{
-      var r1 = await fetch('https://photon.komoot.io/api/?limit=5&lat=56.44&lon=60.18&q=' + encodeURIComponent(fullQ), {signal: AbortSignal.timeout(6000)});
-      if(r1.ok){
-        var j1 = await r1.json(), feats = j1.features || [];
-        for(var k = 0; k < feats.length; k++){
-          var g = feats[k].geometry && feats[k].geometry.coordinates;
-          var pr = feats[k].properties || {};
-          if(g && g.length === 2 && g[1] > 56.30 && g[1] < 56.60 && g[0] > 59.95 && g[0] < 60.40){
-            lon = g[0]; lat = g[1];
-            var stN = pr.street || pr.district || pr.locality || pr.name || '';
-            var hsN = pr.housenumber || '';
-            label = (stN && hsN && stN !== hsN) ? (stN + ', ' + hsN) : (stN || q);
-            break;
-          }
-        }
-      }
-    }catch(e){}
-  }
-
-  if(!lat){
-    try{
-      var r2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&q=' + encodeURIComponent(fullQ), {headers:{'Accept-Language':'ru'}, signal: AbortSignal.timeout(6000)});
-      if(r2.ok){
-        var j2 = await r2.json();
-        if(j2 && j2.length){
-          lat = parseFloat(j2[0].lat); lon = parseFloat(j2[0].lon);
-          var ad = j2[0].address || {};
-          var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || '';
-          var hsA = ad.house_number || '';
-          label = (stA && hsA) ? (stA + ', ' + hsA) : (stA || q);
-        }
-      }
-    }catch(e){}
-  }
-
-  if(lat && lon){
-    window.kbLockUntil = Date.now() + 2500;
-    pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = label || q;
-    if(stEl) stEl.textContent = 'Укажите адреса маршрута';
-    setPinIdx(i); renderPts();
-    var _mp = (typeof m !== 'undefined' && m && typeof m.setCenter === 'function') ? m : window.map; if(_mp && typeof _mp.setCenter === 'function') _mp.setCenter([lat, lon], 17);
-    draw();
-    if(typeof calcRoute === 'function') calcRoute();
-    else if(typeof updTar === 'function') updTar();
-  } else {
-    if(stEl) stEl.textContent = 'Адрес не найден';
-  }
-}
-
-async function revGeo(i){
-  if(Date.now() < (window.kbLockUntil || 0)) return;
-  if(pts[i] && pts[i].lat && typeof draw === 'function') draw();
-  var p = pts[i]; if(!p || !p.lat) return;
-  var nm = '', stFound = '';
-
-  if(!window._ygExhausted && typeof YG_KEY !== 'undefined' && YG_KEY){
-    try{
-      var ry = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(4000)});
-      if(ry.status === 403 || ry.status === 429){
-        window._ygExhausted = true;
-      } else if(ry.ok){
-        var jy = await ry.json(), fmy = jy.response.GeoObjectCollection.featureMember || [];
-        for(var k = 0; k < fmy.length; k++){
-          var go = fmy[k].GeoObject, gn = (go.name||'').replace(/^,\s*/,'').trim(), gd = (go.description||'').split(',')[0].trim();
-          if(!nm && gn) nm = gn;
-          if(!stFound && gd && !/полевской|свердловская/i.test(gd)) stFound = gd;
-          if(/[а-яё]{3,}/i.test(gn) && !/полевской|свердловская/i.test(gn)){ nm = gn; break; }
-        }
-        if(nm && !/[а-яё]{3,}/i.test(nm) && stFound) nm = stFound + ', ' + nm;
-        else if(!nm && stFound) nm = stFound;
-      }
-    }catch(e){}
-  }
-
-  if(!nm || !/[а-яё]{3,}/i.test(nm)){
-    try{
-      var r1 = await fetch('https://photon.komoot.io/reverse?lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(5000)});
-      if(r1.ok){
-        var j1 = await r1.json(), feats = j1.features || [];
-        if(feats.length){
-          var pr = feats[0].properties || {};
-          var stN = pr.street || pr.district || pr.locality || pr.name || '';
-          var hsN = pr.housenumber || '';
-          if(stN && hsN && stN !== hsN) nm = stN + ', ' + hsN;
-          else if(stN) nm = stN;
-          else if(hsN) nm = hsN;
-        }
-      }
-    }catch(e){}
-  }
-
-  if(!nm || !/[а-яё]{3,}/i.test(nm)){
-    try{
-      var r2 = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=' + p.lat + '&lon=' + p.lon, {headers:{'Accept-Language':'ru'}, signal: AbortSignal.timeout(5000)});
-      if(r2.ok){
-        var j2 = await r2.json(), ad = j2.address || {};
-        var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || ad.village || '';
-        var hsA = ad.house_number || '';
-        if(stA && hsA) nm = stA + ', ' + hsA;
-        else if(stA) nm = stA;
-        else if(hsA) nm = hsA;
-      }
-    }catch(e){}
-  }
-
-  if(nm){
-    pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
-    if(typeof saveIp === 'function') saveIp(p.lat, p.lon);
-    setPinIdx(i); renderPts(); draw();
-    if(typeof calcRoute === 'function') calcRoute();
-    else if(typeof updTar === 'function') updTar();
-  }
-}
-
-function _deadFindAdr(i){
+async function _old__deadFindAdr_5813(i){
   var inp = document.getElementById('t' + i);
   var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
   if(!q) return;
@@ -263,7 +210,7 @@ function _deadFindAdr(i){
   }
 }
 
-async function _oldFindAdr(i,keepTxt){
+async function _old__oldFindAdr_7454(i,keepTxt){
   var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
   var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
@@ -284,7 +231,7 @@ async function _oldFindAdr(i,keepTxt){
   }else if(st)st.textContent='Адрес не найден';
 }
 
-async function _deadRevGeo(i){
+async function _old__deadRevGeo_9385(i){
   if(Date.now()<(window.kbLockUntil||0))return;
   var p=pts[i];if(!p||!p.lat)return;
   var nm='';
