@@ -300,8 +300,8 @@ var POLEV_D=[
   {re:/зел[её]ный\s*бор/i,full:'микрорайон Зелёный Бор-1',lat:56.4335,lon:60.1985},
   {re:/бер[её]зовая\s*роща/i,full:'микрорайон Берёзовая Роща',lat:56.4530,lon:60.1890},
   {re:/чер[её]мушки/i,full:'микрорайон Черёмушки',lat:56.4420,lon:60.1750},
-  {re:/южный/i,full:'Южный микрорайон',lat:56.4240,lon:60.1850},
-  {re:/(?:второй|2-?й?)\s*микрорайон/i,full:'2-й микрорайон',lat:56.4490,lon:60.1840}
+  {re:/южн(?:ый|ом)\s*(?:мкр\.?|микрорайон[еа]?)?|микрорайон\s*южный/i,full:'Южный микрорайон',lat:56.4215,lon:60.1825},
+  {re:/(?:второй|2-?й?|2)\s*(?:мкр\.?|микрорайон[еа]?)|микрорайон\s*(?:второй|2-?й?|2)/i,full:'2-й микрорайон',lat:56.4275,lon:60.1865}
 ];
 function _normQ(raw){
   var q=String(raw||'').trim().replace(/\bмкр\.?\s*/gi,'микрорайон ').replace(/\bмаркса\b/gi,'улица Карла Маркса'),fb=null;
@@ -314,7 +314,7 @@ async function findAdr(i){
   var stEl=document.getElementById('st');if(stEl)stEl.textContent='⏳ Ищем адрес...';
   var b=_normQ(raw),lat=0,lon=0,lbl='';
   try{
-    var ry=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=3&bbox=59.95,56.30~60.35,56.60&geocode='+encodeURIComponent(b.q),{signal:AbortSignal.timeout(4500)});
+    var ry=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=3&bbox=59.95,56.35~60.35,56.55&geocode='+encodeURIComponent(b.q),{signal:AbortSignal.timeout(4500)});
     if(ry.ok){var jy=await ry.json(),fm=jy.response.GeoObjectCollection.featureMember||[];if(fm.length){var go=fm[0].GeoObject,pos=(go.Point.pos||'').split(' ');if(pos.length===2){lon=parseFloat(pos[0]);lat=parseFloat(pos[1]);var gn=(go.name||'').replace(/^,\s*/,'').trim(),gd=(go.description||'').split(',')[0].trim();lbl=(gn&&!/[а-яё]{3,}/i.test(gn)&&gd&&!/полевской|свердловская/i.test(gd))?(gd+', '+gn):(gn||raw);}}}
   }catch(e){}
   if(!lat){
@@ -347,6 +347,7 @@ async function revGeo(i){
       if(r1.ok){var j1=await r1.json(),ft=j1.features||[];if(ft.length){var pr=ft[0].properties||{},sN=pr.street||pr.district||pr.locality||pr.name||'',hN=pr.housenumber||'';nm=(sN&&hN&&sN!==hN)?(sN+', '+hN):(sN||hN||nm);}}
     }catch(e){}
   }
+  if(!nm||!/[а-яё]{3,}/i.test(nm)){try{var r2=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat='+p.lat+'&lon='+p.lon,{headers:{'Accept-Language':'ru'},signal:AbortSignal.timeout(4500)});if(r2.ok){var j2=await r2.json(),ad=j2.address||{};var sA=ad.road||ad.suburb||ad.quarter||ad.neighbourhood||ad.village||'',hA=ad.house_number||'';if(sA&&hA)nm=sA+', '+hA;else if(sA)nm=sA;}}catch(e){}}
   if(nm){pts[i].txt=nm;pts[i].at=1;if(i===0&&pts[1]&&!pts[1].lat&&typeof setPinIdx==='function')setPinIdx(1);renderPts();draw();updTar();saveIp(p.lat,p.lon);}
 }
 (function(){
