@@ -280,34 +280,7 @@ async function loadCab(){
 }
 function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='flex';if(lo)lo.style.display='none';var b=el('cabBody');if(b)b.textContent='Введите номер телефона для просмотра истории поездок.';var ci=el('cabPh');if(ci)ci.value='+7';syncAuthPhone();}
 
-async function updFleet(){}
-
-renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
-var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
-
-
-(function(){
-  async function syncFreeFleet(){
-    try{
-      var [r1, r2] = await Promise.all([
-        fetch('https://api.magasin.su/roster?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)}),
-        fetch('https://api.magasin.su/feed?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)})
-      ]);
-      if(!r1.ok) return;
-      var j1 = await r1.json(), l = j1.drivers || [], busy = {};
-      if(r2.ok){
-        var j2 = await r2.json();
-        (j2.active || []).forEach(function(o){ if(o.did) busy[String(o.did)] = 1; });
-      }
-      var cnt = l.filter(function(x){ return Number(x.on_line) === 1 && !busy[String(x.code)]; }).length;
-      document.querySelectorAll('div,span,b').forEach(function(n){
-        if(n.children.length === 0 && /На линии:/.test(n.textContent)) n.textContent = 'На линии: ' + cnt;
-      });
-    }catch(e){}
-  }
-  syncFreeFleet();
-  setInterval(syncFreeFleet, 4000);
-})();
+async function updFleet(){})();
 
 
 (function(){
