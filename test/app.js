@@ -315,3 +315,44 @@ var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();
   syncFreeFleet();
   setInterval(syncFreeFleet, 4000);
 })();
+
+
+(function(){
+  var _origRev = window.revGeo;
+  window.revGeo = async function(i){
+    if(Date.now() < (window.kbLockUntil||0)) return;
+    var p = pts[i]; if(!p || !p.lat) return;
+    var nm = '', stFound = '';
+    try{
+      var r1 = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&geocode=' + p.lon + ',' + p.lat, {signal: AbortSignal.timeout(6000)});
+      if(r1.ok){
+        var j1 = await r1.json(), fm = j1.response.GeoObjectCollection.featureMember || [];
+        for(var k = 0; k < fm.length; k++){
+          var go = fm[k].GeoObject, gn = (go.name||'').replace(/^,\s*/,'').trim(), gd = (go.description||'').split(',')[0].trim();
+          if(!nm && gn) nm = gn;
+          if(!stFound && gd && !/полевской|свердловская/i.test(gd)) stFound = gd;
+          if(/[а-яё]{3,}/i.test(gn) && !/полевской|свердловская/i.test(gn)){ nm = gn; break; }
+        }
+        if(nm && !/[а-яё]{3,}/i.test(nm) && stFound) nm = stFound + ', ' + nm;
+        else if(!nm && stFound) nm = stFound;
+      }
+    }catch(e){}
+    if(!nm || !/[а-яё]{3,}/i.test(nm)){
+      try{
+        var r2 = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + p.lat + '&lon=' + p.lon, {signal: AbortSignal.timeout(6000)});
+        if(r2.ok){
+          var j2 = await r2.json(), ad = j2.address || {};
+          var stA = ad.road || ad.suburb || ad.quarter || ad.neighbourhood || ad.village || '';
+          var hsA = (ad.house_number || nm || '').replace(/^,\s*/,'').trim();
+          if(stA && hsA) nm = stA + ', ' + hsA;
+          else if(stA) nm = stA;
+        }
+      }catch(e){}
+    }
+    if(nm){
+      pts[i].txt = nm; pts[i].lat = p.lat; pts[i].lon = p.lon;
+      if(typeof saveIp === 'function') saveIp(p.lat, p.lon);
+      setPinIdx(i); renderPts(); draw();
+    }
+  };
+})();
