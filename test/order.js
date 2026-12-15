@@ -77,56 +77,7 @@ var pr=(cur.prc&&Number(cur.prc)<20000)?cur.prc:(lastP||'');
 bg.textContent=pr?('🚕 '+tn+' · '+pr+' ₽'):('🚕 '+tn);bg.style.display='block';}
 function setSearchUI(on){var tr=document.getElementById('tarRow'),pr=document.getElementById('phRow'),ob=document.getElementById('obtn'),cb=document.getElementById('cancBtn');if(tr)tr.style.display=on?'none':'flex';if(pr&&!localStorage.getItem('ns_ph'))pr.style.display=on?'none':'flex';if(ob)ob.style.display=on?'none':'block';if(cb)cb.style.display=on?'block':'none';updActBadge();}
 function cancelOrder(){if(actId&&typeof sendCh==='function')sendCh({act:'canc',oid:Number(actId)});resetOrderUI('Заказ отменён');}
-function setRideUI(on, d) {
-  var st = (typeof on === 'object' && on) ? (on.st || 'new') : (typeof on === 'string' ? on : (on ? 'new' : ''));
-  var cur = null; try { cur = JSON.parse(localStorage.getItem('ns_ride') || 'null'); } catch(e) {}
-  if (typeof on === 'object' && on) cur = on;
-  if (cur && cur.st && on) st = cur.st;
-  var active = !!on;
-
-  var cb = document.getElementById('cancBtn'); if (cb) cb.style.display = active ? 'block' : 'none';
-  var tr = document.getElementById('tarRow');  if (tr) tr.style.display = active ? 'none' : 'flex';
-  var pb = document.getElementById('ptsBox');  if (pb) pb.style.display = active ? 'none' : 'block';
-  var ob = document.getElementById('obtn');    if (ob) ob.style.display = active ? 'none' : 'block';
-  var ap = document.getElementById('actPrc');  if (ap) ap.style.display = active ? 'block' : 'none';
-
-  // Кнопка "👋 Выхожу" при статусе arrived
-  var oBtn = document.getElementById('paxOutBtn');
-  if (active && st === 'arrived' && cb) {
-    if (!oBtn) {
-      oBtn = document.createElement('button');
-      oBtn.id = 'paxOutBtn';
-      oBtn.type = 'button';
-      oBtn.style.cssText = 'width:100%;padding:13px;margin-bottom:8px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
-      cb.parentNode.insertBefore(oBtn, cb);
-    }
-    var sent = window._outSent && cur && window._outSent[cur.oid];
-    oBtn.textContent = sent ? '✅ Водитель предупреждён' : '👋 Выхожу';
-    oBtn.disabled = !!sent;
-    oBtn.style.opacity = sent ? '0.7' : '1';
-    oBtn.onclick = function() {
-      if (!cur || !cur.oid) return;
-      window._outSent = window._outSent || {};
-      if (window._outSent[cur.oid]) return;
-      window._outSent[cur.oid] = 1;
-      oBtn.textContent = '✅ Водитель предупреждён'; oBtn.disabled = true; oBtn.style.opacity = '0.7';
-      fetch('https://api.magasin.su/', {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify({act:'pax_out', oid:Number(cur.oid)})}).catch(function(){});
-    };
-  } else if (oBtn) {
-    oBtn.remove();
-  }
-
-  var dc = document.getElementById('drvCard');
-  if (dc) dc.style.display = (active && d && d.name) ? 'block' : 'none';
-  if (active && d && d.name) {
-    var dn = document.getElementById('drvName'); if (dn) dn.textContent = d.name;
-    var dcr = document.getElementById('drvCar'); if (dcr) dcr.textContent = d.car || '';
-    var dst = document.getElementById('drvSt');
-    if (dst) dst.textContent = st === 'riding' ? 'В пути' : (st === 'arrived' ? 'Ожидает' : 'Едет к вам');
-    var dcl = document.getElementById('drvCall');
-    if (dcl && d.ph) dcl.href = 'tel:+' + String(d.ph).replace(/\D+/g, '');
-  }
-}
+function setRideUI(on,d){var _st=(d&&typeof d==='object')?(d.st||'new'):(d||'new');var cb=document.getElementById('cancBtn');if(cb)cb.style.display=(actId&&(_st==='new'||_st==='search'||_st==='acc'||_st==='arr'))?'block':'none';var tr=document.getElementById('tarRow');if(tr)tr.style.display=on?'none':'flex';var pr=document.getElementById('phRow');if(pr)pr.style.display=on?'none':'flex';var ob=document.getElementById('obtn');if(ob)ob.style.display=on?'none':'block';var dc=document.getElementById('drvCard');if(dc)dc.style.display=on?'block':'none';if(on&&d){document.getElementById('drvCar').textContent=d.car||d.c||'Назначен автомобиль';var sub=_st==='riding'?'В пути':(_st==='arr'?'Ожидает у подачи':'Едет к вам');document.getElementById('drvInfo').textContent=(d.dn||d.drv||'Водитель')+' · '+sub;var tl=document.getElementById('drvTel'),dp=d.dp||d.tel||'';if(tl){if(dp){tl.href='tel:'+dp;tl.style.display='inline-block';}else tl.style.display='none';}}}
 function sendOut(){if(!actId)return;var b=document.getElementById('outBtn');if(b){b.textContent='✅ Водитель уведомлён';b.disabled=true;}if(typeof sendCh==='function')sendCh({act:'out',oid:Number(actId)});}
 var actOrds=JSON.parse(localStorage.getItem('ns_ords')||'null')||new Array();
 if(!actOrds.length&&actId){actOrds=new Array({id:String(actId),ts:Date.now(),pts:pts});}
