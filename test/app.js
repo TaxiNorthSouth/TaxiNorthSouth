@@ -59,37 +59,11 @@ function updPrices(){
   [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 
-async function findAdr(i){
-  var inp = document.getElementById('t' + i);
-  var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
-  if(!q) return;
-  var stEl = document.getElementById('st');
-  if(stEl) stEl.textContent = '⏳ Ищем адрес...';
-  var fullQ = /полевской/i.test(q) ? q : ('Полевской, ' + q);
-  try{
-    if(window.ymaps && typeof ymaps.geocode === 'function'){
-      var res = await ymaps.geocode(fullQ, { boundedBy: [[56.35, 60.05], [56.55, 60.30]], strictBounds: false, results: 1 });
-      var obj = res.geoObjects.get(0);
-      if(obj){
-        var coords = obj.geometry.getCoordinates();
-        var lat = coords[0], lon = coords[1];
-        var addrLine = (typeof obj.getAddressLine === 'function' ? obj.getAddressLine() : '') || '';
-        var cleanName = addrLine.replace(/^Россия,\s*Свердловская область,\s*Полевской,\s*/i, '').trim() || q;
-        window.kbLockUntil = Date.now() + 2500;
-        pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = cleanName;
-        if(stEl) stEl.textContent = 'Укажите адреса маршрута';
-        setPinIdx(i); renderPts();
-        if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
-        draw();
-        if(typeof calcRoute === 'function') calcRoute();
-        else if(typeof updTar === 'function') updTar();
-        return;
-      }
-    }
-  }catch(e){}
-  if(stEl) stEl.textContent = 'Адрес не найден';
-}
-function gs(qry,raw){
+async function findAdr(i,keepTxt){
+  var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
+  var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
+  var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
+  async function gs(qry,raw){
     try{
   var r=await fetch('https://geocode-maps.yandex.ru/1.x/?apikey='+YG_KEY+'&format=json&results=1&ll=60.18,56.44&spn=0.9,0.9&geocode='+encodeURIComponent(qry));
       var j=await r.json(),fm=j.response.GeoObjectCollection.featureMember;
@@ -203,7 +177,7 @@ function paintRide(r){
   }
   var cp=el('cPin');if(cp)cp.style.display='none';var tr=el('tarRow');if(tr)tr.style.display='none';var ob=el('obtn');if(ob)ob.style.display='none';var bg=el('actPrc');if(bg){bg.textContent='🚕 '+(r.tn||'Эконом')+(r.p?' · '+r.p+' ₽':'');bg.style.display='block';}var outB=el('outBtn');
   if(outB){
-    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 ';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
+    if(r.st==='arr'){var ok3=canPressOut(r);outB.style.display='block';if(!ok3){outB.disabled=true;outB.style.opacity='0.55';outB.textContent='📍 Вы дальше 300 м от точки подачи';}else if(!r.outSent){outB.disabled=false;outB.style.opacity='1';outB.textContent='👋 Выхожу';}}else outB.style.display='none';
   }
   var rcb=el('rideCancBtn');if(rcb)rcb.style.display=(r.st==='acc'||r.st==='arr')?'block':'none';if(r.st==='search'){
     stopWaitTimer();
@@ -319,14 +293,6 @@ renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterv
 var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
 
 
-
-(function(){
-  var maxId = setInterval(function(){}, 99999);
-  for(var i = 1; i < maxId; i++){
-    clearInterval(i);
-  }
-})();
-
 window.updFleet = function(){};
 (function(){
   async function syncFreeFleet(){
@@ -394,5 +360,34 @@ window.updFleet = function(){};
       if(typeof saveIp === 'function') saveIp(p.lat, p.lon);
       setPinIdx(i); renderPts(); draw();
     }
+  };
+
+  var _origFind = window.findAdr;
+  window.findAdr = async function(i){
+    var inp = document.getElementById('t' + i);
+    var q = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
+    if(!q) return;
+    var normQ = q.replace(/\bмкр\.?\s*/gi, 'микрорайон ');
+    if(!/полевской/i.test(normQ)) normQ = 'Полевской, ' + normQ;
+    try{
+      var r = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&bbox=59.95,56.30~60.35,56.60&rspn=1&geocode=' + encodeURIComponent(normQ), {signal: AbortSignal.timeout(6000)});
+      if(r.ok){
+        var j = await r.json(), fm = j.response.GeoObjectCollection.featureMember || [];
+        if(fm.length){
+          var pos = (fm[0].GeoObject.Point.pos || '').split(' ');
+          if(pos.length === 2){
+            var lon = parseFloat(pos[0]), lat = parseFloat(pos[1]);
+            window.kbLockUntil = Date.now() + 2500;
+            pts[i].lat = lat; pts[i].lon = lon; pts[i].txt = q;
+            var stEl = document.getElementById('st'); if(stEl) stEl.textContent = 'Укажите адреса маршрута';
+            setPinIdx(i); renderPts();
+            if(window.map && typeof map.setCenter === 'function') map.setCenter([lat, lon], 17);
+            draw();
+            return;
+          }
+        }
+      }
+    }catch(e){}
+    if(typeof _origFind === 'function') return _origFind.apply(this, arguments);
   };
 })();
