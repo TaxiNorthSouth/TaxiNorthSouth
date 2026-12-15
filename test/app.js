@@ -280,10 +280,50 @@ async function loadCab(){
 }
 function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('ns_cab');var lr=el('cabLoginRow'),lo=el('cabLogoutBtn');if(lr)lr.style.display='flex';if(lo)lo.style.display='none';var b=el('cabBody');if(b)b.textContent='Введите номер телефона для просмотра истории поездок.';var ci=el('cabPh');if(ci)ci.value='+7';syncAuthPhone();}
 
-async function updFleet(){})();
+async function updFleet(){
+  try{
+    var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if(!r.ok)return;
+    var j=await r.json(),l=j.drivers||[],seenD={};
+    var cnt=l.filter(function(d){if(Number(d.on_line)!==1)return false;var k=String(d.ph||d.phone||d.code||'').replace(/\D/g,'').slice(-10)||String(d.code);if(seenD[k])return false;seenD[k]=1;return true;}).length;var fc=el('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;
+  }catch(e){}
+}
+
+renderPts();syncAuthPhone();updPrices();draw();getGps(true);updFleet();setInterval(updFleet,8000);
+var initRide=loadRide();if(initRide){paintRide(initRide);startPoll();pollRide();}
 
 
+window.updFleet = function(){};
 (function(){
+  async function syncFreeFleet(){
+    try{
+      var [r1, r2] = await Promise.all([
+        fetch('https://api.magasin.su/roster?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)}),
+        fetch('https://api.magasin.su/feed?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)})
+      ]);
+      if(!r1.ok) return;
+      var j1 = await r1.json(), l = j1.drivers || [], busy = {};
+      if(r2.ok){
+        var j2 = await r2.json();
+        (j2.active || []).forEach(function(o){ if(o.did) busy[String(o.did)] = 1; });
+      }
+      var cnt = l.filter(function(x){ return Number(x.on_line) === 1 && !busy[String(x.code)]; }).length;
+      document.querySelectorAll('div,span,b').forEach(function(n){
+        if(n.children.length === 0 && /На линии:/.test(n.textContent)) n.textContent = 'На линии: ' + cnt;
+      });
+    }catch(e){}
+  }
+  syncFreeFleet();
+  setInterval(syncFreeFleet, 4000);
+
+  setInterval(function(){
+    var r = null; try{ r = JSON.parse(localStorage.getItem('ns_ride')||'null'); }catch(e){}
+    if(r && r.st === 'arrived' && !Number(r.wait_t0||0)){
+      var wb = document.getElementById('waitBox');
+      if(wb){ wb.style.display='block'; wb.textContent='⏳ Водитель подъезжает к точке подачи — ожидание запустится при подъезде'; }
+    }
+  }, 800);
+
   var _origRev = window.revGeo;
   window.revGeo = async function(i){
     if(Date.now() < (window.kbLockUntil||0)) return;
@@ -321,10 +361,7 @@ async function updFleet(){})();
       setPinIdx(i); renderPts(); draw();
     }
   };
-})();
 
-
-(function(){
   var _origFind = window.findAdr;
   window.findAdr = async function(i){
     var inp = document.getElementById('t' + i);
