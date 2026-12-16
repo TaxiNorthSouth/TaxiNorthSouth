@@ -52,8 +52,9 @@
 <script>(function(){var _f=window.fetch;window.fetch=async function(){var res=await _f.apply(this,arguments);if(String(arguments[0]||"").indexOf("/feed")!==-1){var _j=res.json.bind(res);res.json=async function(){var j=await _j(),sk=JSON.parse(localStorage.getItem("ns_skip_oids")||"{}");Object.keys(j||{}).forEach(function(k){if(Array.isArray(j[k])&&k!=="active")j[k]=j[k].filter(function(x){return !(x&&x.oid&&sk[String(x.oid)]>Date.now());});});return j;};}return res;};})();</script>
 <script>
 "use strict";
+try{localStorage.removeItem("ns_skip_oids");}catch(e){}
 if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then(function(r){ r.forEach(function(x){ x.unregister(); }); }); }
-var API = "https://" + "api." + "magasin.su";
+var API = "";
 var drv = null, onLine = false, curLat = 0, curLon = 0, feedTimer = null, seen = {};
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function normPh(v){ var d = String(v||"").replace(/\D+/g,""); if(d.length===11&&(d[0]==="7"||d[0]==="8")) return "7"+d.slice(1); if(d.length===10&&d[0]==="9") return "7"+d; return d; }
@@ -61,13 +62,13 @@ function fmtPh(el){ var d = String(el.value||"").replace(/\D+/g,""); if(!d||d===
 function saveSession(){ try{ localStorage.setItem("ns_drv_ph", normPh(drv.ph||drv.phone||"")); localStorage.setItem("ns_drv_obj", JSON.stringify(drv)); localStorage.setItem("ns_drv_on", onLine ? "1" : "0"); }catch(e){} }
 function clearSession(){ try{ localStorage.removeItem("ns_drv_obj"); localStorage.removeItem("ns_drv_ph"); localStorage.removeItem("ns_drv_on"); }catch(e){} }
 async function apiPost(obj){
-  var r = await fetch(API + "/", { method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: JSON.stringify(obj), signal: AbortSignal.timeout(8000) });
+  var r = await fetch("/api_post", { method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: JSON.stringify(obj), signal: AbortSignal.timeout(8000) });
   if(!r.ok) throw new Error("HTTP " + r.status);
   var j=await r.json();var _sk=JSON.parse(localStorage.getItem('ns_skip_oids')||'{}');if(j&&typeof j==='object'){Object.keys(j).forEach(function(k){if(Array.isArray(j[k])&&k!=='active'){j[k]=j[k].filter(function(x){return !(x&&x.oid&&_sk[String(x.oid)]&&_sk[String(x.oid)]>Date.now());});}});}return j;
 }
 async function loadRoster(){
   try{
-    var r = await fetch(API + "/roster?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(8000)});
+    var r = await fetch("/roster?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(8000)});
     if(r.ok){
       var j = await r.json(), l = j.drivers || [];
       if(drv){ var me = l.find(function(x){ return String(x.code) === String(drv.code); }); if(me){ drv = me; onLine = !!Number(me.on_line); saveSession(); updateLineBtn(); } }
@@ -93,7 +94,7 @@ function updAudioBtns(){ var s = localStorage.getItem("drv_snd") !== "0", t = lo
 function togSnd(){ localStorage.setItem("drv_snd", localStorage.getItem("drv_snd")==="0"?"1":"0"); updAudioBtns(); }
 function togTts(){ localStorage.setItem("drv_tts", localStorage.getItem("drv_tts")==="0"?"1":"0"); updAudioBtns(); }
 function updateLineBtn(){ updAudioBtns(); var b = document.getElementById("lineBtn"); b.className = onLine ? "rd" : "gr"; b.textContent = onLine ? "🔴 Уйти с линии" : "🟢 Выйти на линию"; }
-async function toggleLine(){ onLine = !onLine; drv.on_line = onLine ? 1 : 0; saveSession(); updateLineBtn(); renderCab(); try{ await apiPost({act:"drv_line", did:drv.code, on:onLine?1:0, lat:curLat, lon:curLon}); }catch(e){} pollFeed(); }
+async function toggleLine(){if(window._forceDrvGps)window._forceDrvGps();if(window._forceDrvGps)window._forceDrvGps(); onLine = !onLine; drv.on_line = onLine ? 1 : 0; saveSession(); updateLineBtn(); renderCab(); try{ await apiPost({act:"drv_line", did:drv.code, on:onLine?1:0, lat:curLat, lon:curLon}); }catch(e){} pollFeed(); }
 async function toggleCab(){ var b = document.getElementById("cabBox"), show = (b.style.display === "none"); b.style.display = show ? "" : "none"; if(show){ await loadRoster(); renderCab(); } }
 function renderCab(){
   var el = document.getElementById("cabBox"); if(!drv || el.style.display === "none") return;
@@ -104,7 +105,7 @@ function renderCab(){
 }
 var _waitInRange = {};
 var _skippedOids = JSON.parse(localStorage.getItem('ns_skip_oids')||'{}');
-function skipOrd(oid,btn){if(btn&&btn.parentElement)btn.parentElement.style.display='none';
+function skipOrd(oid,btn){apiPost({act:'canc',oid:Number(oid)}).catch(function(){});if(btn&&btn.parentElement)btn.parentElement.style.display='none';
   _skippedOids[String(oid)] = Date.now() + 900000; localStorage.setItem('ns_skip_oids', JSON.stringify(_skippedOids));
   if(typeof poll === 'function') poll();
 }
@@ -172,9 +173,44 @@ function renderFeed(f){
 }
 async function takeOrd(oid){ if(!drv) return; try{ await apiPost({act:"drv_take", oid:Number(oid), did:drv.code}); }catch(e){} pollFeed(); }
 async function setSt(oid, st){ if(!drv) return; try{ await apiPost({act:"drv_st", oid:Number(oid), st:st, did:drv.code, lat:curLat, lon:curLon}); }catch(e){} pollFeed(); if(st === "done" || st === "canc" || st === "noshow") setTimeout(async function(){ var keep=onLine; await loadRoster(); if(keep && !onLine){ onLine=true; drv.on_line=1; saveSession(); updateLineBtn(); apiPost({act:"drv_line",did:drv.code,on:1,lat:curLat,lon:curLon}).catch(function(){}); } renderCab(); }, 600); }
-async function pollFeed(){ try{ var r = await fetch(API + "/feed?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(4000)}); if(!r.ok) return; var f = await r.json(); if(f && (Array.isArray(f.open) || Array.isArray(f.active))) renderFeed(f); }catch(e){} }
+async function pollFeed(){ try{ var r = await fetch("/api_feed?t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(4000)}); if(!r.ok) return; var f = await r.json(); if(f && (Array.isArray(f.open) || Array.isArray(f.active))) renderFeed(f); }catch(e){} }
 if(navigator.geolocation){ navigator.geolocation.watchPosition(function(p){ curLat = p.coords.latitude; curLon = p.coords.longitude; }, null, {enableHighAccuracy:true}); }
 (function restore(){ var so = ""; try{ so = localStorage.getItem("ns_drv_obj") || ""; }catch(e){} if(so){ try{ var d = JSON.parse(so); if(d && d.code){ drv = d; onLine = (localStorage.getItem("ns_drv_on") === "1") || !!drv.on_line; showWork(); return; } }catch(e){} } var sp = ""; try{ sp = localStorage.getItem("ns_drv_ph") || ""; }catch(e){} var p = normPh(sp); if(p.length >= 11){ document.getElementById("phInp").value = "+" + p; doLogin(true); } })();
 </script>
-</body>
+
+
+<script id="liveGpsDrv">
+(function(){
+  function sendRealGps(la, lo){
+    if(!la || !lo || la < 1 || lo < 1) return;
+    var did = (typeof drv !== 'undefined' && drv && drv.code) ? drv.code : '';
+    if(!did) return;
+    fetch('/api_post', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({act: 'drv_gps', did: did, lat: la, lon: lo})
+    }).catch(function(){});
+  }
+  window._forceDrvGps = function(){
+    if(!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(p){
+      curLat = p.coords.latitude; curLon = p.coords.longitude;
+      if(typeof onLine !== 'undefined' && onLine) sendRealGps(curLat, curLon);
+    }, function(){try{var lg=JSON.parse(localStorage.getItem('ns_last_gps')||'null');if(lg&&lg.lat&&lg.lon&&typeof onLine!=='undefined'&&onLine)sendRealGps(lg.lat,lg.lon);}catch(e){}}, {enableHighAccuracy: true, timeout: 5000, maximumAge: 15000});
+  };
+  if(navigator.geolocation){
+    navigator.geolocation.watchPosition(function(p){
+      curLat = p.coords.latitude; curLon = p.coords.longitude;
+      if(typeof onLine !== 'undefined' && onLine) sendRealGps(curLat, curLon);
+    }, function(){}, {enableHighAccuracy: true, maximumAge: 5000, timeout: 10000});
+  }
+  setInterval(function(){
+    if(typeof onLine !== 'undefined' && onLine){
+      if(curLat && curLon) sendRealGps(curLat, curLon);
+      else window._forceDrvGps();
+    }
+  }, 3000);
+  setTimeout(window._forceDrvGps, 400);
+})();
+</script></body>
 </html>
