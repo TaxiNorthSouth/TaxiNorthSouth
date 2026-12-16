@@ -44,22 +44,54 @@ function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)se
 function setT(n){tar=Number(n)||1;[1,2,3,4].forEach(function(k){var b=el('t'+k);if(b)b.classList.toggle('on',k===tar);});updPrices();}
 
 function updPrices(){
-  var p0=pts[0]||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);var t3=el('t3'),t4=el('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';
-  if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
-  var ok=pts.filter(function(p){return p&&p.lat&&p.lon;}),ic=0;
-  if(ok.length>=2&&lastKm>4){
-    var hN=ok.some(function(p){return p.lat>=56.475;}),hS=ok.some(function(p){return p.lat<=56.455;});
-    var oP=ok.some(function(p){return p.lat>56.54||p.lat<56.39||p.lon<60.12||p.lon>60.31;}),oE=ok.some(function(p){return p.lat>56.98||p.lat<56.70||p.lon<60.35||p.lon>60.85;});
-    if(pol){if(oP)ic=Math.max(0,lastKm-4);else if(hN&&hS)ic=4;}else if(oE&&lastKm>12)ic=Math.max(0,lastKm-10);
+  var km = Number(lastKm || 0), mn = Number(lastMin || 0), dl = Number(lastDel || 0);
+  var stops = Math.max(0, (pts ? pts.length : 2) - 2);
+  var validPts = (pts || []).filter(function(p){ return p && p.lat && p.lon; });
+  var hasN = validPts.some(function(p){ return Number(p.lat) >= 56.475; });
+  var hasS = validPts.some(function(p){ return Number(p.lat) <= 56.455; });
+  var outP = validPts.some(function(p){ return Number(p.lat) > 56.53 || Number(p.lat) < 56.39 || Number(p.lon) < 60.12 || Number(p.lon) > 60.26; });
+  var tm = mn + dl;
+  var ic = 0;
+  if(validPts.length >= 2 && km > 4){
+    if(outP) ic = Math.max(0, km - 4);
+    else if(hasN && hasS) ic = 4;
   }
-  var cK=Math.max(0,lastKm-ic),st2=pts.length-2,r5=function(x){return Math.round(x/5)*5;};
-  var v1=!pol?Math.max(125,r5(125+Math.max(0,cK-1)*13.9+ic*33+Math.max(0,lastMin-2.5)*3.6+st2*15)):Math.max(110,r5(110+Math.max(0,cK-0.5)*11.5+ic*33+Math.max(0,lastMin-1.5)*5.7+st2*10));
-  var v2=!pol?Math.max(145,r5(145+Math.max(0,cK-1)*15+ic*38+Math.max(0,lastMin-2)*3.5+st2*18)):Math.max(125,r5(125+Math.max(0,cK-0.5)*13+ic*38+Math.max(0,lastMin-1.5)*6.4+st2*15));
-  var v3=Math.max(195,r5(195+Math.max(0,cK-1)*18+ic*44+Math.max(0,lastMin-2)*8+st2*20)),v4=Math.max(135,r5(v1*1.2)),arr=[v1,v2,v3,v4];
-  [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
+  function fareFor(tc){
+    if(km <= 0){
+      return tc === 'comfort_plus' ? 195 : (tc === 'comfort' ? 125 : (tc === 'courier' || tc === 'delivery' ? 135 : 110));
+    }
+    if(tc === 'courier' || tc === 'delivery'){
+      return Math.round((fareFor('econom') * 1.2) / 5) * 5;
+    }
+    if(ic > 0 && tc !== 'comfort_plus'){
+      var rMap = {econom:, comfort: [150, 28, 6]};
+      var cfg = rMap[tc] ||;
+      var xcar = cfg[0] + Math.max(0, km - 1) * cfg[1] + Math.max(0, tm - 2) * cfg[2] + stops * 25;
+      return Math.max(150, Math.round((xcar * 0.90) / 5) * 5);
+    }
+    var ckm = Math.max(0, km - ic);
+    if(tc === 'comfort'){
+      return Math.max(125, Math.round((125 + Math.max(0, ckm - 0.5) * 13 + ic * 38 + Math.max(0, tm - 1.5) * 6.4 + stops * 15) / 5) * 5);
+    }
+    if(tc === 'comfort_plus'){
+      return Math.max(195, Math.round((195 + Math.max(0, ckm - 1) * 18 + ic * 44 + Math.max(0, tm - 2) * 8 + stops * 20) / 5) * 5);
+    }
+    return Math.max(110, Math.round((110 + Math.max(0, ckm - 0.5) * 11.5 + ic * 33 + Math.max(0, tm - 1.5) * 5.7 + stops * 10) / 5) * 5);
+  }
+  ['econom', 'comfort', 'comfort_plus', 'courier', 'delivery'].forEach(function(k){
+    var p = fareFor(k);
+    var e1 = document.getElementById('p_' + k) || document.getElementById('pr_' + k);
+    if(e1) e1.textContent = p + ' ₽';
+  });
+  var sel = (typeof curTar !== 'undefined' && curTar) ? curTar : 'econom';
+  var curP = fareFor(sel);
+  if(typeof curPrice !== 'undefined') curPrice = curP;
+  var mb = document.getElementById('mainBtn') || document.getElementById('ordBtn');
+  if(mb && mb.textContent.indexOf('Заказать') !== -1){
+    mb.textContent = 'Заказать · ' + curP + ' ₽';
+  }
 }
-
-async function _old_findAdr(i,keepTxt){
+function _old_findAdr(i,keepTxt){
   var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
   var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
@@ -532,4 +564,153 @@ window._fmtRuPhone = _fmtRuPhone;
       ob.style.pointerEvents = 'auto';
     }
   }, 500);
+})();
+
+
+// === ВЫПАДАЮЩИЙ СПИСОК ПОДСКАЗОК АДРЕСОВ (ПОЛЕВСКОЙ + ЕКАТЕРИНБУРГ) ===
+(function(){
+  window._sugSeq = 0;
+  function _distKmStr(lat1, lon1, lat2, lon2){
+    if(!lat1 || !lon1 || !lat2 || !lon2) return '';
+    var R = 6371, dLa = (lat2-lat1)*Math.PI/180, dLo = (lon2-lon1)*Math.PI/180;
+    var a = Math.sin(dLa/2)*Math.sin(dLa/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+    var km = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) * 1.25;
+    return km >= 0.1 ? (km.toFixed(1) + ' км') : '';
+  }
+  function _ensureSugBox(){
+    var box = document.getElementById('adrSuggestBox');
+    if(!box){
+      box = document.createElement('div');
+      box.id = 'adrSuggestBox';
+      box.style.cssText = 'display:none;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);margin-top:6px;max-height:155px;overflow-y:auto;border:1px solid #e5e7eb;position:relative;z-index:500;';
+      var ptsBox = document.getElementById('pts') || (document.getElementById('in0') && document.getElementById('in0').parentNode && document.getElementById('in0').parentNode.parentNode);
+      if(ptsBox && ptsBox.parentNode) ptsBox.parentNode.insertBefore(box, ptsBox.nextSibling);
+      else document.body.appendChild(box);
+    }
+    return box;
+  }
+  window.closeAdrSuggest = function(){window._sugSeq=(window._sugSeq||0)+1;
+    var b = document.getElementById('adrSuggestBox');
+    if(b) b.style.display = 'none';
+  };
+  window.pickAdrSuggest = function(idx){window._sugMuteUntil=Date.now()+1200;clearTimeout(window._sugTm);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    var list = window._lastSugList || [];
+    var item = list[idx];
+    if(!item) return;
+    var i = item.i;
+    window.kbLockUntil = Date.now() + 3000;
+    pts[i].lat = item.lat;
+    pts[i].lon = item.lon;
+    pts[i].txt = item.title;
+    pts[i].at = 1;
+    closeAdrSuggest();
+    setPinIdx((i === 0 && pts[1] && !pts[1].lat) ? 1 : i);
+    renderPts();
+    cLat = item.lat;
+    cLon = item.lon;
+    z = 16;
+    if(typeof saveLp === 'function') saveLp(cLat, cLon);
+    draw();
+    if(typeof calc === 'function') calc();
+    if(typeof updPrices === 'function') updPrices();
+    saveIp(item.lat, item.lon);
+  };
+  window.fetchAdrSuggest = async function(i, autoPickFirst){
+    var inp = document.getElementById('in' + i);
+    var raw = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
+    if(raw.length < 2){ closeAdrSuggest(); return; }
+    var seq = ++window._sugSeq;
+    var rawClean = raw.replace(/\bекб\b/gi, 'Екатеринбург');
+    var hasOtherCity = /(екатеринбург|сысерт|ревд|дегтяр|арамил|кольцово|пышм|бер[её]зовск|косой\s*брод|мраморск|полднев|станционн)/i.test(rawClean);
+    var b = hasOtherCity ? {q: rawClean, fb: null} : _normQ(rawClean);
+    var items = [], seen = {};
+    var refLat = (pts[0] && pts[0].lat) ? pts[0].lat : cLat;
+    var refLon = (pts[0] && pts[0].lon) ? pts[0].lon : cLon;
+
+    function addItem(title, sub, lat, lon){
+      sub = String(sub || 'Полевской').replace(/Polevskoy/gi, 'Полевской').replace(/Sverdlovsk Oblast/gi, 'Свердловская область').replace(/Poldnevaya/gi, 'Полдневая').replace(/Kosoy Brod/gi, 'Косой Брод').replace(/Mramorskoye/gi, 'Мраморское');
+      var key = title.toLowerCase() + '|' + sub.toLowerCase();
+      if(seen[key]) return;
+      seen[key] = 1;
+      items.push({i: i, title: title, sub: sub || 'Полевской, Свердловская область', lat: lat, lon: lon, dist: _distKmStr(refLat, refLon, lat, lon)});
+    }
+
+    try{
+      var ry = await fetch('https://geocode-maps.yandex.ru/1.x/?apikey=' + YG_KEY + '&format=json&results=6&bbox=59.50,56.20~61.20,57.10&geocode=' + encodeURIComponent(b.q), {signal: AbortSignal.timeout(4500)});
+      if(ry.ok){
+        var jy = await ry.json();
+        var fm = jy.response.GeoObjectCollection.featureMember || [];
+        for(var k = 0; k < fm.length; k++){
+          var go = fm[k].GeoObject;
+          var pos = (go.Point.pos || '').split(' ');
+          if(pos.length !== 2) continue;
+          var lon = parseFloat(pos[0]), lat = parseFloat(pos[1]);
+          var gn = (go.name || '').replace(/^,\s*/, '').trim();
+          var gd = (go.description || '').trim();
+          var comps = (go.metaDataProperty && go.metaDataProperty.GeocoderMetaData && go.metaDataProperty.GeocoderMetaData.Address && go.metaDataProperty.GeocoderMetaData.Address.Components) || [];
+          var distN = '', houseN = '';
+          for(var c = 0; c < comps.length; c++){
+            if(comps[c].kind === 'district' || comps[c].kind === 'street') distN = comps[c].name;
+            if(comps[c].kind === 'house') houseN = comps[c].name;
+          }
+          var title = (distN && houseN) ? (distN + ', ' + houseN) : (gn || raw);
+          addItem(title, gd, lat, lon);
+        }
+      }
+    }catch(e){}
+
+    if(items.length < 3){
+      try{
+        var r1 = await fetch('https://photon.komoot.io/api/?limit=6&lat=56.44&lon=60.18&q=' + encodeURIComponent(b.q), {signal: AbortSignal.timeout(4500)});
+        if(r1.ok){
+          var j1 = await r1.json(), ft = j1.features || [];
+          for(var k = 0; k < ft.length; k++){
+            var g = ft[k].geometry && ft[k].geometry.coordinates, pr = ft[k].properties || {};
+            if(g && g.length === 2 && g[1] > 56.20 && g[1] < 57.10 && g[0] > 59.50 && g[0] < 61.20){
+              var sN = pr.street || pr.district || pr.locality || pr.name || '', hN = pr.housenumber || '';
+              var t2 = (sN && hN && sN !== hN) ? (sN + ', ' + hN) : (sN || raw);
+              addItem(t2, pr.city || 'Полевской, Свердловская область', g[1], g[0]);
+            }
+          }
+        }
+      }catch(e){}
+    }
+
+    if(!items.length && b.fb){
+      addItem(b.fb.full, 'Полевской, Свердловская область', b.fb.lat, b.fb.lon);
+    }
+    if(seq !== window._sugSeq || Date.now() < (window._sugMuteUntil || 0)) return;
+    window._lastSugList = items;
+    if(autoPickFirst && items.length === 1){
+      pickAdrSuggest(0);
+      return;
+    }
+    var box = _ensureSugBox();
+    if(!items.length){
+      box.innerHTML = '<div style="padding:12px 14px;color:#6b7280;font-size:13px;">Адрес не найден — уточните улицу или дом</div>';
+      box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'}); var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
+      return;
+    }
+    box.innerHTML = items.map(function(it, idx){
+      return '<div onpointerdown="event.preventDefault();pickAdrSuggest(' + idx + ')" onclick="pickAdrSuggest(' + idx + ')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;">'
+        + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">'
+        + '<span style="color:#9ca3af;font-size:16px;">📍</span>'
+        + '<div style="min-width:0;flex:1;">'
+        + '<div style="font-size:14px;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + it.title + '</div>'
+        + '<div style="font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + it.sub + '</div>'
+        + '</div></div>'
+        + (it.dist ? '<div style="font-size:12px;color:#6b7280;margin-left:8px;white-space:nowrap;">' + it.dist + '</div>' : '')
+        + '</div>';
+    }).join('');
+    box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'}); var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
+  };
+  window.findAdr = function(i){
+    fetchAdrSuggest(i, true);
+  };
+  document.addEventListener('click', function(e){
+    var b = document.getElementById('adrSuggestBox');
+    if(b && !b.contains(e.target) && !/^in\d+$/.test((e.target && e.target.id) || '')){
+      b.style.display = 'none';
+    }
+  });
 })();
