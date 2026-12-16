@@ -103,7 +103,7 @@ function renderCab(){
 }
 var _waitInRange = {};
 var _skippedOids = JSON.parse(localStorage.getItem('ns_skip_oids')||'{}');
-function skipOrd(oid){
+function skipOrd(oid,btn){if(btn&&btn.parentElement)btn.parentElement.style.display='none';
   _skippedOids[String(oid)] = Date.now() + 900000; localStorage.setItem('ns_skip_oids', JSON.stringify(_skippedOids));
   if(typeof poll === 'function') poll();
 }
@@ -167,7 +167,7 @@ function renderFeed(f){
   if(!onLine){ fb.innerHTML = "<div class='card muted'>Вы не на линии. Нажмите зелёную кнопку выше.</div>"; return; }
   var ops = Array.isArray(f.open) ? f.open : [];
   if(!ops.length){ fb.innerHTML = "<div class='card muted'>⏳ Свободных заказов пока нет...</div>"; return; }
-  fb.innerHTML = ops.map(function(o){ if(!seen[o.oid]){ seen[o.oid] = 1; chimeAndSpeak("Новый заказ! " + (o.tn||"") + ". Откуда: " + (o.fr||"") + ". Куда: " + (o.to||"")); } return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div><div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div><div class='muted'>" + esc(o.tn) + fmtKmRate(o) + "</div><button class='gr' onclick='takeOrd(" + o.oid + ")'>✅ Принять заказ</button><button type='button' onclick='skipOrd("+o.oid+")' style='width:100%;margin-top:6px;padding:10px;border:1px solid #d1d5db;border-radius:10px;background:#f3f4f6;color:#374151;font-weight:700;font-size:14px;'>⏭ Пропустить</button></div>"; }).join("");
+  fb.innerHTML = ops.map(function(o){ if(!seen[o.oid]){ seen[o.oid] = 1; chimeAndSpeak("Новый заказ! " + (o.tn||"") + ". Откуда: " + (o.fr||"") + ". Куда: " + (o.to||"")); } return "<div class='card'><div class='top'><b>Заказ #" + esc(o.oid) + "</b><span class='prc'>" + esc(o.p) + " ₽</span></div><div class='adr'>🅰️ " + esc(o.fr) + "</div><div class='adr'>🅱️ " + esc(o.to) + "</div><div class='muted'>" + esc(o.tn) + fmtKmRate(o) + "</div><button class='gr' onclick='takeOrd(" + o.oid + ")'>✅ Принять заказ</button><button type='button' onclick='skipOrd("+o.oid+",this)' style='width:100%;margin-top:6px;padding:10px;border:1px solid #d1d5db;border-radius:10px;background:#f3f4f6;color:#374151;font-weight:700;font-size:14px;'>⏭ Пропустить</button></div>"; }).join("");
 }
 async function takeOrd(oid){ if(!drv) return; try{ await apiPost({act:"drv_take", oid:Number(oid), did:drv.code}); }catch(e){} pollFeed(); }
 async function setSt(oid, st){ if(!drv) return; try{ await apiPost({act:"drv_st", oid:Number(oid), st:st, did:drv.code, lat:curLat, lon:curLon}); }catch(e){} pollFeed(); if(st === "done" || st === "canc" || st === "noshow") setTimeout(async function(){ var keep=onLine; await loadRoster(); if(keep && !onLine){ onLine=true; drv.on_line=1; saveSession(); updateLineBtn(); apiPost({act:"drv_line",did:drv.code,on:1,lat:curLat,lon:curLon}).catch(function(){}); } renderCab(); }, 600); }
