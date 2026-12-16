@@ -102,9 +102,9 @@ function renderCab(){
   el.innerHTML = h;
 }
 var _waitInRange = {};
-var _skippedOids = {};
+var _skippedOids = JSON.parse(localStorage.getItem('ns_skip_oids')||'{}');
 function skipOrd(oid){
-  _skippedOids[String(oid)] = Date.now() + 900000;
+  _skippedOids[String(oid)] = Date.now() + 900000; localStorage.setItem('ns_skip_oids', JSON.stringify(_skippedOids));
   if(typeof poll === 'function') poll();
 }
 function haversineM(lat1, lon1, lat2, lon2){
