@@ -44,19 +44,67 @@ function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)se
 function setT(n){tar=Number(n)||1;[1,2,3,4].forEach(function(k){var b=el('t'+k);if(b)b.classList.toggle('on',k===tar);});updPrices();}
 
 function updPrices(){
+  var p0 = (pts && pts[0]) ? pts[0] : {};
+  var pol = (p0.txt || '').toLowerCase().indexOf('полевск') !== -1 || (Number(p0.lat) > 56.30 && Number(p0.lat) < 56.55);
+  var t3 = el('t3'), t4 = el('t4');
+  if(t3) t3.style.display = pol ? 'none' : 'flex';
+  if(t4) t4.style.display = pol ? 'flex' : 'none';
+  if(!pol && (tar === 't3' || tar === 't4')) setT(1);
   var km = Number(lastKm || 0), mn = Number(lastMin || 0), dl = Number(lastDel || 0);
   var stops = Math.max(0, (pts ? pts.length : 2) - 2);
   var validPts = (pts || []).filter(function(p){ return p && p.lat && p.lon; });
   var hasN = validPts.some(function(p){ return Number(p.lat) >= 56.475; });
   var hasS = validPts.some(function(p){ return Number(p.lat) <= 56.455; });
-  var outP = validPts.some(function(p){ return Number(p.lat) > 56.53 || Number(p.lat) < 56.39 || Number(p.lon) < 60.12 || Number(p.lon) > 60.26; });
-  var tm = mn + dl;
-  var ic = 0;
+  var outP = validPts.some(function(p){ return Number(p.lat) > 56.54 || Number(p.lat) < 56.36 || Number(p.lon) < 60.11 || Number(p.lon) > 60.31; });
+  var outE = validPts.some(function(p){ return Number(p.lat) > 56.98 || Number(p.lat) < 56.70 || Number(p.lon) < 60.35 || Number(p.lon) > 60.85; });
+  var tm = mn + dl, ic = 0;
   if(validPts.length >= 2 && km > 4){
-    if(outP) ic = Math.max(0, km - 4);
-    else if(hasN && hasS) ic = 4;
+    if(pol){
+      if(outP) ic = Math.max(0, km - 4);
+      else if(hasN && hasS) ic = 4;
+    } else if(outE && km > 12){
+      ic = Math.max(0, km - 10);
+    }
   }
   function fareFor(tc){
+    if(km <= 0){
+      return tc === 'comfort_plus' ? 195 : (tc === 'comfort' ? (pol ? 125 : 145) : (tc === 'courier' || tc === 'delivery' ? (pol ? 135 : 150) : (pol ? 110 : 125)));
+    }
+    if(tc === 'courier' || tc === 'delivery'){
+      return Math.round((fareFor('econom') * 1.2) / 5) * 5;
+    }
+    if(ic > 0 && tc !== 'comfort_plus'){
+      var b0 = tc === 'comfort' ? 150 : 120;
+      var rkm = tc === 'comfort' ? 28 : 23;
+      var rtm = tc === 'comfort' ? 6 : 5;
+      var xcar = b0 + Math.max(0, km - 1) * rkm + Math.max(0, tm - 2) * rtm + stops * 25;
+      return Math.max(150, Math.round((xcar * 0.90) / 5) * 5);
+    }
+    var ckm = Math.max(0, km - ic);
+    if(!pol){
+      if(tc === 'comfort') return Math.max(145, Math.round((145 + Math.max(0, ckm - 1) * 15 + ic * 38 + Math.max(0, tm - 2) * 3.5 + stops * 18) / 5) * 5);
+      if(tc === 'comfort_plus') return Math.max(195, Math.round((195 + Math.max(0, ckm - 1) * 18 + ic * 44 + Math.max(0, tm - 2) * 8 + stops * 20) / 5) * 5);
+      return Math.max(125, Math.round((125 + Math.max(0, ckm - 1) * 13.9 + ic * 33 + Math.max(0, tm - 2.5) * 3.6 + stops * 15) / 5) * 5);
+    }
+    if(tc === 'comfort') return Math.max(125, Math.round((125 + Math.max(0, ckm - 0.5) * 13 + ic * 38 + Math.max(0, tm - 1.5) * 6.4 + stops * 15) / 5) * 5);
+    if(tc === 'comfort_plus') return Math.max(195, Math.round((195 + Math.max(0, ckm - 1) * 18 + ic * 44 + Math.max(0, tm - 2) * 8 + stops * 20) / 5) * 5);
+    return Math.max(110, Math.round((110 + Math.max(0, ckm - 0.5) * 11.5 + ic * 33 + Math.max(0, tm - 1.5) * 5.7 + stops * 10) / 5) * 5);
+  }
+  var pEc = fareFor('econom'), pCm = fareFor('comfort'), pCp = fareFor('comfort_plus'), pDl = fareFor('courier');
+  if(el('p1')) el('p1').textContent = pEc + ' ₽';
+  if(el('p2')) el('p2').textContent = pCm + ' ₽';
+  if(el('p3')) el('p3').textContent = pCp + ' ₽';
+  if(el('p4')) el('p4').textContent = pDl + ' ₽';
+  if(el('p_econom')) el('p_econom').textContent = pEc + ' ₽';
+  if(el('p_comfort')) el('p_comfort').textContent = pCm + ' ₽';
+  if(el('p_comfort_plus')) el('p_comfort_plus').textContent = pCp + ' ₽';
+  if(el('p_courier')) el('p_courier').textContent = pDl + ' ₽';
+  var curP = (tar === 't2' || tar === 'comfort') ? pCm : ((tar === 't3' || tar === 'comfort_plus') ? pCp : ((tar === 't4' || tar === 'courier' || tar === 'delivery') ? pDl : pEc));
+  if(typeof curPrice !== 'undefined') curPrice = curP;
+  var mb = el('mainBtn') || el('ordBtn');
+  if(mb && mb.textContent.indexOf('Заказать') !== -1) mb.textContent = 'Заказать · ' + curP + ' ₽';
+}
+function fareFor(tc){
     if(km <= 0){
       return tc === 'comfort_plus' ? 195 : (tc === 'comfort' ? 125 : (tc === 'courier' || tc === 'delivery' ? 135 : 110));
     }
