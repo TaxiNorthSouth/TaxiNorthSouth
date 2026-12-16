@@ -1,5 +1,5 @@
 if(!/(^|\.)magasin\.su$/i.test(location.hostname))throw 0;
-var API='https://api.magasin.su';var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
+var API='';var YG_KEY='2271369d-66f4-4c36-a9b8-d1c48e81600b';var TT_KEY='qU8943zN2iG79iV7eS00663vC824425W';var pts=[{lat:null,lon:null,txt:''},{lat:null,lon:null,txt:''}];
 var actId=null,tar=1,lastKm=0,lastMin=0,lastP=110,pinIdx=0,dragIdx=-1,typTmr=null,_wTmr=null,pollTmr=null;
 var st=document.getElementById('st');
 function el(id){return document.getElementById(id);}
@@ -44,18 +44,18 @@ function delPt(i){if(pts.length>2&&i>0){pts.splice(i,1);if(pinIdx>=pts.length)se
 function setT(n){tar=Number(n)||1;[1,2,3,4].forEach(function(k){var b=el('t'+k);if(b)b.classList.toggle('on',k===tar);});updPrices();}
 
 function updPrices(){
-  var p0=pts[0]||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>1&&p0.lat<56.55);var t3=el('t3'),t4=el('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';
+  var p0=pts[0]||{},fr=(p0.txt||'').toLowerCase(),pol=fr.includes('полевск')||(p0.lat>56.30&&p0.lat<56.62&&p0.lon>59.95&&p0.lon<60.40);var t3=el('t3'),t4=el('t4');if(t3)t3.style.display=pol?'none':'flex';if(t4)t4.style.display=pol?'flex':'none';
   if((!pol&&tar===4)||(pol&&tar===3)){setT(1);return;}
   var ok=pts.filter(function(p){return p&&p.lat&&p.lon;}),ic=0;
   if(ok.length>=2&&lastKm>4){
     var hN=ok.some(function(p){return p.lat>=56.475;}),hS=ok.some(function(p){return p.lat<=56.455;});
-    var oP=ok.some(function(p){return p.lat>56.54||p.lat<56.39||p.lon<60.12||p.lon>60.31;}),oE=ok.some(function(p){return p.lat>56.98||p.lat<56.70||p.lon<60.35||p.lon>60.85;});
-    if(pol){if(oP)ic=Math.max(0,lastKm-4);else if(hN&&hS)ic=4;}else if(oE&&lastKm>12)ic=Math.max(0,lastKm-10);
+    var oP=ok.some(function(p){return p.lat>56.595||p.lat<56.38||p.lon<60.08||p.lon>60.38;}),oE=ok.some(function(p){return p.lat>56.98||p.lat<56.70||p.lon<60.35||p.lon>60.85;});
+    if(pol){if(oP)ic=Math.max(0,lastKm-4);}else if(oE&&lastKm>12)ic=Math.max(0,lastKm-10);
   }
   var cK=Math.max(0,lastKm-ic),st2=pts.length-2,r5=function(x){return Math.round(x/5)*5;};
   var v1=!pol?Math.max(125,r5(125+Math.max(0,cK-1)*13.9+ic*33+Math.max(0,lastMin-2.5)*3.6+st2*15)):Math.max(110,r5(110+Math.max(0,cK-0.5)*11.5+ic*33+Math.max(0,lastMin-1.5)*5.7+st2*10));
   var v2=!pol?Math.max(145,r5(145+Math.max(0,cK-1)*15+ic*38+Math.max(0,lastMin-2)*3.5+st2*18)):Math.max(125,r5(125+Math.max(0,cK-0.5)*13+ic*38+Math.max(0,lastMin-1.5)*6.4+st2*15));
-  var v3=Math.max(195,r5(195+Math.max(0,cK-1)*18+ic*44+Math.max(0,lastMin-2)*8+st2*20)),v4=Math.max(135,r5(v1*1.2)),arr=[v1,v2,v3,v4];
+  var v3=Math.max(195,r5(195+Math.max(0,cK-1)*18+ic*44+Math.max(0,lastMin-2)*8+st2*20)),v4=Math.max(135,r5(v1*1.2)),arr=[v1,v2,v3,v4];var _isKB=ok.some(function(x){var la=Number(x.lat||0),lo=Number(x.lon||0),tx=(x.txt||'').toLowerCase();return (la>56.465&&la<56.500&&lo>60.305&&lo<60.365)||tx.includes('косой брод')||tx.includes('кособрод')||tx.includes('kosoy brod');});if(_isKB&&lastKm>5){v1=Math.max(250,r5(v1*0.70));v2=Math.max(290,r5(v2*0.71));v3=Math.max(380,r5(v3*0.75));v4=Math.max(135,r5(v1*1.2));arr=[v1,v2,v3,v4];}
   [1,2,3,4].forEach(function(k,i){var v=arr[i],b=el('p'+k);if(b)b.textContent=v+' ₽';if(k===(tar||1))lastP=v;});if(lastKm>0&&st&&!actId)st.textContent='Маршрут: '+lastKm+' км (~'+lastMin+' мин) · '+lastP+' ₽';var pl=el('cPinLbl');if(pl&&!actId&&pinIdx>0&&lastKm>0)pl.textContent=(pinIdx===pts.length-1?'🔴 Куда едем':'🟡 Остановка')+' · '+lastP+' ₽';
 }
 
@@ -196,14 +196,14 @@ function paintRide(r){
 }
 
 async function apiPost(pl){
-  var r=await fetch(API+'/',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pl),signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
+  var r=await fetch('/api_post',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pl),signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
   return await r.json();
 }
 
 async function pollRide(){
   var r=loadRide();if(!r)return;
   try{
-    var res=await fetch(API+'/feed?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    var res=await fetch('/api_feed?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)});
     if(!res.ok)return;
     var j=await res.json(),oid=String(r.oid);
     var act=(j.active||[]).find(function(x){return String(x.oid)===oid;});
@@ -287,7 +287,7 @@ function logoutCab(){localStorage.removeItem('ns_ph');localStorage.removeItem('n
 
 async function updFleet(){return;return;
   try{
-    var r=await fetch(API+'/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    var r=await fetch('/roster?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)return;
     var j=await r.json(),l=j.drivers||[],seenD={};
     var cnt=l.filter(function(d){if(Number(d.on_line)!==1)return false;var k=String(d.ph||d.phone||d.code||'').replace(/\D/g,'').slice(-10)||String(d.code);if(seenD[k])return false;seenD[k]=1;return true;}).length;var fc=el('fcnt');if(fc)fc.textContent='· 🟢 На линии: '+cnt;
@@ -433,7 +433,7 @@ async function sendCab(){
   var ph = _getPaxPhone();
   if(ph.length < 10) return;
   try{
-    var r = await fetch('https://api.magasin.su/', {
+    var r = await fetch("/api_post", {
       method: 'POST',
       headers: {'Content-Type': 'text/plain;charset=UTF-8'},
       body: JSON.stringify({act: 'cab', ph: ph})
@@ -483,9 +483,9 @@ window._fmtRuPhone = _fmtRuPhone;
 
 // === ЖИВОЙ СЧЁТЧИК СВОБОДНЫХ МАШИН ===
 (function(){
-  async function syncFreeFleet(){
+  async function syncFreeFleet(){return;
     try{
-      var [r1,r2]=await Promise.all([fetch('https://api.magasin.su/roster?t='+Date.now(),{cache:'no-store'}),fetch('https://api.magasin.su/feed?t='+Date.now(),{cache:'no-store'})]);
+      var [r1,r2]=await Promise.all([fetch('/roster?t='+Date.now(),{cache:'no-store'}),fetch('/feed?t='+Date.now(),{cache:'no-store'})]);
       if(!r1.ok)return;var j1=await r1.json(),l=j1.drivers||[],busy={};
       if(r2.ok){var j2=await r2.json();(j2.active||[]).forEach(function(o){if(o.did)busy[String(o.did)]=1;});}
       var cnt=l.filter(function(x){return Number(x.on_line)===1&&!busy[String(x.code)];}).length;
@@ -505,7 +505,7 @@ window._fmtRuPhone = _fmtRuPhone;
       _lastSavedOid = Number(r.oid);
       var ph = _getPaxPhone();
       if(ph.length >= 10){
-        fetch('https://api.magasin.su/', {
+        fetch("/api_post", {
           method: 'POST',
           headers: {'Content-Type': 'text/plain;charset=UTF-8'},
           body: JSON.stringify({act: 'pax_save_trip', ph: ph, oid: Number(r.oid), fr: r.fr || '', to: r.to || '', tar: r.tn || '', fare: Number(r.p || 0), km: Number(r.km || 0), st: r.st})
