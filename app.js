@@ -111,35 +111,7 @@ function fareFor(tc){
     if(tc === 'courier' || tc === 'delivery'){
       return Math.round((fareFor('econom') * 1.2) / 5) * 5;
     }
-    if(ic > 0 && tc !== 'comfort_plus'){
-      var rMap = {econom:, comfort: [150, 28, 6]};
-      var cfg = rMap[tc] ||;
-      var xcar = cfg[0] + Math.max(0, km - 1) * cfg[1] + Math.max(0, tm - 2) * cfg[2] + stops * 25;
-      return Math.max(150, Math.round((xcar * 0.90) / 5) * 5);
-    }
-    var ckm = Math.max(0, km - ic);
-    if(tc === 'comfort'){
-      return Math.max(125, Math.round((125 + Math.max(0, ckm - 0.5) * 13 + ic * 38 + Math.max(0, tm - 1.5) * 6.4 + stops * 15) / 5) * 5);
-    }
-    if(tc === 'comfort_plus'){
-      return Math.max(195, Math.round((195 + Math.max(0, ckm - 1) * 18 + ic * 44 + Math.max(0, tm - 2) * 8 + stops * 20) / 5) * 5);
-    }
-    return Math.max(110, Math.round((110 + Math.max(0, ckm - 0.5) * 11.5 + ic * 33 + Math.max(0, tm - 1.5) * 5.7 + stops * 10) / 5) * 5);
-  }
-  ['econom', 'comfort', 'comfort_plus', 'courier', 'delivery'].forEach(function(k){
-    var p = fareFor(k);
-    var e1 = document.getElementById('p_' + k) || document.getElementById('pr_' + k);
-    if(e1) e1.textContent = p + ' ₽';
-  });
-  var sel = (typeof curTar !== 'undefined' && curTar) ? curTar : 'econom';
-  var curP = fareFor(sel);
-  if(typeof curPrice !== 'undefined') curPrice = curP;
-  var mb = document.getElementById('mainBtn') || document.getElementById('ordBtn');
-  if(mb && mb.textContent.indexOf('Заказать') !== -1){
-    mb.textContent = 'Заказать · ' + curP + ' ₽';
-  }
-}
-function _old_findAdr(i,keepTxt){
+  function _old_findAdr(i,keepTxt){
   var inp=el('in'+i),q=(inp?inp.value:(pts[i]?pts[i].txt:'')).trim();if(!q)return;if(st&&!actId)st.textContent='🔍 Ищу...';var ql=q.toLowerCase().replace(/ё/g,'е'),p0=pts[0]||{},fr=(p0.txt||'').toLowerCase();var anyPol=pts.some(function(x){return x&&((x.txt||'').toLowerCase().includes('полевск')||(x.lat>1&&x.lat<56.55));});
   var polLoc=/зелен|ялунин|березов|черемуш|красн\S*\s*горк|станцион|косой|мраморск|курганов|полднев|зюзел|раскуих|северск|южн/.test(ql);
   var ct=(polLoc||anyPol||fr.includes('полевск')||(typeof cLat!=='undefined'&&cLat>1&&cLat<56.55))?'Полевской':'Екатеринбург',altPol=(ct!=='Полевской');
