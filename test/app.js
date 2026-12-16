@@ -550,7 +550,7 @@ window._fmtRuPhone = _fmtRuPhone;
     if(!box){
       box = document.createElement('div');
       box.id = 'adrSuggestBox';
-      box.style.cssText = 'display:none;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);margin-top:6px;max-height:240px;overflow-y:auto;border:1px solid #e5e7eb;position:relative;z-index:500;';
+      box.style.cssText = 'display:none;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);margin-top:6px;max-height:155px;overflow-y:auto;border:1px solid #e5e7eb;position:relative;z-index:500;';
       var ptsBox = document.getElementById('pts') || (document.getElementById('in0') && document.getElementById('in0').parentNode && document.getElementById('in0').parentNode.parentNode);
       if(ptsBox && ptsBox.parentNode) ptsBox.parentNode.insertBefore(box, ptsBox.nextSibling);
       else document.body.appendChild(box);
@@ -596,7 +596,8 @@ window._fmtRuPhone = _fmtRuPhone;
     var refLon = (pts[0] && pts[0].lon) ? pts[0].lon : cLon;
 
     function addItem(title, sub, lat, lon){
-      var key = title.toLowerCase() + '|' + lat.toFixed(4);
+      sub = String(sub || 'Полевской').replace(/Polevskoy/gi, 'Полевской').replace(/Sverdlovsk Oblast/gi, 'Свердловская область');
+      var key = title.toLowerCase() + '|' + sub.toLowerCase();
       if(seen[key]) return;
       seen[key] = 1;
       items.push({i: i, title: title, sub: sub || 'Полевской, Свердловская область', lat: lat, lon: lon, dist: _distKmStr(refLat, refLon, lat, lon)});
@@ -655,11 +656,11 @@ window._fmtRuPhone = _fmtRuPhone;
     var box = _ensureSugBox();
     if(!items.length){
       box.innerHTML = '<div style="padding:12px 14px;color:#6b7280;font-size:13px;">Адрес не найден — уточните улицу или дом</div>';
-      box.style.display = 'block';
+      box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
       return;
     }
     box.innerHTML = items.map(function(it, idx){
-      return '<div onclick="pickAdrSuggest(' + idx + ')" style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #f3f4f6;cursor:pointer;">'
+      return '<div onclick="pickAdrSuggest(' + idx + ')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;">'
         + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">'
         + '<span style="color:#9ca3af;font-size:16px;">📍</span>'
         + '<div style="min-width:0;flex:1;">'
@@ -669,7 +670,7 @@ window._fmtRuPhone = _fmtRuPhone;
         + (it.dist ? '<div style="font-size:12px;color:#6b7280;margin-left:8px;white-space:nowrap;">' + it.dist + '</div>' : '')
         + '</div>';
     }).join('');
-    box.style.display = 'block';
+    box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
   };
   window.findAdr = function(i){
     fetchAdrSuggest(i, true);
