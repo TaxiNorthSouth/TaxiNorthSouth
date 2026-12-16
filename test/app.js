@@ -537,7 +537,7 @@ window._fmtRuPhone = _fmtRuPhone;
 
 // === ВЫПАДАЮЩИЙ СПИСОК ПОДСКАЗОК АДРЕСОВ (ПОЛЕВСКОЙ + ЕКАТЕРИНБУРГ) ===
 (function(){
-  var _sugSeq = 0;
+  window._sugSeq = 0;
   function _distKmStr(lat1, lon1, lat2, lon2){
     if(!lat1 || !lon1 || !lat2 || !lon2) return '';
     var R = 6371, dLa = (lat2-lat1)*Math.PI/180, dLo = (lon2-lon1)*Math.PI/180;
@@ -557,7 +557,7 @@ window._fmtRuPhone = _fmtRuPhone;
     }
     return box;
   }
-  window.closeAdrSuggest = function(){
+  window.closeAdrSuggest = function(){window._sugSeq=(window._sugSeq||0)+1;
     var b = document.getElementById('adrSuggestBox');
     if(b) b.style.display = 'none';
   };
@@ -587,7 +587,7 @@ window._fmtRuPhone = _fmtRuPhone;
     var inp = document.getElementById('in' + i);
     var raw = (inp ? inp.value : (pts[i] ? pts[i].txt : '')).trim();
     if(raw.length < 2){ closeAdrSuggest(); return; }
-    var seq = ++_sugSeq;
+    var seq = ++window._sugSeq;
     var rawClean = raw.replace(/\bекб\b/gi, 'Екатеринбург');
     var hasOtherCity = /(екатеринбург|сысерт|ревд|дегтяр|арамил|кольцово|пышм|бер[её]зовск|косой\s*брод|мраморск|полднев|станционн)/i.test(rawClean);
     var b = hasOtherCity ? {q: rawClean, fb: null} : _normQ(rawClean);
@@ -647,7 +647,7 @@ window._fmtRuPhone = _fmtRuPhone;
     if(!items.length && b.fb){
       addItem(b.fb.full, 'Полевской, Свердловская область', b.fb.lat, b.fb.lon);
     }
-    if(seq !== _sugSeq) return;
+    if(seq !== window._sugSeq || Date.now() < (window._sugMuteUntil || 0)) return;
     window._lastSugList = items;
     if(autoPickFirst && items.length === 1){
       pickAdrSuggest(0);
@@ -660,7 +660,7 @@ window._fmtRuPhone = _fmtRuPhone;
       return;
     }
     box.innerHTML = items.map(function(it, idx){
-      return '<div onclick="pickAdrSuggest(' + idx + ')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;">'
+      return '<div onpointerdown="event.preventDefault();pickAdrSuggest(' + idx + ')" onclick="pickAdrSuggest(' + idx + ')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;">'
         + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">'
         + '<span style="color:#9ca3af;font-size:16px;">📍</span>'
         + '<div style="min-width:0;flex:1;">'
