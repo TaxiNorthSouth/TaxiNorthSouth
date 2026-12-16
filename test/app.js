@@ -656,7 +656,7 @@ window._fmtRuPhone = _fmtRuPhone;
     var box = _ensureSugBox();
     if(!items.length){
       box.innerHTML = '<div style="padding:12px 14px;color:#6b7280;font-size:13px;">Адрес не найден — уточните улицу или дом</div>';
-      box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
+      box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'}); var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
       return;
     }
     box.innerHTML = items.map(function(it, idx){
@@ -670,7 +670,7 @@ window._fmtRuPhone = _fmtRuPhone;
         + (it.dist ? '<div style="font-size:12px;color:#6b7280;margin-left:8px;white-space:nowrap;">' + it.dist + '</div>' : '')
         + '</div>';
     }).join('');
-    box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
+    box.style.display = 'block'; var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'}); var _ai=document.getElementById('in'+i); if(_ai && _ai.scrollIntoView) _ai.scrollIntoView({block:'nearest'});
   };
   window.findAdr = function(i){
     fetchAdrSuggest(i, true);
