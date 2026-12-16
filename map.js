@@ -74,10 +74,10 @@ addPin(p.lat,p.lon,i===0?'🟢':'🔴');
 });
 if(!actId&&freeCars)
 freeCars.forEach(function(c){
-if(c&&c.lat&&c.lon)addPin(c.lat,c.lon,'🚕');
+if(c&&c.lat&&c.lon)addPin(c.lat,c.lon,'<span style="font-size:26px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))">🚖</span>');
 });
 if(carPt&&carPt.lat)
-addPin(carPt.lat,carPt.lon,'🚖');
+addPin(carPt.lat,carPt.lon,'<span style="font-size:28px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))">🚖</span>');
 }
 var s2=document.getElementById('st2');
 if(s2)s2.textContent='v2.73 z'+z;
@@ -143,3 +143,4 @@ if(acc<50||Date.now()-t0>5000){navigator.geolocation.clearWatch(gpsWid);gpsWid=n
 }
 window.addEventListener('resize',draw);
 setTimeout(draw,100);setTimeout(draw,500);
+window.setLiveCars=function(list,actCar){freeCars=Array.isArray(list)?list:[];carPt=(actCar&&actCar.lat&&actCar.lon)?actCar:null;if(typeof draw==='function')draw();};
