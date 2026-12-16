@@ -102,6 +102,11 @@ function renderCab(){
   el.innerHTML = h;
 }
 var _waitInRange = {};
+var _skippedOids = {};
+function skipOrd(oid){
+  _skippedOids[String(oid)] = Date.now() + 900000;
+  if(typeof poll === 'function') poll();
+}
 function haversineM(lat1, lon1, lat2, lon2){
   if(!lat1 || !lon1 || !lat2 || !lon2) return 0;
   var R = 6371000, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
