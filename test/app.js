@@ -561,7 +561,7 @@ window._fmtRuPhone = _fmtRuPhone;
     var b = document.getElementById('adrSuggestBox');
     if(b) b.style.display = 'none';
   };
-  window.pickAdrSuggest = function(idx){
+  window.pickAdrSuggest = function(idx){window._sugMuteUntil=Date.now()+1200;clearTimeout(window._sugTm);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     var list = window._lastSugList || [];
     var item = list[idx];
     if(!item) return;
@@ -596,7 +596,7 @@ window._fmtRuPhone = _fmtRuPhone;
     var refLon = (pts[0] && pts[0].lon) ? pts[0].lon : cLon;
 
     function addItem(title, sub, lat, lon){
-      sub = String(sub || 'Полевской').replace(/Polevskoy/gi, 'Полевской').replace(/Sverdlovsk Oblast/gi, 'Свердловская область');
+      sub = String(sub || 'Полевской').replace(/Polevskoy/gi, 'Полевской').replace(/Sverdlovsk Oblast/gi, 'Свердловская область').replace(/Poldnevaya/gi, 'Полдневая').replace(/Kosoy Brod/gi, 'Косой Брод').replace(/Mramorskoye/gi, 'Мраморское');
       var key = title.toLowerCase() + '|' + sub.toLowerCase();
       if(seen[key]) return;
       seen[key] = 1;
