@@ -49,6 +49,7 @@
   <div id="actBox"></div>
   <div id="feedBox"></div>
 </div>
+<script>(function(){var _f=window.fetch;window.fetch=async function(){var res=await _f.apply(this,arguments);if(String(arguments[0]||"").indexOf("/feed")!==-1){var _j=res.json.bind(res);res.json=async function(){var j=await _j(),sk=JSON.parse(localStorage.getItem("ns_skip_oids")||"{}");Object.keys(j||{}).forEach(function(k){if(Array.isArray(j[k])&&k!=="active")j[k]=j[k].filter(function(x){return !(x&&x.oid&&sk[String(x.oid)]>Date.now());});});return j;};}return res;};})();</script>
 <script>
 "use strict";
 if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then(function(r){ r.forEach(function(x){ x.unregister(); }); }); }
