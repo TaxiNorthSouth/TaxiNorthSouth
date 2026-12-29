@@ -167,6 +167,23 @@ def setup_driver_ext(ns):
                 c.execute('INSERT OR IGNORE INTO skipped_orders VALUES (?, ?)', (ph10, oid))
                 c.commit()
             c.close(); return {'ok': True}
+        if act == 'drv_claim':
+            c.close(); return {'ok': True}
+        if act in ('drv_line', 'drv_gps', 'drv_feed', 'drv_login', 'drv_claim'):
+            sid = str(d.get('sid') or '')
+            _did = str(d.get('did') or d.get('code') or '')
+            if not _did and d.get('ph'):
+                _p10 = "".join(ch for ch in str(d.get('ph')) if ch.isdigit())[-10:]
+                _r = c.execute("SELECT code FROM drivers WHERE phone LIKE ? LIMIT 1", (f"%{_p10}",)).fetchone()
+                if _r: _did = _r[0]
+            if sid and _did:
+                c.execute("CREATE TABLE IF NOT EXISTS drv_sessions (code TEXT PRIMARY KEY, sid TEXT)")
+                if act in ('drv_login', 'drv_claim') or (act == 'drv_line' and int(d.get('on') or 0) == 1):
+                    c.execute("INSERT OR REPLACE INTO drv_sessions (code, sid) VALUES (?, ?)", (_did, sid))
+                elif act in ('drv_gps', 'drv_feed'):
+                    r_s = c.execute("SELECT sid FROM drv_sessions WHERE code=?", (_did,)).fetchone()
+                    if r_s and r_s[0] and r_s[0] != sid:
+                        c.close(); return {'ok': False, 'kicked': True}
         if act == 'drv_login':
             ph = _norm_ph(d.get('ph', ''))
             hit = next((x for x in get_roster()['drivers'] if _norm_ph(x['phone']) == ph), None)
