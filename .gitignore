@@ -1,0 +1,6 @@
+*.db
+*.jks
+*tokens*.json
+.gh_tok
+*.log
+__pycache__/
