@@ -1,1 +1,34 @@
-!function(){var s=atob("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"),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^((90+i*7)&255);(0,eval)(new TextDecoder().decode(u))}();
+(function(){
+  function patchUi(){
+    var allBtns = Array.from(document.querySelectorAll('button'));
+    var statusText = document.body ? document.body.innerText : '';
+    var hasActive = /Ищем свободную машину|Водитель едет|Водитель на месте|Вы в пути|Ожидание/.test(statusText);
+    allBtns.forEach(function(b){
+      var t = (b.textContent || '').trim();
+      if(t.indexOf('Заказать такси') !== -1 || t.indexOf('Заказать авто') !== -1){
+        if(b.innerHTML.indexOf('🚘') === -1 || b.innerHTML.indexOf('repeating-conic-gradient') !== -1){
+          b.innerHTML = '🚘 Заказать авто';
+        }
+        b.style.display = hasActive ? 'none' : '';
+      }
+      if(/^(Эконом|Комфорт|Доставка)\s*·\s*\d+\s*₽$/.test(t)){
+        b.style.display = 'none';
+      }
+    });
+    var bar = document.getElementById('syLegalBar');
+    if(!bar){
+      var sh = document.getElementById('sh');
+      if(sh){
+        var d = document.createElement('div');
+        d.id = 'syLegalBar';
+        d.style.cssText = 'text-align:center;font-size:11px;color:#64748b;margin-top:8px;line-height:1.35';
+        d.innerHTML = '<div id="syAgreeTxt">Нажимая «Заказать авто», вы принимаете условия <a href="/legal.html" target="_blank" style="color:#2563eb;text-decoration:underline">Договора фрахтования (259-ФЗ)</a> и <a href="/legal.html" target="_blank" style="color:#2563eb;text-decoration:underline">Политики ПДн (152-ФЗ)</a></div>';
+        sh.appendChild(d);
+        bar = d;
+      }
+    }
+    var agr = document.getElementById('syAgreeTxt');
+    if(agr) agr.style.display = hasActive ? 'none' : '';
+  }
+  setInterval(patchUi, 350);
+})();

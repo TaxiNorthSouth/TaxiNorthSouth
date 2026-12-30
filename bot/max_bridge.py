@@ -1,3 +1,4 @@
+import apk_links
 import support_ext
 import asyncio, json, re, sqlite3, sys, threading, traceback
 import aiomax
@@ -64,7 +65,7 @@ def _main_kb(uid=None):
     kb.row(buttons.CallbackButton("🔄 Начать работу", "m_start"))
     _cb = getattr(buttons, "ContactButton", None)
     if _cb and not (uid and len(_get_max_ph(uid)) >= 10): kb.row(_cb("📱 Подтвердить номер для сайта"))
-    kb.row(buttons.CallbackButton("🆘 Поддержка", "m_sup"), buttons.CallbackButton("📜 Правила и документы", "m_legal"))
+    kb.row(buttons.CallbackButton("🆘 Поддержка", "m_sup"), buttons.CallbackButton("📜 Правила и документы", "m_legal")); kb.row(buttons.CallbackButton("📲 Скачать приложение", "m_apk"))
     kb.row(buttons.LinkButton("📱 Пассажиру", url=PAX_URL), buttons.LinkButton("🚖 Водителю", url=DRV_URL))
     return kb
 
@@ -199,6 +200,7 @@ def start_max_loop(*args, **kwargs):
                 if pl == "m_sup":
                     support_ext._sup_wait.add(("max", int(uid)))
                     return await cb.send("🆘 Служба поддержки «Север-Юг»\n\nНапишите ваш вопрос следующим сообщением — оператор ответит вам прямо сюда в чат:")
+                if pl == "m_apk": return await cb.send(apk_links.MAX_MSG, keyboard=_main_kb(uid))
                 if pl == "m_legal": return await cb.send(LEGAL_MAX, keyboard=_main_kb(uid))
                 if pl == "mgo_no": _drafts.pop(uid, None); return await cb.send("❌ Заявка отменена.", keyboard=_main_kb(uid))
                 if pl in ("mgo_ec", "mgo_cm", "mgo_dl", "mgo_custom"):

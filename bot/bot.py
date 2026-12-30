@@ -1,3 +1,4 @@
+import apk_links
 import stats_ext
 import drv_support
 import support_ext
@@ -299,7 +300,7 @@ def get_driver_cabinet_text(uid, plat="tg"):
 
 def main_kb(uid=0):
     kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    kb.row(types.KeyboardButton("🔄 Начать работу")); kb.row(types.KeyboardButton("🆘 Поддержка"), types.KeyboardButton("📜 Правила"))
+    kb.row(types.KeyboardButton("🔄 Начать работу")); kb.row(types.KeyboardButton("🆘 Поддержка"), types.KeyboardButton("📜 Правила")); kb.row(types.KeyboardButton("📲 Скачать приложение"))
     kb.row(
         types.KeyboardButton("📱 Пассажиру", web_app=types.WebAppInfo(url="https://север-юг.online/")),
         types.KeyboardButton("🚖 Водителю", web_app=types.WebAppInfo(url="https://север-юг.online/driver.html"))
@@ -810,6 +811,10 @@ def _tg_cancel_only_kb(oid):
 
 _tg_chat_wait = {}
 
+@bot.callback_query_handler(func=lambda c: c.data == "st_missed")
+def cb_st_missed(c):
+    stats_ext.send_missed(bot, c.id)
+
 @bot.callback_query_handler(func=lambda c: str(getattr(c, 'data', '')).startswith('pwb_'))
 def _tg_pwb_btn(c):
     try: bot.answer_callback_query(c.id)
@@ -827,8 +832,17 @@ def _tg_pchat_btn(c):
     _tg_chat_wait[uid] = oid
     bot.send_message(uid, f"✍️ Напишите сообщение для водителя по заказу #{oid}:")
 
-@bot.message_handler(content_types=["text", "photo"], func=lambda m: (m.chat.id == 1304496435 and (m.text or "").strip() in ("🚘 Чат с водителями", "📊 Статистика")) or drv_support.handle_tg_msg(bot, m) or support_ext.handle_tg_msg(bot, m))
+@bot.message_handler(content_types=["text", "photo"], func=lambda m: (m.text or "").strip() == "📲 Скачать приложение" or (m.chat.id == 1304496435 and (m.text or "").strip() in ("🚘 Чат с водителями", "📊 Статистика")) or drv_support.handle_tg_msg(bot, m) or support_ext.handle_tg_msg(bot, m))
 def cb_sup_top(m):
+    if (m.text or "").strip() == "📲 Скачать приложение":
+        _d = "xn----ctbefb0ed3i.online"
+        _ik = types.InlineKeyboardMarkup(row_width=1)
+        _ik.add(
+            types.InlineKeyboardButton("👤 Скачать для пассажиров (APK)", url=f"https://{_d}/sever-yug.apk"),
+            types.InlineKeyboardButton("🚘 Скачать для водителей (APK)", url=f"https://{_d}/sever-yug-driver.apk"),
+            types.InlineKeyboardButton("🌐 Открыть веб-версию сайта", url=f"https://{_d}/")
+        )
+        bot.send_message(m.chat.id, "📲 <b>Приложения «Север-Юг. Заказ авто» для Android</b>\n\nВыберите нужную версию для скачивания:\n\n<i>💡 Если телефон спросит разрешение на установку из этого источника — нажмите «Разрешить».</i>", parse_mode="HTML", reply_markup=_ik); return
     if m.chat.id == 1304496435 and (m.text or "").strip() in ("🚘 Чат с водителями", "📊 Статистика"):
         stats_ext.send_stats(bot) if (m.text or "").strip() == "📊 Статистика" else drv_support.show_drivers_list(bot); return
     if drv_support.handle_tg_msg(bot, m): return

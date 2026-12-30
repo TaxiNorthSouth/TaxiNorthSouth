@@ -134,6 +134,20 @@ def setup_driver_ext(ns):
         if str(d.get('act', '')) == 'drv_line' and not d.get('on') and _did_g in _LIVE_GPS:
             _LIVE_GPS.pop(_did_g, None)
         if str(d.get('act', '')) == 'drv_gps':
+            _did = str(d.get('did') or d.get('code') or '').strip()
+            if not _did and d.get('ph'):
+                _p10 = "".join(ch for ch in str(d.get('ph')) if ch.isdigit())[-10:]
+                _c = ns['dbc']()
+                _r = _c.execute("SELECT code FROM drivers WHERE phone LIKE ? LIMIT 1", (f"%{_p10}",)).fetchone()
+                _c.close()
+                if _r: _did = _r[0]
+            try:
+                _la, _lo = float(d.get('lat') or 0), float(d.get('lon') or 0)
+                if _did and _la and _lo:
+                    _LIVE_GPS[_did] = [_la, _lo, time.time()]
+                    open(_GF, 'w').write(json.dumps(_LIVE_GPS))
+            except Exception:
+                pass
             return {'ok': True}
         act, c = str(d.get('act', '')), ns['dbc']()
         if act == 'stop_wait':

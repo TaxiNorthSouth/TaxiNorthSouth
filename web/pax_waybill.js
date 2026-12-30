@@ -1,1 +1,69 @@
-!function(){var s=atob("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"),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^((90+i*7)&255);(0,eval)(new TextDecoder().decode(u))}();
+(function(){
+  if(document.getElementById('paxWbModal')) return;
+  var m = document.createElement('div');
+  m.id = 'paxWbModal';
+  m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(2,6,23,.88);z-index:99999;padding:12px;overflow-y:auto;';
+  m.innerHTML = '<div style="max-width:500px;margin:14px auto;background:#fff;color:#0f172a;border-radius:12px;padding:14px;font-size:13px;line-height:1.45;">' +
+    '<h3 id="pWbTitle" style="margin:0 0 4px;text-align:center;border-bottom:2px solid #0f172a;padding-bottom:6px">ЗАКАЗ-НАРЯД</h3>' +
+    '<div style="text-align:center;font-size:11px;color:#475569">Договор фрахтования ТС по заказу (ст. 27 259-ФЗ, ПП РФ № 1586)</div>' +
+    '<table id="pWbTbl" style="width:100%;border-collapse:collapse;margin-top:8px"></table>' +
+    '<button type="button" id="pWbCls" style="margin-top:10px;width:100%;padding:11px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Закрыть</button>' +
+    '</div>';
+  document.body.appendChild(m);
+  document.getElementById('pWbCls').onclick = function(){ m.style.display = 'none'; };
+  m.onclick = function(e){ if(e.target === m) m.style.display = 'none'; };
+  function normPh(v){ var d = String(v||'').replace(/\D+/g,''); return d.length >= 10 ? d.slice(-10) : d; }
+  window.openPaxWaybill = async function(){
+    var phRaw = localStorage.getItem('ns_ph') || '';
+    var ph10 = normPh(phRaw);
+    var o = null, drvObj = null;
+    try{
+      var r = await fetch('/api_feed?t=' + Date.now(), {cache:'no-store'});
+      if(r.ok){
+        var f = await r.json();
+        var all = [].concat(f.active || [], f.open || []);
+        if(ph10) o = all.find(function(x){ return x && normPh(x.ph || x.phone) === ph10; }) || null;
+        if(!o && all.length === 1) o = all[0];
+      }
+      if(o && o.did){
+        var rr = await fetch('/roster?t=' + Date.now(), {cache:'no-store'});
+        if(rr.ok){
+          var rj = await rr.json();
+          drvObj = (rj.drivers || []).find(function(d){ return String(d.code) === String(o.did); }) || null;
+        }
+      }
+    }catch(e){}
+    var oid = o ? (o.oid || o.id || 'Б/Н') : 'ОЖИДАНИЕ ЗАЯВКИ';
+    var fr = o ? (o.fr || 'г. Полевской') : ((document.getElementById('in0')||{}).value || 'г. Полевской');
+    var to = o ? (o.to || 'По маршруту') : ((document.getElementById('in1')||{}).value || 'По маршруту');
+    var pr = o ? ((o.p || '—') + ' ₽') : 'По согласованию';
+    var drvName = drvObj ? ((drvObj.name || 'Перевозчик') + (drvObj.phone ? ' (' + drvObj.phone + ')' : '')) : (o && o.did ? 'Назначен (' + o.did + ')' : 'Назначается при подтверждении');
+    var drvCar = (drvObj && drvObj.car) ? drvObj.car : (o && o.car ? o.car : 'Автомобиль фрахтовщика');
+    var rows = [
+      ['Дата и время', new Date().toLocaleString('ru-RU')],
+      ['Инф. система', 'Сервис «Север-Юг» (Родионов Р.В., ИНН 662600756950)'],
+      ['Фрахтовщик', drvName],
+      ['Автомобиль', drvCar],
+      ['Фрахтователь', phRaw || 'Заказчик'],
+      ['Пункт подачи', fr],
+      ['Пункт назначения', to],
+      ['Стоимость фрахта', pr],
+      ['Основание', 'Договор фрахтования (ст. 27 259-ФЗ, ПП РФ № 1586)']
+    ];
+    document.getElementById('pWbTitle').textContent = 'ЭЛЕКТРОННЫЙ ЗАКАЗ-НАРЯД № ' + oid;
+    document.getElementById('pWbTbl').innerHTML = rows.map(function(r){
+      return '<tr><td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;width:38%;background:#f8fafc">' + r[0] + '</td><td style="border:1px solid #cbd5e1;padding:6px">' + r[1] + '</td></tr>';
+    }).join('');
+    m.style.display = 'block';
+  };
+  setInterval(function(){
+    var bar = document.getElementById('syLegalBar');
+    if(bar && !document.getElementById('paxWbLink')){
+      var sp = document.createElement('div');
+      sp.id = 'paxWbLink';
+      sp.style.marginTop = '4px';
+      sp.innerHTML = '<a href="javascript:void(0)" onclick="openPaxWaybill()" style="color:#2563eb;font-weight:600;text-decoration:underline">📄 Открыть мой Заказ-наряд (259-ФЗ)</a>';
+      bar.appendChild(sp);
+    }
+  }, 600);
+})();

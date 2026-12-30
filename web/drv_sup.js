@@ -1,1 +1,45 @@
-!function(){var s=atob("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"),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^((90+i*7)&255);(0,eval)(new TextDecoder().decode(u))}();
+(function(){
+  var lastId = -1, openBox = false;
+  function getCode(){
+    try{ if(typeof drv !== "undefined" && drv && drv.code) return drv.code; }catch(e){}
+    try{ var o = JSON.parse(localStorage.getItem("ns_drv_obj")||"{}"); if(o.code) return o.code; }catch(e){}
+    return "";
+  }
+  function ui(){
+    var wb = document.getElementById("workBox");
+    if(!wb || document.getElementById("drvSupBox")) return;
+    var w = document.createElement("div");
+    w.id = "drvSupBox"; w.className = "card"; w.style.marginTop = "10px";
+    w.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">💬 Связь с диспетчером</b><button type="button" id="dsToggle" style="width:auto!important;margin:0!important;padding:6px 12px!important;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:12px">Открыть</button></div><div id="dsBody" style="display:none;margin-top:8px"><div id="dsList" style="max-height:160px;overflow-y:auto;background:#0f172a;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px"></div><div style="display:flex;align-items:center;gap:6px;width:100%"><input id="dsInp" placeholder="Написать диспетчеру..." style="flex:1 1 auto!important;min-width:0!important;width:auto!important;margin:0!important;padding:9px 10px!important;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:13px"><button type="button" id="dsSend" style="flex:0 0 46px!important;width:46px!important;height:38px!important;margin:0!important;padding:0!important;border-radius:8px;border:none;background:#10b981;color:#fff;font-weight:700;font-size:16px">➤</button></div></div>`;
+    wb.appendChild(w);
+    document.getElementById("dsToggle").onclick = function(){ openBox = !openBox; document.getElementById("dsBody").style.display = openBox ? "block" : "none"; this.textContent = openBox ? "Свернуть" : "Открыть"; poll(); };
+    document.getElementById("dsSend").onclick = async function(){
+      var inp = document.getElementById("dsInp"), t = (inp.value||"").trim(), c = getCode();
+      if(!t || !c) return; inp.value = "";
+      await fetch("/api_post", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({act:"drv_sup_send", code:c, text:t})});
+      poll();
+    };
+  }
+  async function poll(){
+    ui(); var c = getCode(); if(!c) return;
+    try{
+      var r = await fetch("/api_post", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({act:"drv_sup_list", code:c})});
+      var j = await r.json(); if(!j.ok || !j.msgs) return;
+      var box = document.getElementById("dsList"); if(!box) return;
+      box.innerHTML = j.msgs.length ? j.msgs.map(function(m){
+        var isA = m.sender === "adm";
+        return `<div style="margin-bottom:6px;text-align:${isA?"left":"right"}"><span style="display:inline-block;padding:6px 10px;border-radius:10px;background:${isA?"#334155":"#065f46"};color:#f8fafc">${isA?"<b>Диспетчер:</b> ":""}${m.text.replace(/</g,"&lt;")}</span></div>`;
+      }).join("") : `<div style="color:#94a3b8">Сообщений пока нет</div>`;
+      box.scrollTop = box.scrollHeight;
+      var last = j.msgs[j.msgs.length - 1];
+      if(last && last.id > lastId){
+        if(lastId !== -1 && last.sender === "adm"){
+          openBox = true; document.getElementById("dsBody").style.display = "block"; document.getElementById("dsToggle").textContent = "Свернуть";
+          if(typeof chimeAndSpeak === "function") chimeAndSpeak("Сообщение от диспетчера");
+        }
+        lastId = last.id;
+      } else if(lastId === -1){ lastId = 0; }
+    }catch(e){}
+  }
+  ui(); poll(); setInterval(poll, 3500);
+})();

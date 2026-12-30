@@ -1,1 +1,40 @@
-!function(){var s=atob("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"),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^((90+i*7)&255);(0,eval)(new TextDecoder().decode(u))}();
+(function(){
+  if(window._paxChatBound) return; window._paxChatBound = true;
+  var _lastId = 0, _curOid = 0;
+  function _getOid(){ var o = Number(window.curOid || window._curOid || (window._curOrd && window._curOrd.oid) || 0); if(!o){ try{ var r = JSON.parse(localStorage.getItem("ns_ride")||"{}"); o = Number(r.oid||r.id||0); }catch(e){} } return o; }
+  window.sendChat = async function(presetTxt){
+    var inp = document.getElementById('chatInp');
+    var txt = String(presetTxt || (inp && inp.value) || '').trim();
+    var oid = _getOid();
+    if(!txt || !oid) return;
+    if(!presetTxt && inp) inp.value = '';
+    try{
+      if(typeof apiPost === 'function'){
+        await apiPost({act:'chat_send', oid:oid, sender:'pax', text:txt});
+        await window.pollPaxWebChat(oid);
+      }
+    }catch(e){}
+  };
+  var inpEl = document.getElementById('chatInp');
+  if(inpEl) inpEl.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); window.sendChat(); } };
+  window.pollPaxWebChat = async function(oid){
+    var box = document.getElementById('chatBox');
+    if(!box || !oid || typeof apiPost !== 'function') return;
+    try{
+      var j = await apiPost({act:'chat_get', oid:Number(oid)});
+      var list = (j && j.msgs) || [];
+      box.style.display = 'block';
+      box.innerHTML = list.length ? list.map(function(m){
+        var tm = new Date(m.ts * 1000).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+        return "<div style='padding:5px 9px;border-radius:9px;margin:3px 0;font-size:12px;" + (m.sender === 'pax' ? "background:#dcfce7;color:#14532d;margin-left:18%" : "background:#f1f5f9;color:#0f172a;margin-right:18%") + "'>" + String(m.text).replace(/</g,'&lt;') + " <span style='font-size:10px;opacity:.65'>" + tm + "</span></div>";
+      }).join("") : "<div style='font-size:11px;color:#64748b'>Чат с водителем открыт</div>";
+      box.scrollTop = box.scrollHeight;
+      if(list.length){ var last = list[list.length - 1]; if(_lastId > 0 && last.id > _lastId && last.sender === "drv"){ try{ var st=document.getElementById("st"); if(st) st.textContent="💬 Водитель: "+last.text; }catch(e){} } _lastId = last.id; }
+    }catch(e){}
+  };
+  setInterval(function(){
+    var oid = _getOid();
+    if(oid){ if(_curOid !== oid){ _curOid = oid; _lastId = 0; } window.pollPaxWebChat(oid); }
+    else { _curOid = 0; _lastId = 0; }
+  }, 2000);
+})();
