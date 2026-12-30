@@ -33,7 +33,7 @@
 
   window._lastCars = [];
   window._lastActCar = null;
-  setInterval(function(){ drawCarOverlay(window._lastCars, window._lastActCar); }, 300);
+  
 
   async function syncLive(){
     try{
