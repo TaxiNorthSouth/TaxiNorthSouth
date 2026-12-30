@@ -29,7 +29,7 @@
             drv.on_line = 0;
             try{ localStorage.setItem("ns_drv_obj", JSON.stringify(drv)); }catch(e){}
             if(typeof renderWork === "function") renderWork();
-            if(window.AndroidDriver && AndroidDriver.stopGps) AndroidDriver.stopGps();
+            
             alert("⚠️ Вы вышли на линию с другого устройства. На этом устройстве смена остановлена.");
           }
         }

@@ -82,7 +82,7 @@ def build_feed(orders):
         if _g and (now_t - _g[2] < 600):
             _it['d_lat'], _it['d_lon'] = _g[0], _g[1]
     _on_s = {r[0] for r in sqlite3.connect('/opt/taxi/web/taxi.db').execute('SELECT code FROM drivers WHERE on_line=1')}
-    _cars = [{'did': k, 'lat': v[0], 'lon': v[1]} for k, v in _LIVE_GPS.items() if k in _on_s and now_t - v[2] < 86400]
+    _cars = [{'did': k, 'lat': v[0], 'lon': v[1]} for k, v in _LIVE_GPS.items() if k in _on_s and now_t - v[2] < 600]
     return {'ts': int(now_t), 'open': op, 'active': ac, 'cnt': len(_cars), 'cars': _cars}
 
 def setup_driver_ext(ns):

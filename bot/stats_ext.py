@@ -103,7 +103,7 @@ def send_stats(bot):
         f"🏁 <b>Выполнено заказов:</b> {done_cnt} (на {done_sum} ₽)\n"
         f"⚠️ <b>Незабранных / отменённых:</b> {len(missed)} (за 24ч: {miss_24})"
     )
-    kb = types.InlineKeyboardMarkup().add(types.InlineKeyboardButton("⚠️ Показать незабранные заявки", callback_data="st_missed"))
+    kb = types.InlineKeyboardMarkup().add(types.InlineKeyboardButton("⚠️ Показать незабранные заявки", callback_data="st_missed"), types.InlineKeyboardButton("👥 Действия пользователей", callback_data="st_events"))
     bot.send_message(ADMIN_ID, txt, parse_mode="HTML", reply_markup=kb)
 
 def send_missed(bot, cb_id=None):

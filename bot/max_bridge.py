@@ -1,3 +1,4 @@
+import events_ext
 import apk_links
 import support_ext
 import asyncio, json, re, sqlite3, sys, threading, traceback
@@ -200,6 +201,7 @@ def start_max_loop(*args, **kwargs):
                 if pl == "m_sup":
                     support_ext._sup_wait.add(("max", int(uid)))
                     return await cb.send("🆘 Служба поддержки «Север-Юг»\n\nНапишите ваш вопрос следующим сообщением — оператор ответит вам прямо сюда в чат:")
+                events_ext.log_event("max", uid, uname, f"Кнопка MAX: {pl}")
                 if pl == "m_apk": return await cb.send(apk_links.MAX_MSG, keyboard=_main_kb(uid))
                 if pl == "m_legal": return await cb.send(LEGAL_MAX, keyboard=_main_kb(uid))
                 if pl == "mgo_no": _drafts.pop(uid, None); return await cb.send("❌ Заявка отменена.", keyboard=_main_kb(uid))

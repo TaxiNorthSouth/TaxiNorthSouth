@@ -1,3 +1,4 @@
+import events_ext
 import apk_links
 import stats_ext
 import drv_support
@@ -306,7 +307,7 @@ def main_kb(uid=0):
         types.KeyboardButton("🚖 Водителю", web_app=types.WebAppInfo(url="https://север-юг.online/driver.html"))
     )
     if int(uid or 0) == int(ADMIN_ID):
-        kb.row(types.KeyboardButton("⚙️ Управление"), types.KeyboardButton("📢 Рассылка")); kb.row(types.KeyboardButton("🚘 Чат с водителями"), types.KeyboardButton("📊 Статистика"))
+        kb.row(types.KeyboardButton("⚙️ Админка"))
     return kb
 import geo_ext
 geo_ext.init_geo(bot, main_kb)
@@ -811,9 +812,45 @@ def _tg_cancel_only_kb(oid):
 
 _tg_chat_wait = {}
 
+def send_admin_panel(cid):
+    ik = types.InlineKeyboardMarkup(row_width=2)
+    ik.add(
+        types.InlineKeyboardButton("📊 Статистика", callback_data="adm_stats"),
+        types.InlineKeyboardButton("👥 Потребители", callback_data="adm_users"),
+        types.InlineKeyboardButton("⚠️ Незабранные", callback_data="st_missed"),
+        types.InlineKeyboardButton("📢 Рассылка", callback_data="adm_bc"),
+        types.InlineKeyboardButton("🚘 Чат с водителями", callback_data="adm_drv"),
+        types.InlineKeyboardButton("⚙️ Управление", callback_data="adm_ctrl")
+    )
+    bot.send_message(cid, "⚙️ <b>Панель администратора «Север-Юг»</b>\n\nВыберите нужный раздел:", parse_mode="HTML", reply_markup=ik)
+
+@bot.callback_query_handler(func=lambda c: c.data in ("adm_stats", "adm_users", "adm_bc", "adm_drv", "adm_ctrl"))
+def cb_admin_panel(c):
+    try: bot.answer_callback_query(c.id)
+    except Exception: pass
+    if c.from_user.id != ADMIN_ID: return
+    if c.data == "adm_stats":
+        stats_ext.send_stats(bot)
+    elif c.data == "adm_users":
+        events_ext.send_user_events(bot)
+    elif c.data == "adm_drv":
+        drv_support.show_drivers_list(bot)
+    elif c.data == "adm_bc":
+        m_fake = types.Message(1, c.from_user, 0, c.message.chat, "text", {}, "")
+        m_fake.text = "📢 Рассылка"
+        bot.process_new_messages([m_fake])
+    elif c.data == "adm_ctrl":
+        m_fake = types.Message(1, c.from_user, 0, c.message.chat, "text", {}, "")
+        m_fake.text = "⚙️ Управление"
+        bot.process_new_messages([m_fake])
+
 @bot.callback_query_handler(func=lambda c: c.data == "st_missed")
 def cb_st_missed(c):
     stats_ext.send_missed(bot, c.id)
+
+@bot.callback_query_handler(func=lambda c: c.data == "st_events")
+def cb_st_events(c):
+    events_ext.send_user_events(bot, c.id)
 
 @bot.callback_query_handler(func=lambda c: str(getattr(c, 'data', '')).startswith('pwb_'))
 def _tg_pwb_btn(c):
@@ -831,6 +868,10 @@ def _tg_pchat_btn(c):
     oid = int(str(c.data).split('_')[-1])
     _tg_chat_wait[uid] = oid
     bot.send_message(uid, f"✍️ Напишите сообщение для водителя по заказу #{oid}:")
+
+@bot.message_handler(func=lambda m: getattr(m.chat, "id", 0) == ADMIN_ID and (m.text or "").strip() == "⚙️ Админка")
+def cb_open_admin(m):
+    send_admin_panel(m.chat.id)
 
 @bot.message_handler(content_types=["text", "photo"], func=lambda m: (m.text or "").strip() == "📲 Скачать приложение" or (m.chat.id == 1304496435 and (m.text or "").strip() in ("🚘 Чат с водителями", "📊 Статистика")) or drv_support.handle_tg_msg(bot, m) or support_ext.handle_tg_msg(bot, m))
 def cb_sup_top(m):
