@@ -1911,6 +1911,22 @@ try:
     bot.remove_webhook()
 except Exception:
     pass
+# ns_global_ev_hook
+_orig_proc = bot.process_new_updates
+def _logged_proc(updates):
+    for u in updates:
+        try:
+            if u.message and u.message.chat and u.message.chat.id != 1304496435:
+                fn = (u.message.from_user.first_name or "") + (" @" + u.message.from_user.username if u.message.from_user and u.message.from_user.username else "")
+                events_ext.log_event("tg", u.message.chat.id, fn.strip(), f"Сообщение/команда: {u.message.text or '[контакт/медиа]'}")
+            elif u.callback_query and u.callback_query.from_user and u.callback_query.from_user.id != 1304496435:
+                fn = (u.callback_query.from_user.first_name or "") + (" @" + u.callback_query.from_user.username if u.callback_query.from_user.username else "")
+                events_ext.log_event("tg", u.callback_query.from_user.id, fn.strip(), f"Кнопка: {u.callback_query.data}")
+        except Exception:
+            pass
+    return _orig_proc(updates)
+bot.process_new_updates = _logged_proc
+
 bot.infinity_polling(allowed_updates=["message", "callback_query"])
 web_ext.init_ext(bot, orders, get_drv, yandex_geocode, calc_route_info, calc_fare_new, notify_passenger, save_pax_hist, push_web, _ntfy_push, ADMIN_ID)
 
