@@ -1,3 +1,4 @@
+import trips_ext
 import events_ext
 import apk_links
 import stats_ext
@@ -817,18 +818,42 @@ def send_admin_panel(cid):
     ik.add(
         types.InlineKeyboardButton("📊 Статистика", callback_data="adm_stats"),
         types.InlineKeyboardButton("👥 Потребители", callback_data="adm_users"),
-        types.InlineKeyboardButton("⚠️ Незабранные", callback_data="st_missed"),
+        types.InlineKeyboardButton("📋 Заказы", callback_data="adm_trips"),
         types.InlineKeyboardButton("📢 Рассылка", callback_data="adm_bc"),
         types.InlineKeyboardButton("🚘 Чат с водителями", callback_data="adm_drv"),
         types.InlineKeyboardButton("⚙️ Управление", callback_data="adm_ctrl")
     )
     bot.send_message(cid, "⚙️ <b>Панель администратора «Север-Юг»</b>\n\nВыберите нужный раздел:", parse_mode="HTML", reply_markup=ik)
 
-@bot.callback_query_handler(func=lambda c: c.data in ("adm_stats", "adm_users", "adm_bc", "adm_drv", "adm_ctrl"))
+@bot.callback_query_handler(func=lambda c: str(c.data or "").startswith("app_drv_"))
+def cb_approve_drv(c):
+    if c.from_user.id != ADMIN_ID: return
+    import json, os, random, sqlite3
+    rid = c.data.replace("app_drv_", "")
+    p_f = "/opt/taxi/drv_apps.json"
+    apps = json.load(open(p_f)) if os.path.exists(p_f) else {}
+    info = apps.get(rid)
+    if not info:
+        bot.answer_callback_query(c.id, "Заявка уже обработана"); return
+    code = "D" + str(random.randint(10000000, 99999999))
+    conn = sqlite3.connect("/opt/taxi/web/taxi.db")
+    conn.execute("INSERT INTO drivers (code, msgr, uid, name, phone, tariffs, on_line, rating, trips) VALUES (?, ?, ?, ?, ?, ?, 0, 5.0, 0)",
+                 (code, "web", 0, info["name"], info["ph"], "econom,comfort,courier"))
+    conn.execute("INSERT INTO cars (driver_code, brand, plate, color, active) VALUES (?, ?, ?, ?, 1)",
+                 (code, info["car"], info["plate"], ""))
+    conn.commit(); conn.close()
+    del apps[rid]; json.dump(apps, open(p_f, "w"), ensure_ascii=False)
+    bot.answer_callback_query(c.id, "Водитель добавлен!")
+    bot.edit_message_text(f"✅ <b>Водитель одобрен и добавлен на линию!</b>\n👤 {info['name']} (+{info['ph']})\n🚗 {info['car']} {info['plate']}",
+                          c.message.chat.id, c.message.message_id, parse_mode="HTML")
+
+@bot.callback_query_handler(func=lambda c: c.data in ("adm_trips", "adm_stats", "adm_users", "adm_bc", "adm_drv", "adm_ctrl"))
 def cb_admin_panel(c):
     try: bot.answer_callback_query(c.id)
     except Exception: pass
     if c.from_user.id != ADMIN_ID: return
+    if c.data == "adm_trips":
+        trips_ext.send_trips_history(bot, c.id); return
     if c.data == "adm_stats":
         stats_ext.send_stats(bot)
     elif c.data == "adm_users":

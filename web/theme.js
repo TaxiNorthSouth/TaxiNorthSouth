@@ -1,3 +1,4 @@
+if(location.pathname.indexOf("driver")!==-1)throw 0;
 (function(){
   var st = document.createElement("style");
   st.textContent = "html.ns-night body, html.ns-night #sh, html.ns-night #cabPane { background:#0f172a !important; color:#f1f5f9 !important; } html.ns-night #ly img { filter:invert(0.9) hue-rotate(180deg) brightness(0.92) contrast(1.05) !important; } html.ns-night .inp, html.ns-night .b, html.ns-night .pill { background:#1e293b !important; color:#f8fafc !important; border-color:#334155 !important; } html.ns-night .b.on { background:#1e293b !important; border-color:#facc15 !important; }";

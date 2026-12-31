@@ -134,6 +134,15 @@ def setup_driver_ext(ns):
         if str(d.get('act', '')) == 'drv_line' and not d.get('on') and _did_g in _LIVE_GPS:
             _LIVE_GPS.pop(_did_g, None)
         if str(d.get('act', '')) == 'drv_gps':
+            _ph_in = re.sub(r"\D", "", str(d.get("ph") or d.get("phone") or ""))
+            if not d.get("did") and _ph_in:
+                try:
+                    _c2 = sqlite3.connect("/opt/taxi/web/taxi.db")
+                    for _rc, _rp in _c2.execute("SELECT code, phone FROM drivers").fetchall():
+                        if re.sub(r"\D", "", str(_rp or ""))[-10:] == _ph_in[-10:]:
+                            d["did"] = _rc; break
+                    _c2.close()
+                except Exception: pass
             _did = str(d.get('did') or d.get('code') or '').strip()
             if not _did and d.get('ph'):
                 _p10 = "".join(ch for ch in str(d.get('ph')) if ch.isdigit())[-10:]
@@ -202,7 +211,36 @@ def setup_driver_ext(ns):
             ph = _norm_ph(d.get('ph', ''))
             hit = next((x for x in get_roster()['drivers'] if _norm_ph(x['phone']) == ph), None)
             c.close()
-            return hit if hit else {'ok': False, 'err': 'Водитель не найден'}
+            if not hit and len(ph) >= 10:
+                try:
+                    import events_ext
+                    events_ext.log_event("web", ph, "+" + ph, "Попытка входа водителя (новый номер)", "+" + ph)
+                    if ns.get("bot"): ns["bot"].send_message(1304496435, "🆕 Попытка входа в кабинет водителя с нового номера: +" + ph)
+                except Exception: pass
+            return hit if hit else {'ok': False, 'err': 'Водитель не найден. Подайте заявку ниже'}
+        elif act == 'drv_reg':
+            c.close()
+            r_name = str(d.get("name") or "").strip()
+            r_ph = _norm_ph(d.get("ph") or "")
+            r_car = str(d.get("car") or "").strip()
+            r_plate = str(d.get("plate") or "").strip().upper()
+            if not r_name or len(r_ph) < 10 or not r_car:
+                return {"ok": False, "err": "Заполните имя, телефон и авто"}
+            try:
+                import json, os
+                from telebot import types
+                rid = str(int(time.time()))
+                pf = "/opt/taxi/drv_apps.json"
+                apps = json.load(open(pf)) if os.path.exists(pf) else {}
+                apps[rid] = {"name": r_name, "ph": r_ph, "car": r_car, "plate": r_plate}
+                json.dump(apps, open(pf, "w"), ensure_ascii=False)
+                if ns.get("bot"):
+                    ik = types.InlineKeyboardMarkup()
+                    ik.add(types.InlineKeyboardButton("✅ Одобрить и подключить", callback_data="app_drv_" + rid))
+                    txt = "🚖 Новая заявка на регистрацию водителя!\n\nИмя: " + r_name + "\nТелефон: +" + r_ph + "\nАвто: " + r_car + " (" + (r_plate or "без номера") + ")"
+                    ns["bot"].send_message(1304496435, txt, reply_markup=ik)
+            except Exception: pass
+            return {"ok": True}
         elif act == 'drv_line':
             did = str(d.get('did', ''))
             on = 1 if d.get('on') else 0
