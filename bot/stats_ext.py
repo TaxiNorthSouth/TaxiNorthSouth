@@ -9,6 +9,7 @@ def _nginx_stats():
     today_s = now_dt.strftime("%d/%b/%Y")
     yest_s = (now_dt - datetime.timedelta(days=1)).strftime("%d/%b/%Y")
     pax_apk, drv_apk, pax_apk_t, drv_apk_t = set(), set(), set(), set()
+    pax_apk_tot = drv_apk_tot = 0
     site_all, site_today, site_yest, drv_web = set(), set(), set(), set()
     files = sorted(glob.glob("/var/log/nginx/access.log*"))
     my_ips = set()
@@ -32,10 +33,10 @@ def _nginx_stats():
                 if st not in ("200", "206", "304"): continue
                 if "\"-\"" in ln or "Mozilla/5.0\"" in ln or ip in my_ips or any(k in ln.lower() for k in ("infinix x6833b", "ums512_1h10_natv", "bot", "crawl", "spider", "curl/", "python-", "wget")): continue
                 if req.startswith("/sever-yug.apk"):
-                    pax_apk.add(ip)
+                    pax_apk.add(ip); pax_apk_tot += 1
                     if today_s in dt: pax_apk_t.add(ip)
                 elif req.startswith("/sever-yug-driver.apk"):
-                    drv_apk.add(ip)
+                    drv_apk.add(ip); drv_apk_tot += 1
                     if today_s in dt: drv_apk_t.add(ip)
                 elif req in ("/", "/index.html") or req.startswith("/?"):
                     site_all.add(ip)
@@ -46,7 +47,7 @@ def _nginx_stats():
             f.close()
         except Exception:
             pass
-    return len(pax_apk), len(pax_apk_t), len(drv_apk), len(drv_apk_t), len(site_today), len(site_yest), len(site_all), len(drv_web)
+    return len(pax_apk), len(pax_apk_t), len(drv_apk), len(drv_apk_t), len(site_today), len(site_yest), len(site_all), len(drv_web), pax_apk_tot, drv_apk_tot
 
 def _get_missed_items(c):
     items = []
@@ -96,7 +97,7 @@ def send_stats(bot):
     miss_24 = sum(1 for x in missed if str(x["ts"]).isdigit() and int(x["ts"]) >= now - 86400)
     c.close()
 
-    pa, pa_t, da, da_t, st_t, st_y, st_a, dw = _nginx_stats()
+    _st = _nginx_stats(); pa, pa_t, da, da_t, st_t, st_y, st_a, dw = _st[:8]; pa_tot, da_tot = (_st[8], _st[9]) if len(_st) > 9 else (pa, da)
     tg_cnt = max(tot.get("tg", 0), tg_u)
     tg_ph = ph.get("tg", 0)
     mx_cnt = tot.get("max", 0)
@@ -110,8 +111,8 @@ def send_stats(bot):
         f"🌐 <b>Сайт (уник. IP):</b>\n"
         f"• Сегодня: <b>{st_t}</b> | Вчера: <b>{st_y}</b> | Всего: <b>{st_a}</b>\n"
         f"📲 <b>Скачивания APK (уник. IP):</b>\n"
-        f"• Пассажирское: <b>{pa}</b> (сегодня: +{pa_t})\n"
-        f"• Водительское: <b>{da}</b> (сегодня: +{da_t}, веб: {dw})\n\n"
+        f"• Пассажирское: <b>{pa}</b> (всего скач.: <b>{pa_tot}</b>) (сегодня: +{pa_t})\n"
+        f"• Водительское: <b>{da}</b> (всего скач.: <b>{da_tot}</b>) (сегодня: +{da_t}, веб: {dw})\n\n"
         f"🚘 <b>Водители:</b> {drv_all} (на линии: {drv_on})\n"
         f"🏁 <b>Выполнено заказов:</b> {done_cnt} (на {done_sum} ₽)\n"
         f"⚠️ <b>Незабранных / отменённых:</b> {len(missed)} (за 24ч: {miss_24})"
