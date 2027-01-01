@@ -67,4 +67,12 @@ try{if(localStorage.getItem("_ym_ignore")==="1")window._skipYm=true;}catch(e){}
 <script src="/pax_otp.js?v=800"></script>
 <script src="/pax_chat.js?v=800"></script>
 <script src="/theme.js?v=1"></script>
+<script>
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest("button");
+  if(b&&/заказать/i.test(b.textContent||"")&&typeof ym==="function"&&!window._skipYm){
+    try{ym(116737678,"reachGoal","order_click");}catch(err){}
+  }
+},true);
+</script>
 </body></html>
