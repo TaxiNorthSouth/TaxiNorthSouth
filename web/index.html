@@ -15,7 +15,12 @@ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background
 
 /* ns_pad_fix */
 #sh { max-height: 58vh !important; overflow-y: auto !important; padding-bottom: 12px !important; }
-</style><script>document.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("keydown",e=>{if(e.key==="F12"||(e.ctrlKey&&["u","U","s","S","i","I"].includes(e.key)))e.preventDefault()});</script><style>#paxCabModal button[onclick*="repeatTrip"]{display:none}</style><!-- Yandex.Metrika counter -->
+</style><script>document.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("keydown",e=>{if(e.key==="F12"||(e.ctrlKey&&["u","U","s","S","i","I"].includes(e.key)))e.preventDefault()});</script><style>#paxCabModal button[onclick*="repeatTrip"]{display:none}</style><script>
+if(location.search.indexOf("no_ym=1")!==-1){try{localStorage.setItem("_ym_ignore","1");}catch(e){}}
+window._skipYm=false;
+try{if(localStorage.getItem("_ym_ignore")==="1")window._skipYm=true;}catch(e){}
+</script>
+<!-- Yandex.Metrika counter -->
 <script type="text/javascript">
    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
    m[i].l=1*new Date();
@@ -23,7 +28,7 @@ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background
    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
    (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
 
-   ym(116737678, "init", {
+   if(!window._skipYm) ym(116737678, "init", {
         ssr:true,
         webvisor:true,
         clickmap:true,

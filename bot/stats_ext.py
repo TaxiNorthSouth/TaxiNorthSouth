@@ -10,7 +10,19 @@ def _nginx_stats():
     yest_s = (now_dt - datetime.timedelta(days=1)).strftime("%d/%b/%Y")
     pax_apk, drv_apk, pax_apk_t, drv_apk_t = set(), set(), set(), set()
     site_all, site_today, site_yest, drv_web = set(), set(), set(), set()
-    for fn in sorted(glob.glob("/var/log/nginx/access.log*")):
+    files = sorted(glob.glob("/var/log/nginx/access.log*"))
+    my_ips = set()
+    for fn in files:
+        try:
+            f = gzip.open(fn, "rt", errors="ignore") if fn.endswith(".gz") else open(fn, "r", errors="ignore")
+            for ln in f:
+                if "Infinix X6833B" in ln or "ums512_1h10_Natv" in ln:
+                    p = ln.split()
+                    if p: my_ips.add(p[0])
+            f.close()
+        except Exception:
+            pass
+    for fn in files:
         try:
             f = gzip.open(fn, "rt", errors="ignore") if fn.endswith(".gz") else open(fn, "r", errors="ignore")
             for ln in f:
@@ -18,6 +30,7 @@ def _nginx_stats():
                 if len(p) < 9: continue
                 ip, dt, req, st = p[0], p[3], p[6], p[8]
                 if st not in ("200", "206", "304"): continue
+                if "\"-\"" in ln or "Mozilla/5.0\"" in ln or ip in my_ips or any(k in ln.lower() for k in ("infinix x6833b", "ums512_1h10_natv", "bot", "crawl", "spider", "curl/", "python-", "wget")): continue
                 if req.startswith("/sever-yug.apk"):
                     pax_apk.add(ip)
                     if today_s in dt: pax_apk_t.add(ip)
